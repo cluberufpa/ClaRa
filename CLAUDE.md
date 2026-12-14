@@ -200,9 +200,16 @@ Regras que saem desse desenho:
   ----`). A `ajuda()` agrupa a lista de funções pelo `@concept` de cada
   uma, então uma pergunta nova aparece sozinha, desde que o arquivo entre
   no campo `Collate` do `DESCRIPTION` (depois de `clara_qualquer_analise.R`).
-- Caso de fronteira, a decidir com o professor: ANOVA de dois fatores (ração
-  e temperatura). Ainda é pergunta sobre médias, com interação: pode ser
-  `comparar_medias(grupos = c(racao, temperatura))` ou um verbo próprio.
+- Experimentos com controle local (decisão do professor, 14/12/2026, v0.17.0):
+  o DBC e o DQL são `comparar_medias()` com argumentos a mais, `blocos =`
+  ou `linhas =` e `colunas =`, porque a pergunta é a mesma (a média difere
+  entre os tratamentos?). A análise anotada é `anova_blocos`, com receitas
+  próprias em `R/clara_medias_blocos.R`: as que só mudam num detalhe da
+  ANOVA de um fator saem dela por `trocar_trechos()`, que para a instalação
+  se um trecho sumir da receita de origem.
+- ANOVA de dois fatores (ração e temperatura), com interação e
+  desdobramento: verbo próprio, `comparar_fatores(fator_a, fator_b,
+  blocos = NULL)`, decidido em 14/12/2026 (a fazer).
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

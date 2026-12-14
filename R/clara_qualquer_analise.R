@@ -60,7 +60,9 @@ medir_efeito <- function(resultado,
     GRUPOS            = resultado$nomes$grupos,
     PREDITOR          = resultado$nomes$preditor,
     CONFIANCA         = resultado$nomes$confianca,
-    VARIANCIAS_IGUAIS = resultado$nomes$variancias_iguais
+    VARIANCIAS_IGUAIS = resultado$nomes$variancias_iguais,
+    # O controle local do experimento (blocos, linhas e colunas), se houver.
+    OS_CONTROLES      = textos_do_resultado(resultado)$os_controles
   ))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
@@ -176,7 +178,10 @@ escrever_resultados <- function(resultado,
     ALTERNATIVA       = alternativa_do(resultado),
     ALTERNATIVE       = alternativas_r[[alternativa_do(resultado)]],
     # O ajuste do p nas comparações de Dunn (medianas, três ou mais grupos).
-    NOME_AJUSTE       = if (inherits(resultado, "clara_medianas")) nome_do_ajuste(resultado)
+    NOME_AJUSTE       = if (inherits(resultado, "clara_medianas")) nome_do_ajuste(resultado),
+    # O controle local do experimento (blocos, linhas e colunas), se houver.
+    OS_CONTROLES      = textos_do_resultado(resultado)$os_controles,
+    FALTANTE          = textos_do_resultado(resultado)$faltante
   ))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
@@ -422,7 +427,9 @@ exibir_teste <- function(resultado,
     CASAS          = casas,
     ROTULO_IC      = rotulo_ic(resultado$nomes$confianca, alternativa_do(resultado)),
     CASAS_GL       = dplyr::case_when(isTRUE(resultado$nomes$variancias_iguais) ~ 0,
-                                      .default = 2)
+                                      .default = 2),
+    # As linhas do controle local (blocos, linhas e colunas), se houver.
+    FONTES_CONTROLE = textos_do_resultado(resultado)$fontes
   ))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota

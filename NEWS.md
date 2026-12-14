@@ -1,3 +1,13 @@
+# clara 0.17.0
+
+- `comparar_medias()` passa a analisar experimentos com controle local, a pedido do professor (14/12/2026), para a Trilha exportar o DBC e o DQL pela rota ClaRa:
+  - `blocos = tanque`: delineamento em blocos casualizados (DBC), com o modelo `resposta ~ bloco + grupos`;
+  - `linhas = ...` e `colunas = ...`: delineamento em quadrado latino (DQL), com `resposta ~ linhas + colunas + grupos`.
+
+  Com eles, a análise (`resultado$nomes$analise == "anova_blocos"`) é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos; `variancias_iguais = FALSE` e a hipótese unilateral são recusados com mensagem em português. O resultado ganha `$cv` (coeficiente de variação do experimento), e `$pressupostos` ganha o teste de não aditividade de Tukey (1 GL). O Levene usa os resíduos, porque a resposta ainda carrega a variação dos blocos.
+- `medir_efeito()` dá η² e ω² parciais dos tratamentos; `escrever_resultados()` cita o controle local e o CV e traz a frase nova `nota_anova` (o CV, para a nota da tabela da ANOVA); `exibir_teste()` mostra as linhas Blocos (ou Linhas e Colunas) antes da dos tratamentos; os gráficos servem sem mudança.
+- O console (`print`) procura a linha dos grupos na tabela da ANOVA pelo nome, não pela posição, e mostra a tabela inteira nos experimentos com controle local.
+
 # clara 0.16.1
 
 - Versão nova só para marcar o catálogo de 13/10/2026 (55 conjuntos): quem tinha a 0.16.0 com 52 conjuntos não recebia as mudanças abaixo, porque o número da versão não tinha mudado.

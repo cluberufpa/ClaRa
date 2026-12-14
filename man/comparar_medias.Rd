@@ -13,6 +13,9 @@ comparar_medias(
   confianca = 0.95,
   variancias_iguais = NULL,
   alternativa = c("bilateral", "maior", "menor"),
+  blocos = NULL,
+  linhas = NULL,
+  colunas = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -33,6 +36,12 @@ comparar_medias(
 
 \item{alternativa}{a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral}
 
+\item{blocos}{a coluna que diz o bloco de cada parcela, no delineamento em blocos casualizados (DBC): tanque, viveiro, lote, dia da coleta. Sem ela, não há blocos}
+
+\item{linhas}{a coluna das linhas do quadrado latino (DQL), junto com colunas}
+
+\item{colunas}{a coluna das colunas do quadrado latino (DQL), junto com linhas}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -51,6 +60,11 @@ Com três ou mais grupos (ANOVA):
 \item \code{resultado$modelo}: o modelo aov(), só na ANOVA clássica
 }
 
+Com blocos, ou com linhas e colunas, também:
+\itemize{
+\item \code{resultado$cv}: o coeficiente de variação do experimento (\%), a raiz do QM do resíduo sobre a média geral
+}
+
 Com dois grupos (teste t):
 \itemize{
 \item \code{resultado$teste}: diferença das médias, IC, t, gl e p
@@ -66,6 +80,14 @@ A ClaRa escolhe o teste pelo número de grupos com dados:
 }
 
 Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressupostos e letras.
+
+Num experimento com controle local, os grupos são os tratamentos, e o argumento diz o delineamento:
+\itemize{
+\item \strong{blocos} (delineamento em blocos casualizados, DBC): cada bloco recebe todos os tratamentos, e o bloco entra no modelo antes deles;
+\item \strong{linhas} e \strong{colunas} (delineamento em quadrado latino, DQL): cada tratamento aparece uma vez em cada linha e em cada coluna.
+}
+
+Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -92,6 +114,22 @@ dose_baixa |>
                   grupos            = supp,
                   variancias_iguais = FALSE,
                   alternativa       = "maior")
+
+# Delineamento em blocos casualizados: quatro rações em cinco tanques
+# (os blocos), uma parcela de cada ração por tanque.
+tanques <- data.frame(
+  racao  = rep(c("A", "B", "C", "D"), times = 5),
+  tanque = rep(paste0("T", 1:5), each = 4),
+  ganho  = c(52, 55, 58, 61, 49, 53, 57, 58, 54, 56,
+             61, 63, 50, 52, 56, 60, 53, 57, 59, 62)
+)
+
+tanques |>
+  comparar_medias(resposta        = ganho,
+                  grupos          = racao,
+                  blocos          = tanque,
+                  rotulo_resposta = "Ganho de peso (g)",
+                  rotulo_grupos   = "Ração")
 
 # O código R que rodou por baixo.
 PlantGrowth |>

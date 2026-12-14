@@ -27,6 +27,13 @@
 #'
 #' Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressupostos e letras.
 #'
+#' Num experimento com controle local, os grupos são os tratamentos, e o argumento diz o delineamento:
+#'
+#' - **blocos** (delineamento em blocos casualizados, DBC): cada bloco recebe todos os tratamentos, e o bloco entra no modelo antes deles;
+#' - **linhas** e **colunas** (delineamento em quadrado latino, DQL): cada tratamento aparece uma vez em cada linha e em cada coluna.
+#'
+#' Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
+#'
 #' @param dados a tabela, com uma linha por observação
 #' @param resposta a coluna numérica medida (peso, comprimento...)
 #' @param grupos a coluna que diz o grupo de cada observação
@@ -35,6 +42,9 @@
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param variancias_iguais TRUE supõe variâncias iguais nos grupos; FALSE não supõe. Sem ele, vale o padrão de cada teste: com dois grupos, FALSE (teste t de Welch; TRUE dá o de Student); com três ou mais, TRUE (ANOVA clássica com Tukey; FALSE dá a ANOVA de Welch com Games-Howell). Escreva a escolha no roteiro: ela pode mudar a conclusão e assim fica registrada
 #' @param alternativa a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral
+#' @param blocos a coluna que diz o bloco de cada parcela, no delineamento em blocos casualizados (DBC): tanque, viveiro, lote, dia da coleta. Sem ela, não há blocos
+#' @param linhas a coluna das linhas do quadrado latino (DQL), junto com colunas
+#' @param colunas a coluna das colunas do quadrado latino (DQL), junto com linhas
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -49,6 +59,10 @@
 #' - `resultado$anova`: a tabela da ANOVA (na de Welch, sem SQ e QM)
 #' - `resultado$pares`: todas as comparações de Tukey (ou de Games-Howell)
 #' - `resultado$modelo`: o modelo aov(), só na ANOVA clássica
+#'
+#' Com blocos, ou com linhas e colunas, também:
+#'
+#' - `resultado$cv`: o coeficiente de variação do experimento (%), a raiz do QM do resíduo sobre a média geral
 #'
 #' Com dois grupos (teste t):
 #'
@@ -80,6 +94,22 @@
 #'                   variancias_iguais = FALSE,
 #'                   alternativa       = "maior")
 #'
+#' # Delineamento em blocos casualizados: quatro rações em cinco tanques
+#' # (os blocos), uma parcela de cada ração por tanque.
+#' tanques <- data.frame(
+#'   racao  = rep(c("A", "B", "C", "D"), times = 5),
+#'   tanque = rep(paste0("T", 1:5), each = 4),
+#'   ganho  = c(52, 55, 58, 61, 49, 53, 57, 58, 54, 56,
+#'              61, 63, 50, 52, 56, 60, 53, 57, 59, 62)
+#' )
+#'
+#' tanques |>
+#'   comparar_medias(resposta        = ganho,
+#'                   grupos          = racao,
+#'                   blocos          = tanque,
+#'                   rotulo_resposta = "Ganho de peso (g)",
+#'                   rotulo_grupos   = "Ração")
+#'
 #' # O código R que rodou por baixo.
 #' PlantGrowth |>
 #'   comparar_medias(resposta       = weight,
@@ -96,6 +126,9 @@ comparar_medias <- function(dados,
                             confianca         = 0.95,
                             variancias_iguais = NULL,
                             alternativa       = c("bilateral", "maior", "menor"),
+                            blocos            = NULL,
+                            linhas            = NULL,
+                            colunas           = NULL,
                             mostrar_codigo    = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (plantas, por exemplo).
@@ -110,6 +143,16 @@ comparar_medias <- function(dados,
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
 
+  # O controle local do experimento: blocos (DBC) ou linhas e colunas (DQL).
+  # Sem nenhum deles, o delineamento é o inteiramente casualizado (DIC).
+  controle <- delineamento_das_medias(
+    dados,
+    blocos  = coluna_opcional(rlang::enquo(blocos)),
+    linhas  = coluna_opcional(rlang::enquo(linhas)),
+    colunas = coluna_opcional(rlang::enquo(colunas)),
+    colunas_da_analise = c(coluna_resposta, coluna_grupos)
+  )
+
   # Contamos os grupos que têm resposta: dois pedem o teste t; mais, a ANOVA.
   quantos_grupos <- dplyr::n_distinct(
     dados[[coluna_grupos]][!is.na(dados[[coluna_resposta]])],
@@ -117,17 +160,31 @@ comparar_medias <- function(dados,
   )
 
   # Sem escolha do aluno, vale o padrão de cada teste: Welch no teste t,
-  # ANOVA clássica com três ou mais grupos.
-  variancias_iguais <- ou_entao(variancias_iguais, quantos_grupos > 2)
+  # ANOVA clássica com três ou mais grupos e em qualquer experimento com
+  # controle local.
+  variancias_iguais <- ou_entao(variancias_iguais,
+                                quantos_grupos > 2 || controle$delineamento != "dic")
   conferir_sim_ou_nao(variancias_iguais, "variancias_iguais")
 
   # A hipótese unilateral só existe no teste t: a ANOVA é sempre bilateral.
-  alternativa <- escolher_alternativa(alternativa, quantos_grupos,
+  # Com controle local, a análise é a ANOVA, mesmo com dois tratamentos.
+  alternativa <- escolher_alternativa(alternativa,
+                                      dplyr::case_when(controle$delineamento != "dic" ~ 3L,
+                                                       .default = quantos_grupos),
                                       dois = "teste t", varios = "a ANOVA")
 
+  # A ANOVA de Welch não tem versão com blocos nem com quadrado latino.
+  if (controle$delineamento != "dic" && !variancias_iguais) {
+    stop("Com ", controle$nome, ", a ClaRa faz só a ANOVA clássica: a de Welch ",
+         "não tem versão com esse controle local. Use variancias_iguais = TRUE ",
+         "e, se as variâncias diferirem, avalie uma transformação da resposta.",
+         call. = FALSE)
+  }
+
   # Com três ou mais grupos, as variâncias decidem entre a ANOVA clássica e
-  # a de Welch.
-  analise <- dplyr::case_when(quantos_grupos == 2 ~ "teste_t",
+  # a de Welch. Com blocos, ou linhas e colunas, a ANOVA leva o controle.
+  analise <- dplyr::case_when(controle$delineamento != "dic" ~ "anova_blocos",
+                              quantos_grupos == 2 ~ "teste_t",
                               variancias_iguais   ~ "anova",
                               .default            = "anova_welch")
 
@@ -139,6 +196,7 @@ comparar_medias <- function(dados,
   # Os trechos da variante vêm primeiro, porque também têm marcadores.
   receita <- preencher_receita(receitas_medias[[analise]], c(
     variantes_teste_t[[variante]],
+    controle$marcadores,
     list(
       DADOS             = nome_dados,
       RESPOSTA          = coluna_resposta,
@@ -170,7 +228,11 @@ comparar_medias <- function(dados,
     confianca         = confianca,
     analise           = analise,
     variancias_iguais = variancias_iguais,
-    alternativa       = alternativa
+    alternativa       = alternativa,
+    delineamento      = controle$delineamento,
+    blocos            = controle$blocos,
+    linhas            = controle$linhas,
+    colunas           = controle$colunas
   )
 
   # Damos ao resultado uma etiqueta, para o console saber como exibi-lo.
@@ -934,6 +996,7 @@ grafico_pares <- function(resultado,
   parte_pares <- dplyr::case_when(analise == "teste_t" ~ "teste", .default = "pares")
   metodo <- dplyr::case_when(
     analise == "anova"                ~ "Tukey",
+    analise == "anova_blocos"         ~ "Tukey",
     analise == "anova_welch"          ~ "Games-Howell",
     resultado$nomes$variancias_iguais ~ "teste t de Student",
     .default                          = "teste t de Welch"
@@ -2000,17 +2063,26 @@ print.clara_medias <- function(x, ...) {
 # comparações entre pares.
 imprimir_anova <- function(x) {
 
-  # A linha do fator na tabela da ANOVA, e qual das duas ANOVAs rodou.
-  linha_f <- x$anova[1, ]
-  welch   <- x$nomes$analise == "anova_welch"
+  # A linha do fator e a dos resíduos na tabela da ANOVA, e qual ANOVA rodou.
+  linha_f     <- x$anova[x$anova$fonte == x$nomes$grupos, ]
+  gl_residuos <- x$anova$gl[x$anova$fonte == "Resíduos"]
+  welch       <- x$nomes$analise == "anova_welch"
+  delineamento <- ou_entao(x$nomes$delineamento, "dic")
 
   # O resultado da ANOVA numa frase. No Welch, o gl do denominador tem
   # casas decimais e, por causa da vírgula, os dois gl se separam por ";".
-  cat(dplyr::case_when(welch ~ "\n# ANOVA de Welch\n", .default = "\n# ANOVA\n"))
+  cat(dplyr::case_when(welch                 ~ "\n# ANOVA de Welch\n",
+                       delineamento == "dbc" ~ "\n# ANOVA em blocos casualizados (DBC)\n",
+                       delineamento == "dql" ~ "\n# ANOVA em quadrado latino (DQL)\n",
+                       .default              = "\n# ANOVA\n"))
+  if (delineamento != "dic") print(x$anova)
   cat("F(", linha_f$gl, dplyr::case_when(welch ~ "; ", .default = ", "),
-      formatar_numero(x$anova$gl[2], dplyr::case_when(welch ~ 2, .default = 0)),
+      formatar_numero(gl_residuos, dplyr::case_when(welch ~ 2, .default = 0)),
       ") = ", formatar_numero(linha_f$f), "; ", formatar_p(linha_f$p, no_texto = TRUE), ": ",
       concluir_medias(linha_f$p, x$nomes$confianca), "\n", sep = "")
+  if (delineamento != "dic") {
+    cat("Coeficiente de variação do experimento: ", formatar_numero(x$cv, 1), "%\n", sep = "")
+  }
 
   # Os pressupostos, com a leitura de cada teste.
   cat("\n# Pressupostos\n")
@@ -2024,7 +2096,7 @@ imprimir_anova <- function(x) {
 
   # Um lembrete das partes que podem ser abertas com $.
   cat("\nPartes do resultado: $resumo $anova $pressupostos $pares",
-      if (!welch) "$modelo", "$amostra $dados\n")
+      if (!welch) "$modelo", if (delineamento != "dic") "$cv", "$amostra $dados\n")
 }
 
 # A parte do relatório do teste t: t, diferença com IC e pressupostos.
