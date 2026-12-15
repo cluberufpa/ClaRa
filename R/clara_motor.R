@@ -248,6 +248,11 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
   if (is.null(receita)) {
     stop(nome_funcao, "() não se aplica a este resultado. ",
          dplyr::case_when(
+           nome_funcao == "grafico_residuos" &&
+             is.element(ou_entao(resultado$nomes$analise, ""),
+                        c("teste_t_uma_amostra", "teste_t_pareado")) ~
+             paste("Na amostra única e nos pares, não há grupos para comparar as variâncias:",
+                   "o pressuposto é a normalidade, que grafico_qq() mostra."),
            is.element(nome_funcao, c("grafico_residuos", "grafico_qq")) ~
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),

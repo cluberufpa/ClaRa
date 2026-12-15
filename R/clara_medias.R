@@ -36,19 +36,31 @@
 #'
 #' Com uma **covariavel** (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
 #'
-#' @param dados a tabela, com uma linha por observação
-#' @param resposta a coluna numérica medida (peso, comprimento...)
-#' @param grupos a coluna que diz o grupo de cada observação
+#' Sem grupos, comparar_medias() responde a duas outras perguntas:
+#'
+#' - com **referencia**: a média da resposta difere de um valor de referência (uma norma, um valor da literatura, a meta da produção)? É o teste t de uma amostra;
+#' - com **antes** e **depois**: a média mudou entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos aplicados ao mesmo peixe)? É o teste t pareado, sobre a diferença de cada par (depois menos antes).
+#'
+#' Nos dois, o pressuposto é a normalidade (das observações, numa amostra; das diferenças, nos pares), e grafico_medias() desenha a figura principal, sem letras.
+#'
+#' @param dados a tabela, com uma linha por observação (no pareado, uma linha por indivíduo, com as duas medidas)
+#' @param resposta a coluna numérica medida (peso, comprimento...). No pareado, não se usa: as medidas vão em antes e depois
+#' @param grupos a coluna que diz o grupo de cada observação. Sem ela, a análise é o teste t de uma amostra (com referencia) ou o pareado (com antes e depois)
 #' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.
 #' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Tipo de Ração"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param variancias_iguais TRUE supõe variâncias iguais nos grupos; FALSE não supõe. Sem ele, vale o padrão de cada teste: com dois grupos, FALSE (teste t de Welch; TRUE dá o de Student); com três ou mais, TRUE (ANOVA clássica com Tukey; FALSE dá a ANOVA de Welch com Games-Howell). Escreva a escolha no roteiro: ela pode mudar a conclusão e assim fica registrada
-#' @param alternativa a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral
+#' @param alternativa a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo; com referencia, a média é maior que a referência; no pareado, a média de depois é maior que a de antes) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral
 #' @param blocos a coluna que diz o bloco de cada parcela, no delineamento em blocos casualizados (DBC): tanque, viveiro, lote, dia da coleta. Sem ela, não há blocos
 #' @param linhas a coluna das linhas do quadrado latino (DQL), junto com colunas
 #' @param colunas a coluna das colunas do quadrado latino (DQL), junto com linhas
 #' @param covariavel a coluna numérica da covariável, na ANCOVA: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço). Sem ela, não há covariável
 #' @param rotulo_covariavel como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna
+#' @param referencia o valor com que a média da resposta é comparada, no teste t de uma amostra (ex.: 500, o peso de abate esperado). Sem ele, não há referência
+#' @param antes a coluna da primeira medida de cada indivíduo, no teste t pareado (ex.: peso_inicial), junto com depois
+#' @param depois a coluna da segunda medida de cada indivíduo, no teste t pareado (ex.: peso_final). A diferença de cada par é depois menos antes
+#' @param rotulo_antes como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna
+#' @param rotulo_depois como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -79,6 +91,14 @@
 #' Com dois grupos (teste t):
 #'
 #' - `resultado$teste`: diferença das médias, IC, t, gl e p
+#'
+#' Com referencia (teste t de uma amostra), o resumo tem uma linha só, sem letra, e:
+#'
+#' - `resultado$teste`: a média, a referência, a diferença entre elas (com IC), t, gl e p
+#'
+#' Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e uma para a diferença, sem letras; os dados ganham a coluna diferenca, e:
+#'
+#' - `resultado$teste`: a média das diferenças (depois menos antes), IC, t, gl e p
 #'
 #' @examples
 #' # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -142,6 +162,21 @@
 #'                   rotulo_grupos     = "Ração",
 #'                   rotulo_covariavel = "Peso inicial (g)")
 #'
+#' # Teste t de uma amostra: o peso final médio difere de 45 g, a meta
+#' # do cultivo?
+#' tilapias |>
+#'   comparar_medias(resposta        = peso_final,
+#'                   referencia      = 45,
+#'                   rotulo_resposta = "Peso final (g)")
+#'
+#' # Teste t pareado: o peso mudou do início ao fim do cultivo?
+#' tilapias |>
+#'   comparar_medias(antes           = peso_inicial,
+#'                   depois          = peso_final,
+#'                   rotulo_resposta = "Peso (g)",
+#'                   rotulo_antes    = "Início",
+#'                   rotulo_depois   = "Fim")
+#'
 #' # O código R que rodou por baixo.
 #' PlantGrowth |>
 #'   comparar_medias(resposta       = weight,
@@ -151,8 +186,8 @@
 #' @concept Comparar médias
 #' @export
 comparar_medias <- function(dados,
-                            resposta,
-                            grupos,
+                            resposta          = NULL,
+                            grupos            = NULL,
                             rotulo_resposta   = NULL,
                             rotulo_grupos     = NULL,
                             confianca         = 0.95,
@@ -163,18 +198,52 @@ comparar_medias <- function(dados,
                             colunas           = NULL,
                             covariavel        = NULL,
                             rotulo_covariavel = NULL,
+                            referencia        = NULL,
+                            antes             = NULL,
+                            depois            = NULL,
+                            rotulo_antes      = NULL,
+                            rotulo_depois     = NULL,
                             mostrar_codigo    = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (plantas, por exemplo).
   nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
 
-  # Guardamos os nomes das duas colunas, como o aluno as escreveu.
-  coluna_resposta <- rlang::as_name(rlang::ensym(resposta))
-  coluna_grupos   <- rlang::as_name(rlang::ensym(grupos))
+  # Guardamos os nomes das colunas, como o aluno as escreveu.
+  coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
+  coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
+  coluna_antes    <- coluna_opcional(rlang::enquo(antes))
+  coluna_depois   <- coluna_opcional(rlang::enquo(depois))
+  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+
+  # Sem grupos: com referencia, o teste t de uma amostra; com antes e
+  # depois, o pareado (em clara_medias_t.R).
+  if (!is.null(referencia) || !is.null(coluna_antes) || !is.null(coluna_depois)) {
+    outros <- c(
+      if (!is.null(rotulo_grupos)) "rotulo_grupos",
+      if (!is.null(variancias_iguais)) "variancias_iguais",
+      if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
+      if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
+      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
+      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
+      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+    )
+    return(comparar_medias_sem_grupos(
+      dados, nome_dados, coluna_resposta, coluna_grupos, referencia,
+      coluna_antes, coluna_depois, rotulo_resposta, rotulo_antes, rotulo_depois,
+      confianca, alternativa, outros, mostrar_codigo))
+  }
+  if (is.null(coluna_resposta) || is.null(coluna_grupos)) {
+    stop("comparar_medias() precisa da resposta e dos grupos: resposta = e grupos =. ",
+         "Para comparar a média com um valor, use resposta = e referencia =; para duas ",
+         "medidas do mesmo indivíduo, antes = e depois =.", call. = FALSE)
+  }
+  if (!is.null(rotulo_antes) || !is.null(rotulo_depois)) {
+    stop("rotulo_antes e rotulo_depois são do teste t pareado, com antes = e depois =.",
+         call. = FALSE)
+  }
 
   # Antes de calcular, conferimos se as colunas existem e servem para comparar.
   conferir_colunas(dados, coluna_resposta, coluna_grupos)
-  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
 
   # O controle local do experimento: blocos (DBC) ou linhas e colunas (DQL).
@@ -722,6 +791,15 @@ grafico_medias <- function(resultado,
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
 
+  # Sem grupos (uma amostra ou pares), a figura é outra, sem letras
+  # (em clara_medias_t.R).
+  if (is.element(resultado$nomes$analise, analises_sem_grupos)) {
+    return(grafico_medias_sem_grupos(
+      resultado, nome_resultado, rotulo_resposta, titulo, explicacao, haste,
+      mostrar_barras, largura_barras, mostrar_pontos, mostrar_media_dp, casas,
+      vetor_cores, tamanho_texto, fonte, mostrar_codigo))
+  }
+
   # Com mais de 8 grupos, a figura fica carregada: avisamos e sugerimos tabela.
   quantos_grupos <- nrow(resultado$resumo)
   if (quantos_grupos > 8) {
@@ -965,6 +1043,13 @@ grafico_boxplot <- function(resultado,
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
 
+  # Sem grupos, não há caixas para comparar.
+  if (is.element(ou_entao(resultado$nomes$analise, ""), analises_sem_grupos)) {
+    stop("grafico_boxplot() compara grupos. Na amostra única e nos pares, ",
+         "grafico_medias() já mostra cada observação, e grafico_qq() confere a normalidade.",
+         call. = FALSE)
+  }
+
   # Trocamos os marcadores pelos nomes desta análise.
   receita <- preencher_receita(receita_grafico_boxplot, list(
     RESULTADO       = nome_resultado,
@@ -1046,6 +1131,12 @@ grafico_pares <- function(resultado,
   conferir_resultado(resultado, "clara_medias",
                      paste("grafico_pares() mostra a diferença entre as médias de cada par.",
                            "Nas medianas, as comparações de Dunn estão em resultado$pares."))
+
+  # Sem grupos, não há pares de grupos: a diferença está em resultado$teste.
+  if (is.element(resultado$nomes$analise, analises_sem_grupos)) {
+    stop("grafico_pares() mostra a diferença entre grupos. Na amostra única e nos pares, ",
+         "a diferença e o seu IC estão em resultado$teste.", call. = FALSE)
+  }
 
   # Na ANOVA, os pares vêm do Tukey (ou do Games-Howell); no teste t, do
   # próprio teste.
@@ -2094,6 +2185,12 @@ receitas_tabela_resumo$teste_t     <- receitas_tabela_resumo$anova
 
 #' @export
 print.clara_medias <- function(x, ...) {
+
+  # Sem grupos (uma amostra ou pares), o relatório é outro.
+  if (is.element(ou_entao(x$nomes$analise, ""), analises_sem_grupos)) {
+    imprimir_medias_sem_grupos(x)
+    return(invisible(x))
+  }
 
   # Título e tamanho da amostra.
   cat("\nComparação de médias:", x$nomes$rotulo_resposta, "por", x$nomes$rotulo_grupos, "\n")

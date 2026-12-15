@@ -146,12 +146,14 @@ escrever_resultados <- function(resultado,
 
   # destacar: "maior", "menor" ou um dos grupos. No fatorial, só "maior" ou
   # "menor": a combinação de maior ou de menor média.
-  grupos_validos <- if (inherits(resultado, "clara_fatores")) character() else
-    as.character(resultado$resumo[[resultado$nomes$grupos]])
+  grupos_validos <- if (inherits(resultado, "clara_fatores") || is.null(resultado$nomes$grupos))
+    character() else as.character(resultado$resumo[[resultado$nomes$grupos]])
   if (!is.element(destacar, c("maior", "menor", grupos_validos))) {
     stop(dplyr::case_when(
-      length(grupos_validos) == 0 ~
+      inherits(resultado, "clara_fatores") ~
         "No fatorial, destacar deve ser \"maior\" ou \"menor\".",
+      length(grupos_validos) == 0 ~
+        "destacar deve ser \"maior\" ou \"menor\".",
       .default = paste0("destacar deve ser \"maior\", \"menor\" ou o nome de um grupo: ",
                         paste(grupos_validos, collapse = ", "), ".")
     ), call. = FALSE)

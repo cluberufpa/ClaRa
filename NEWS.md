@@ -1,3 +1,13 @@
+# clara 0.20.0
+
+- `comparar_medias()` responde a duas perguntas sem grupos, a pedido do professor (14/12/2026), para a Trilha exportar o teste t de uma amostra e o pareado pela rota ClaRa:
+  - `resposta = peso, referencia = 500`: o teste t de uma amostra (a média difere de um valor de referência?). `$teste` traz a média, a referência, a diferença entre elas com IC, t, gl e p; o pressuposto é a normalidade da resposta;
+  - `antes = peso_inicial, depois = peso_final`: o teste t pareado, sobre a diferença de cada par (depois menos antes). Os dados ganham a coluna `diferenca`; `$resumo` tem uma linha para cada medida e uma para a diferença; o pressuposto é a normalidade das diferenças. `rotulo_antes` e `rotulo_depois` dão nome às duas medidas.
+
+  Nas duas, `alternativa = "maior"` ou `"menor"` vale (a média maior que a referência; a média de depois maior que a de antes). As análises anotadas são `teste_t_uma_amostra` e `teste_t_pareado`, sem letras. `resposta` e `grupos` passam a ter padrão `NULL`, e os argumentos da comparação entre grupos (grupos, controle local, covariável, `variancias_iguais`) são recusados nelas com mensagem em português.
+- `grafico_medias()` desenha as duas: na amostra, os pontos, a média com a haste e a linha tracejada da referência; nos pares, as duas medidas lado a lado, com uma linha ligando as de cada indivíduo. `grafico_boxplot()`, `grafico_pares()` e `grafico_residuos()` recusam as duas e dizem o que usar.
+- `medir_efeito()` (d e g de Hedges na amostra; dz e gz nos pares, por `repeated_measures_d()`), `escrever_resultados()`, `exibir_teste()`, `exibir_resumo()` e `grafico_qq()` (das observações ou das diferenças) servem às duas.
+
 # clara 0.19.0
 
 - `comparar_medias()` ganha `covariavel =` (e `rotulo_covariavel =`): a ANCOVA, a pedido do professor (14/12/2026), para a Trilha exportar a análise de covariância pela rota ClaRa. Os grupos são comparados com a covariável no mesmo valor para todos (o peso final com o mesmo peso inicial):

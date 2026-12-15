@@ -228,6 +228,18 @@ Regras que saem desse desenho:
   figura é `grafico_retas_paralelas()`; `grafico_medias()` recusa a ANCOVA.
   As funções gerais recebem os marcadores próprios de cada análise por
   `marcadores_da_analise()` (fatorial e ANCOVA).
+- Teste t de uma amostra e pareado (14/12/2026, v0.20.0): também em
+  `comparar_medias()`, por escolha do professor (no lugar de funções
+  novas): `resposta = , referencia = ` e `antes = , depois = ` (com
+  `rotulo_antes`/`rotulo_depois`). `resposta` e `grupos` passaram a ter
+  padrão `NULL`. Receitas em `R/clara_medias_t.R`, análises
+  `teste_t_uma_amostra` e `teste_t_pareado` (classe só `clara_medias`, sem
+  letras). A diferença do pareado é depois menos antes, e a hipótese
+  `"maior"` é depois maior que antes. `grafico_medias()` desenha as duas
+  (`grafico_medias_sem_grupos()`); boxplot, pares e resíduos recusam.
+  Efeito do pareado pelo `repeated_measures_d(method = "z")` (o
+  `cohens_d(paired = TRUE)` imprime um aviso). O Wilcoxon pareado deve
+  seguir o mesmo desenho em `comparar_medianas(antes = , depois = )`.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

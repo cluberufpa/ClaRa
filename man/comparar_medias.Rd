@@ -6,8 +6,8 @@
 \usage{
 comparar_medias(
   dados,
-  resposta,
-  grupos,
+  resposta = NULL,
+  grupos = NULL,
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
   confianca = 0.95,
@@ -18,15 +18,20 @@ comparar_medias(
   colunas = NULL,
   covariavel = NULL,
   rotulo_covariavel = NULL,
+  referencia = NULL,
+  antes = NULL,
+  depois = NULL,
+  rotulo_antes = NULL,
+  rotulo_depois = NULL,
   mostrar_codigo = FALSE
 )
 }
 \arguments{
-\item{dados}{a tabela, com uma linha por observação}
+\item{dados}{a tabela, com uma linha por observação (no pareado, uma linha por indivíduo, com as duas medidas)}
 
-\item{resposta}{a coluna numérica medida (peso, comprimento...)}
+\item{resposta}{a coluna numérica medida (peso, comprimento...). No pareado, não se usa: as medidas vão em antes e depois}
 
-\item{grupos}{a coluna que diz o grupo de cada observação}
+\item{grupos}{a coluna que diz o grupo de cada observação. Sem ela, a análise é o teste t de uma amostra (com referencia) ou o pareado (com antes e depois)}
 
 \item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.}
 
@@ -36,7 +41,7 @@ comparar_medias(
 
 \item{variancias_iguais}{TRUE supõe variâncias iguais nos grupos; FALSE não supõe. Sem ele, vale o padrão de cada teste: com dois grupos, FALSE (teste t de Welch; TRUE dá o de Student); com três ou mais, TRUE (ANOVA clássica com Tukey; FALSE dá a ANOVA de Welch com Games-Howell). Escreva a escolha no roteiro: ela pode mudar a conclusão e assim fica registrada}
 
-\item{alternativa}{a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral}
+\item{alternativa}{a hipótese alternativa do teste t: "bilateral" (padrão: as médias diferem, em qualquer sentido), "maior" (a média do primeiro grupo, na ordem dos níveis, é maior que a do segundo; com referencia, a média é maior que a referência; no pareado, a média de depois é maior que a de antes) ou "menor" (é menor). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: a ANOVA é sempre bilateral. No unilateral, o intervalo da diferença fica aberto de um lado (de 0,15 a +∞, por exemplo); o do tamanho de efeito continua bilateral}
 
 \item{blocos}{a coluna que diz o bloco de cada parcela, no delineamento em blocos casualizados (DBC): tanque, viveiro, lote, dia da coleta. Sem ela, não há blocos}
 
@@ -47,6 +52,16 @@ comparar_medias(
 \item{covariavel}{a coluna numérica da covariável, na ANCOVA: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço). Sem ela, não há covariável}
 
 \item{rotulo_covariavel}{como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna}
+
+\item{referencia}{o valor com que a média da resposta é comparada, no teste t de uma amostra (ex.: 500, o peso de abate esperado). Sem ele, não há referência}
+
+\item{antes}{a coluna da primeira medida de cada indivíduo, no teste t pareado (ex.: peso_inicial), junto com depois}
+
+\item{depois}{a coluna da segunda medida de cada indivíduo, no teste t pareado (ex.: peso_final). A diferença de cada par é depois menos antes}
+
+\item{rotulo_antes}{como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna}
+
+\item{rotulo_depois}{como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
@@ -84,6 +99,16 @@ Com dois grupos (teste t):
 \itemize{
 \item \code{resultado$teste}: diferença das médias, IC, t, gl e p
 }
+
+Com referencia (teste t de uma amostra), o resumo tem uma linha só, sem letra, e:
+\itemize{
+\item \code{resultado$teste}: a média, a referência, a diferença entre elas (com IC), t, gl e p
+}
+
+Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e uma para a diferença, sem letras; os dados ganham a coluna diferenca, e:
+\itemize{
+\item \code{resultado$teste}: a média das diferenças (depois menos antes), IC, t, gl e p
+}
 }
 \description{
 A ClaRa escolhe o teste pelo número de grupos com dados:
@@ -105,6 +130,14 @@ Num experimento com controle local, os grupos são os tratamentos, e o argumento
 Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
 
 Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
+
+Sem grupos, comparar_medias() responde a duas outras perguntas:
+\itemize{
+\item com \strong{referencia}: a média da resposta difere de um valor de referência (uma norma, um valor da literatura, a meta da produção)? É o teste t de uma amostra;
+\item com \strong{antes} e \strong{depois}: a média mudou entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos aplicados ao mesmo peixe)? É o teste t pareado, sobre a diferença de cada par (depois menos antes).
+}
+
+Nos dois, o pressuposto é a normalidade (das observações, numa amostra; das diferenças, nos pares), e grafico_medias() desenha a figura principal, sem letras.
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -167,6 +200,21 @@ tilapias |>
                   rotulo_resposta   = "Peso final (g)",
                   rotulo_grupos     = "Ração",
                   rotulo_covariavel = "Peso inicial (g)")
+
+# Teste t de uma amostra: o peso final médio difere de 45 g, a meta
+# do cultivo?
+tilapias |>
+  comparar_medias(resposta        = peso_final,
+                  referencia      = 45,
+                  rotulo_resposta = "Peso final (g)")
+
+# Teste t pareado: o peso mudou do início ao fim do cultivo?
+tilapias |>
+  comparar_medias(antes           = peso_inicial,
+                  depois          = peso_final,
+                  rotulo_resposta = "Peso (g)",
+                  rotulo_antes    = "Início",
+                  rotulo_depois   = "Fim")
 
 # O código R que rodou por baixo.
 PlantGrowth |>
