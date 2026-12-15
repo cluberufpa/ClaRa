@@ -104,6 +104,7 @@ funcoes_da_clara <- function() {
 # As funções na ordem em que se estudam, para a lista da ajuda().
 ordem_da_ajuda <- c(
   "comparar_medias", "grafico_medias", "grafico_boxplot", "grafico_pares",
+  "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
   "relacionar_variaveis", "grafico_reta",
   "carregar_dados",
@@ -376,7 +377,8 @@ conferir_pasta <- function(pasta) {
 # Troca cada marcador <<NOME>> da receita pelo valor correspondente. Um
 # valor vazio (NULL) fica de fora: a análise não usa aquele marcador.
 preencher_receita <- function(receita, valores) {
-  for (marcador in names(Filter(Negate(is.null), valores))) {
+  valores <- Filter(Negate(is.null), valores)
+  for (marcador in names(valores)) {
     receita <- gsub(paste0("<<", marcador, ">>"), trimws(valores[[marcador]]),
                     receita, fixed = TRUE)
   }

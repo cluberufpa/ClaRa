@@ -63,7 +63,7 @@ medir_efeito <- function(resultado,
     VARIANCIAS_IGUAIS = resultado$nomes$variancias_iguais,
     # O controle local do experimento (blocos, linhas e colunas), se houver.
     OS_CONTROLES      = textos_do_resultado(resultado)$os_controles
-  ))
+  ) |> c(marcadores_fatorial(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   executar_receita(
@@ -144,11 +144,17 @@ escrever_resultados <- function(resultado,
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
   rotulo_preditor <- ou_entao(rotulo_preditor, resultado$nomes$rotulo_preditor)
 
-  # destacar: "maior", "menor" ou um dos grupos.
-  grupos_validos <- as.character(resultado$resumo[[resultado$nomes$grupos]])
+  # destacar: "maior", "menor" ou um dos grupos. No fatorial, só "maior" ou
+  # "menor": a combinação de maior ou de menor média.
+  grupos_validos <- if (inherits(resultado, "clara_fatores")) character() else
+    as.character(resultado$resumo[[resultado$nomes$grupos]])
   if (!is.element(destacar, c("maior", "menor", grupos_validos))) {
-    stop("destacar deve ser \"maior\", \"menor\" ou o nome de um grupo: ",
-         paste(grupos_validos, collapse = ", "), ".", call. = FALSE)
+    stop(dplyr::case_when(
+      length(grupos_validos) == 0 ~
+        "No fatorial, destacar deve ser \"maior\" ou \"menor\".",
+      .default = paste0("destacar deve ser \"maior\", \"menor\" ou o nome de um grupo: ",
+                        paste(grupos_validos, collapse = ", "), ".")
+    ), call. = FALSE)
   }
 
   # haste: a mesma da figura.
@@ -182,7 +188,7 @@ escrever_resultados <- function(resultado,
     # O controle local do experimento (blocos, linhas e colunas), se houver.
     OS_CONTROLES      = textos_do_resultado(resultado)$os_controles,
     FALTANTE          = textos_do_resultado(resultado)$faltante
-  ))
+  ) |> c(marcadores_fatorial(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   textos <- executar_receita(
@@ -430,7 +436,7 @@ exibir_teste <- function(resultado,
                                       .default = 2),
     # As linhas do controle local (blocos, linhas e colunas), se houver.
     FONTES_CONTROLE = textos_do_resultado(resultado)$fontes
-  ))
+  ) |> c(marcadores_fatorial(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota
   # (textos$nota_tabela) mora lá.
@@ -526,14 +532,14 @@ exibir_resumo <- function(resultado,
     ROTULO_GRUPOS = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_IC     = rotulo_ic(resultado$nomes$confianca),
     CASAS         = casas
-  ))
+  ) |> c(marcadores_fatorial(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota
   # (textos$nota_tabela) mora lá.
   executar_receita(
     receita           = receita,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
-    pacotes           = c("dplyr", "flextable"),
+    pacotes           = c("dplyr", if (inherits(resultado, "clara_fatores")) "tidyr", "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()
   )

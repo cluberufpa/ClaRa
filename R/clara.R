@@ -49,10 +49,12 @@
 #' @importFrom broom tidy
 #' @importFrom car leveneTest
 #' @importFrom effectsize eta_squared
+#' @importFrom emmeans emmeans
 #' @importFrom flextable flextable
 #' @importFrom multcompView multcompLetters
 #' @importFrom pwr pwr.anova.test
 #' @importFrom stringr str_wrap
+#' @importFrom tidyr pivot_wider
 "_PACKAGE"
 
 # Os pacotes acima são usados dentro das receitas, que são texto; o

@@ -1,3 +1,16 @@
+# clara 0.18.0
+
+- Função nova `comparar_fatores(dados, resposta, fator_a, fator_b, blocos = NULL)`, a pedido do professor (14/12/2026), para a Trilha exportar o fatorial e o fatorial em blocos pela rota ClaRa. Responde se o efeito de um fator depende do nível do outro:
+  - ANOVA fatorial `resposta ~ [bloco +] A * B`, com somas de quadrados do Tipo II (`car::Anova`): com parcela perdida, a ordem dos fatores não muda o resultado;
+  - médias e comparações de Tukey pelo `emmeans`, com o erro do experimento inteiro;
+  - com interação significativa, o desdobramento: cada fator dentro de cada nível do outro, com as letras em `$resumo$letra` (minúscula compara A dentro de B; maiúscula, B dentro de A);
+  - sem ela, os efeitos principais em `$principais` (cada fator pela média sobre o outro, com IC e letras);
+  - `$cv`, `$pressupostos` (Shapiro-Wilk e Levene nos resíduos) e `$interacao_significativa`.
+- Figura nova `grafico_interacao()`: as médias de cada combinação, com o fator A no eixo x e uma linha por nível de B, hastes (IC, EP ou DP), pontos e as letras do desdobramento.
+- `medir_efeito()`, `escrever_resultados()`, `exibir_teste()`, `exibir_resumo()`, `grafico_residuos()` e `grafico_qq()` servem ao fatorial. A tabela das médias é de dupla entrada com interação (A nas linhas, B nas colunas) e, sem ela, uma linha por nível de cada fator. No fatorial, `destacar` aceita só `"maior"` ou `"menor"` (a combinação de maior ou de menor média).
+- Os pacotes `emmeans` e `tidyr` entram em `Imports`.
+- Correção: um marcador com dois valores, o primeiro vazio, deixava a receita sem preencher.
+
 # clara 0.17.0
 
 - `comparar_medias()` passa a analisar experimentos com controle local, a pedido do professor (14/12/2026), para a Trilha exportar o DBC e o DQL pela rota ClaRa:

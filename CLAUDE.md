@@ -209,7 +209,15 @@ Regras que saem desse desenho:
   se um trecho sumir da receita de origem.
 - ANOVA de dois fatores (ração e temperatura), com interação e
   desdobramento: verbo próprio, `comparar_fatores(fator_a, fator_b,
-  blocos = NULL)`, decidido em 14/12/2026 (a fazer).
+  blocos = NULL)` (14/12/2026, v0.18.0), em `R/clara_fatores.R`, classe
+  `clara_fatores` e análise `fatorial`. Tabela Tipo II (`car::Anova`),
+  médias e Tukey pelo `emmeans`, letras pela matriz dos p (o emmeans lista
+  os pares na ordem de `combn()`). A interação decide: com ela, letras do
+  desdobramento em `$resumo$letra` (minúscula de A, maiúscula de B); sem
+  ela, `$principais`. A figura é `grafico_interacao()`. O resultado guarda
+  `nomes$grupos = fator_a`, para os gráficos de resíduos servirem sem
+  mudança; as funções gerais recebem os marcadores do fatorial por
+  `marcadores_fatorial()`.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 
