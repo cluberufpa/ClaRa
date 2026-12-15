@@ -218,6 +218,16 @@ Regras que saem desse desenho:
   `nomes$grupos = fator_a`, para os gráficos de resíduos servirem sem
   mudança; as funções gerais recebem os marcadores do fatorial por
   `marcadores_fatorial()`.
+- ANCOVA (14/12/2026, v0.19.0): `comparar_medias(covariavel = )`, como os
+  blocos, porque a pergunta é a mesma (a média difere entre os grupos?) e
+  a covariável só desconta uma fonte de variação. Receitas em
+  `R/clara_ancova.R`, análise `ancova`, classe `c("clara_ancova",
+  "clara_medias")`. Modelo `lm(y ~ cov + grupos)`, tabela Tipo II, médias
+  ajustadas e Tukey pelo `emmeans` com `at =` na média da covariável
+  (escrito na receita), paralelismo pela interação nos pressupostos. A
+  figura é `grafico_retas_paralelas()`; `grafico_medias()` recusa a ANCOVA.
+  As funções gerais recebem os marcadores próprios de cada análise por
+  `marcadores_da_analise()` (fatorial e ANCOVA).
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

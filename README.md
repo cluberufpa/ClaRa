@@ -74,6 +74,7 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 | Pergunta da pesquisa | Análise | Gráfico | Testes por trás | Situação |
 |---|---|---|---|---|
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | teste t de Welch ou de Student (2 grupos); ANOVA clássica com Tukey ou ANOVA de Welch com Games-Howell (3 ou mais); com `blocos` (DBC) ou `linhas` e `colunas` (DQL), ANOVA com o controle local e Tukey | pronta |
+| Com a covariável no mesmo valor, a média difere entre os grupos? | `comparar_medias(covariavel = )` | `grafico_retas_paralelas()` | ANCOVA (Tipo II), com o paralelismo das retas nos pressupostos e Tukey sobre as médias ajustadas (emmeans) | pronta |
 | O efeito de um fator depende do nível do outro? | `comparar_fatores()` | `grafico_interacao()` | ANOVA fatorial com dois fatores (Tipo II), Tukey pelo emmeans: desdobramento com interação, efeitos principais sem ela; com `blocos`, o fatorial em blocos casualizados | pronta |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney (2 grupos); Kruskal-Wallis com Dunn (3 ou mais) | pronta |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples, com Shapiro-Wilk e Breusch-Pagan nos resíduos (Durbin-Watson, se a ordem das linhas for a da coleta) | pronta |

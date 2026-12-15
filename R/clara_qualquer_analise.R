@@ -63,7 +63,7 @@ medir_efeito <- function(resultado,
     VARIANCIAS_IGUAIS = resultado$nomes$variancias_iguais,
     # O controle local do experimento (blocos, linhas e colunas), se houver.
     OS_CONTROLES      = textos_do_resultado(resultado)$os_controles
-  ) |> c(marcadores_fatorial(resultado)))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   executar_receita(
@@ -188,7 +188,7 @@ escrever_resultados <- function(resultado,
     # O controle local do experimento (blocos, linhas e colunas), se houver.
     OS_CONTROLES      = textos_do_resultado(resultado)$os_controles,
     FALTANTE          = textos_do_resultado(resultado)$faltante
-  ) |> c(marcadores_fatorial(resultado)))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   textos <- executar_receita(
@@ -436,7 +436,7 @@ exibir_teste <- function(resultado,
                                       .default = 2),
     # As linhas do controle local (blocos, linhas e colunas), se houver.
     FONTES_CONTROLE = textos_do_resultado(resultado)$fontes
-  ) |> c(marcadores_fatorial(resultado)))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota
   # (textos$nota_tabela) mora lá.
@@ -532,7 +532,7 @@ exibir_resumo <- function(resultado,
     ROTULO_GRUPOS = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_IC     = rotulo_ic(resultado$nomes$confianca),
     CASAS         = casas
-  ) |> c(marcadores_fatorial(resultado)))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota
   # (textos$nota_tabela) mora lá.

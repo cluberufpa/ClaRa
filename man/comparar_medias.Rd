@@ -16,6 +16,8 @@ comparar_medias(
   blocos = NULL,
   linhas = NULL,
   colunas = NULL,
+  covariavel = NULL,
+  rotulo_covariavel = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -42,6 +44,10 @@ comparar_medias(
 
 \item{colunas}{a coluna das colunas do quadrado latino (DQL), junto com linhas}
 
+\item{covariavel}{a coluna numérica da covariável, na ANCOVA: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço). Sem ela, não há covariável}
+
+\item{rotulo_covariavel}{como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -63,6 +69,15 @@ Com três ou mais grupos (ANOVA):
 Com blocos, ou com linhas e colunas, também:
 \itemize{
 \item \code{resultado$cv}: o coeficiente de variação do experimento (\%), a raiz do QM do resíduo sobre a média geral
+}
+
+Com covariável (ANCOVA), o resumo traz a média da covariável, a média observada e a ajustada (com EP, IC e letra), e também:
+\itemize{
+\item \code{resultado$anova}: a tabela da ANCOVA (soma de quadrados Tipo II)
+\item \code{resultado$inclinacao}: a inclinação comum das retas, com IC, t e p
+\item \code{resultado$covariavel_media}: o valor da covariável em que as médias foram ajustadas
+\item \code{resultado$pares}: as comparações de Tukey entre as médias ajustadas
+\item \code{resultado$modelo}: o modelo lm()
 }
 
 Com dois grupos (teste t):
@@ -88,6 +103,8 @@ Num experimento com controle local, os grupos são os tratamentos, e o argumento
 }
 
 Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
+
+Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -130,6 +147,26 @@ tanques |>
                   blocos          = tanque,
                   rotulo_resposta = "Ganho de peso (g)",
                   rotulo_grupos   = "Ração")
+
+# ANCOVA: o peso final de tilápias com três rações, com o peso inicial
+# como covariável.
+tilapias <- data.frame(
+  racao        = rep(c("R1", "R2", "R3"), each = 6),
+  peso_inicial = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1,
+                   12.4, 10.9, 9.5, 13.3, 11.8, 10.4,
+                   11.0, 12.7, 10.1, 9.9, 13.5, 12.2),
+  peso_final   = c(41.3, 44.0, 45.9, 40.1, 47.2, 43.4,
+                   49.8, 46.2, 43.7, 52.4, 48.9, 45.8,
+                   42.9, 47.1, 41.0, 40.8, 49.0, 46.1)
+)
+
+tilapias |>
+  comparar_medias(resposta          = peso_final,
+                  grupos            = racao,
+                  covariavel        = peso_inicial,
+                  rotulo_resposta   = "Peso final (g)",
+                  rotulo_grupos     = "Ração",
+                  rotulo_covariavel = "Peso inicial (g)")
 
 # O código R que rodou por baixo.
 PlantGrowth |>

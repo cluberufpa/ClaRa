@@ -1,3 +1,15 @@
+# clara 0.19.0
+
+- `comparar_medias()` ganha `covariavel =` (e `rotulo_covariavel =`): a ANCOVA, a pedido do professor (14/12/2026), para a Trilha exportar a análise de covariância pela rota ClaRa. Os grupos são comparados com a covariável no mesmo valor para todos (o peso final com o mesmo peso inicial):
+  - modelo `lm(resposta ~ covariavel + grupos)`, uma reta por grupo com a mesma inclinação, e tabela com somas de quadrados do Tipo II (`car::Anova`);
+  - médias ajustadas pelo `emmeans`, na média geral da covariável (guardada em `$covariavel_media`), com Tukey e letras sobre elas; o `$resumo` traz a média da covariável, a média observada ± DP e a ajustada (EP, IC e letra);
+  - `$inclinacao`, a inclinação comum das retas, com IC;
+  - `$pressupostos` com o Shapiro-Wilk e o Levene nos resíduos e o paralelismo das retas (a interação covariável × grupos).
+
+  A análise anotada é `ancova`, e o resultado tem a classe `clara_ancova` além de `clara_medias`. Com dois grupos continua sendo a ANCOVA (não o teste t). A covariável precisa ser numérica, sem controle local, e `variancias_iguais = FALSE` é recusado com mensagem em português.
+- Figura nova `grafico_retas_paralelas()`: a resposta contra a covariável, com as retas do modelo, o losango da média ajustada na média da covariável (linha tracejada) e as letras; `mostrar_retas_livres = TRUE` acrescenta a reta de cada grupo com a sua própria inclinação, para olhar o paralelismo. `grafico_medias()` recusa a ANCOVA e aponta para ela.
+- `medir_efeito()` (η² e ω² parciais dos grupos), `escrever_resultados()`, `exibir_teste()`, `exibir_resumo()`, `grafico_residuos()`, `grafico_qq()` e `grafico_pares()` servem à ANCOVA. No alerta, o paralelismo vem primeiro: sem ele, as médias ajustadas valem só na média da covariável.
+
 # clara 0.18.0
 
 - Função nova `comparar_fatores(dados, resposta, fator_a, fator_b, blocos = NULL)`, a pedido do professor (14/12/2026), para a Trilha exportar o fatorial e o fatorial em blocos pela rota ClaRa. Responde se o efeito de um fator depende do nível do outro:
