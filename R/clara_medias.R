@@ -1049,6 +1049,10 @@ grafico_boxplot <- function(resultado,
          "grafico_medias() já mostra cada observação, e grafico_qq() confere a normalidade.",
          call. = FALSE)
   }
+  if (identical(resultado$nomes$analise, "wilcoxon_pareado")) {
+    stop("grafico_boxplot() compara grupos. Nos pares, grafico_medianas() já mostra ",
+         "cada observação, ligada à do mesmo indivíduo.", call. = FALSE)
+  }
 
   # Trocamos os marcadores pelos nomes desta análise.
   receita <- preencher_receita(receita_grafico_boxplot, list(

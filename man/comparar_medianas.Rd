@@ -6,24 +6,28 @@
 \usage{
 comparar_medianas(
   dados,
-  resposta,
-  grupos,
+  resposta = NULL,
+  grupos = NULL,
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
   confianca = 0.95,
   alternativa = c("bilateral", "maior", "menor"),
   ajuste_p = c("holm", "bonferroni", "bh"),
+  antes = NULL,
+  depois = NULL,
+  rotulo_antes = NULL,
+  rotulo_depois = NULL,
   mostrar_codigo = FALSE
 )
 }
 \arguments{
-\item{dados}{a tabela, com uma linha por observação}
+\item{dados}{a tabela, com uma linha por observação (no pareado, uma linha por indivíduo, com as duas medidas)}
 
 \item{resposta}{a coluna numérica medida (peso, comprimento...)}
 
 \item{grupos}{a coluna que diz o grupo de cada observação}
 
-\item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.}
+\item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna (no pareado, "Valor medido").}
 
 \item{rotulo_grupos}{como chamar os grupos nos gráficos e nos textos (ex.: "Tipo de Ração"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los}
 
@@ -32,6 +36,10 @@ comparar_medianas(
 \item{alternativa}{a hipótese alternativa do Mann-Whitney: "bilateral" (padrão: os grupos diferem, em qualquer sentido), "maior" (as observações do primeiro grupo, na ordem dos níveis, tendem a ser maiores que as do segundo) ou "menor" (tendem a ser menores). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: o Kruskal-Wallis é sempre bilateral. No unilateral, o intervalo do deslocamento fica aberto de um lado (de 0,8 a +∞, por exemplo); o do tamanho de efeito continua bilateral}
 
 \item{ajuste_p}{o ajuste do p nas comparações de Dunn, com três ou mais grupos: "holm" (padrão; controla o erro como Bonferroni, com mais poder), "bonferroni" (o mais conservador) ou "bh" (Benjamini-Hochberg, que controla a proporção de falsas descobertas, menos conservador). Com dois grupos não há pares a ajustar}
+
+\item{antes, depois}{no Wilcoxon pareado, no lugar de resposta e grupos: as colunas com as duas medidas de cada indivíduo. A diferença é depois menos antes; com alternativa = "maior", a hipótese é que os valores em depois tendem a ser maiores que em antes}
+
+\item{rotulo_antes, rotulo_depois}{no Wilcoxon pareado, como chamar as duas medidas nos gráficos e nos textos (ex.: "Antes", "Depois"); sem eles, vão os nomes das colunas}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
@@ -51,6 +59,8 @@ Com três ou mais grupos (Kruskal-Wallis):
 }
 
 Com dois grupos (Mann-Whitney), resultado$teste traz também o deslocamento: a mediana das diferenças entre uma observação de cada grupo (estimativa de Hodges-Lehmann), com o seu intervalo de confiança.
+
+No Wilcoxon pareado, resultado$resumo traz uma linha para cada medida e uma para a diferença; resultado$teste, o deslocamento (estimativa de Hodges-Lehmann das diferenças), o seu intervalo, V e p; resultado$pressupostos, o coeficiente de assimetria das diferenças; resultado$amostra conta também os pares com as duas medidas iguais (iguais), que ficam fora dos postos.
 }
 \description{
 Use quando a média não representa bem os grupos: resposta assimétrica, valores extremos ou resíduos longe da normal com grupos pequenos. Os testes ordenam todas as observações, da menor para a maior, e comparam as posições (postos) de cada grupo. Não supõem distribuição normal, mas supõem dispersão parecida nos grupos: só assim a diferença entre as posições é uma diferença entre as medianas.
@@ -63,6 +73,8 @@ A ClaRa escolhe o teste pelo número de grupos com dados:
 }
 
 Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressuposto e letras.
+
+Sem grupos, com \verb{antes =} e \verb{depois =}, a pergunta é outra: os valores mudaram entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos na mesma unidade)? É o \strong{Wilcoxon pareado} (dos postos sinalizados): ordena as diferenças de cada par (depois menos antes) pelo tamanho, sem o sinal, e confere se elas tendem a um lado do zero. Não supõe distribuição normal, mas supõe diferenças simétricas; o coeficiente de assimetria das diferenças entra no lugar do Fligner-Killeen. Os pares com as duas medidas iguais não entram nos postos.
 }
 \examples{
 # Insetos contados em parcelas com seis inseticidas (InsectSprays, do R).
@@ -81,6 +93,19 @@ dois |>
   comparar_medianas(resposta    = count,
                     grupos      = spray,
                     alternativa = "maior")
+
+# Wilcoxon pareado: o peso dos juvenis mudou depois da troca de ração?
+# (Tabela de exemplo, com as duas pesagens de cada peixe na mesma linha.)
+pesagens <- data.frame(
+  antes  = c(21, 24, 19, 26, 22, 20, 25, 23, 18, 27),
+  depois = c(23, 29, 20, 26, 28, 21, 31, 24, 22, 29)
+)
+pesagens |>
+  comparar_medianas(antes           = antes,
+                    depois          = depois,
+                    rotulo_resposta = "Peso (g)",
+                    rotulo_antes    = "Antes",
+                    rotulo_depois   = "Depois")
 
 }
 \concept{Comparar medianas}

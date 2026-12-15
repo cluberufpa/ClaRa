@@ -56,7 +56,7 @@ conferir_medias_sem_grupos <- function(dados, coluna_resposta, coluna_grupos, re
       paste("Coluna não encontrada nos dados:", toString(setdiff(colunas, names(dados)))),
     any(make.names(colunas) != colunas) ~
       "Use nomes de coluna sem espaços nem símbolos, como peso_g. Renomeie com rename().",
-    pareado && coluna_antes == coluna_depois ~
+    pareado && identical(coluna_antes, coluna_depois) ~
       "antes e depois precisam ser colunas diferentes: as duas medidas de cada indivíduo.",
     !all(vapply(colunas, function(coluna) is.numeric(dados[[coluna]]), logical(1))) ~
       if (pareado) "As duas medidas precisam ser numéricas. Confira o tipo das colunas no preparo."
@@ -290,9 +290,11 @@ pacotes_medias$teste_t_pareado     <- c("dplyr", "tidyr", "broom")
 # As receitas para qualquer análise --------------------------------------------
 
 # Os marcadores que as funções para qualquer análise passam às receitas do
-# teste t de uma amostra e do pareado; vazio para as outras análises.
+# teste t de uma amostra, do pareado e do Wilcoxon pareado; vazio para as
+# outras análises.
 marcadores_medias_sem_grupos <- function(resultado) {
-  if (!is.element(ou_entao(resultado$nomes$analise, ""), analises_sem_grupos)) return(list())
+  if (!is.element(ou_entao(resultado$nomes$analise, ""),
+                  c(analises_sem_grupos, "wilcoxon_pareado"))) return(list())
   list(
     ROTULO_RESPOSTA = resultado$nomes$rotulo_resposta,
     REFERENCIA    = if (!is.null(resultado$nomes$referencia))

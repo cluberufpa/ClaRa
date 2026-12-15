@@ -23,6 +23,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara.R                     página do pacote (?clara) e o mapa dos arquivos
     clara_medias.R              comparar_medias() e os gráficos das médias
     clara_medianas.R            comparar_medianas() e grafico_medianas()
+    clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_qualquer_analise.R    medir_efeito(), escrever_resultados(),
                                 grafico_residuos(), grafico_qq(),
@@ -238,8 +239,18 @@ Regras que saem desse desenho:
   `"maior"` é depois maior que antes. `grafico_medias()` desenha as duas
   (`grafico_medias_sem_grupos()`); boxplot, pares e resíduos recusam.
   Efeito do pareado pelo `repeated_measures_d(method = "z")` (o
-  `cohens_d(paired = TRUE)` imprime um aviso). O Wilcoxon pareado deve
-  seguir o mesmo desenho em `comparar_medianas(antes = , depois = )`.
+  `cohens_d(paired = TRUE)` imprime um aviso).
+- Wilcoxon pareado (15/12/2026, v0.21.0): no mesmo desenho, em
+  `comparar_medianas(antes = , depois = )`. Receitas em
+  `R/clara_medianas_pareadas.R`, análise `wilcoxon_pareado` (classe
+  `clara_medianas`, sem letras). `$teste` com `deslocamento`
+  (Hodges-Lehmann das diferenças), IC, `v` e `p`; o pressuposto é a
+  simetria das diferenças, medida pelo coeficiente de assimetria (não há
+  teste comum para ela; acima de 1, o teste compara a distribuição);
+  `$amostra$iguais` conta os pares de diferença zero. Pelo menos 6 pares
+  com medidas diferentes. Efeito: `rank_biserial(paired = TRUE)`.
+  `grafico_medianas()` desenha os pares (`grafico_medianas_pareadas()`);
+  os marcadores vêm de `marcadores_medias_sem_grupos()`.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

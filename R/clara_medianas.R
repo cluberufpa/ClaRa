@@ -29,14 +29,18 @@
 #'
 #' Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressuposto e letras.
 #'
-#' @param dados a tabela, com uma linha por observação
+#' Sem grupos, com `antes =` e `depois =`, a pergunta é outra: os valores mudaram entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos na mesma unidade)? É o **Wilcoxon pareado** (dos postos sinalizados): ordena as diferenças de cada par (depois menos antes) pelo tamanho, sem o sinal, e confere se elas tendem a um lado do zero. Não supõe distribuição normal, mas supõe diferenças simétricas; o coeficiente de assimetria das diferenças entra no lugar do Fligner-Killeen. Os pares com as duas medidas iguais não entram nos postos.
+#'
+#' @param dados a tabela, com uma linha por observação (no pareado, uma linha por indivíduo, com as duas medidas)
 #' @param resposta a coluna numérica medida (peso, comprimento...)
 #' @param grupos a coluna que diz o grupo de cada observação
-#' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.
+#' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna (no pareado, "Valor medido").
 #' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Tipo de Ração"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param alternativa a hipótese alternativa do Mann-Whitney: "bilateral" (padrão: os grupos diferem, em qualquer sentido), "maior" (as observações do primeiro grupo, na ordem dos níveis, tendem a ser maiores que as do segundo) ou "menor" (tendem a ser menores). A hipótese unilateral se decide no planejamento, antes de olhar os dados, e só existe com dois grupos: o Kruskal-Wallis é sempre bilateral. No unilateral, o intervalo do deslocamento fica aberto de um lado (de 0,8 a +∞, por exemplo); o do tamanho de efeito continua bilateral
 #' @param ajuste_p o ajuste do p nas comparações de Dunn, com três ou mais grupos: "holm" (padrão; controla o erro como Bonferroni, com mais poder), "bonferroni" (o mais conservador) ou "bh" (Benjamini-Hochberg, que controla a proporção de falsas descobertas, menos conservador). Com dois grupos não há pares a ajustar
+#' @param antes,depois no Wilcoxon pareado, no lugar de resposta e grupos: as colunas com as duas medidas de cada indivíduo. A diferença é depois menos antes; com alternativa = "maior", a hipótese é que os valores em depois tendem a ser maiores que em antes
+#' @param rotulo_antes,rotulo_depois no Wilcoxon pareado, como chamar as duas medidas nos gráficos e nos textos (ex.: "Antes", "Depois"); sem eles, vão os nomes das colunas
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -52,6 +56,8 @@
 #' - `resultado$pares`: todas as comparações de Dunn, com p ajustado
 #'
 #' Com dois grupos (Mann-Whitney), resultado$teste traz também o deslocamento: a mediana das diferenças entre uma observação de cada grupo (estimativa de Hodges-Lehmann), com o seu intervalo de confiança.
+#'
+#' No Wilcoxon pareado, resultado$resumo traz uma linha para cada medida e uma para a diferença; resultado$teste, o deslocamento (estimativa de Hodges-Lehmann das diferenças), o seu intervalo, V e p; resultado$pressupostos, o coeficiente de assimetria das diferenças; resultado$amostra conta também os pares com as duas medidas iguais (iguais), que ficam fora dos postos.
 #'
 #' @examples
 #' # Insetos contados em parcelas com seis inseticidas (InsectSprays, do R).
@@ -71,28 +77,68 @@
 #'                     grupos      = spray,
 #'                     alternativa = "maior")
 #'
+#' # Wilcoxon pareado: o peso dos juvenis mudou depois da troca de ração?
+#' # (Tabela de exemplo, com as duas pesagens de cada peixe na mesma linha.)
+#' pesagens <- data.frame(
+#'   antes  = c(21, 24, 19, 26, 22, 20, 25, 23, 18, 27),
+#'   depois = c(23, 29, 20, 26, 28, 21, 31, 24, 22, 29)
+#' )
+#' pesagens |>
+#'   comparar_medianas(antes           = antes,
+#'                     depois          = depois,
+#'                     rotulo_resposta = "Peso (g)",
+#'                     rotulo_antes    = "Antes",
+#'                     rotulo_depois   = "Depois")
+#'
 #' @concept Comparar medianas
 #' @export
 comparar_medianas <- function(dados,
-                              resposta,
-                              grupos,
+                              resposta        = NULL,
+                              grupos          = NULL,
                               rotulo_resposta = NULL,
                               rotulo_grupos   = NULL,
                               confianca       = 0.95,
                               alternativa     = c("bilateral", "maior", "menor"),
                               ajuste_p        = c("holm", "bonferroni", "bh"),
+                              antes           = NULL,
+                              depois          = NULL,
+                              rotulo_antes    = NULL,
+                              rotulo_depois   = NULL,
                               mostrar_codigo  = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (tilapias, por exemplo).
   nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
 
-  # Guardamos os nomes das duas colunas, como o aluno as escreveu.
-  coluna_resposta <- rlang::as_name(rlang::ensym(resposta))
-  coluna_grupos   <- rlang::as_name(rlang::ensym(grupos))
+  # Guardamos os nomes das colunas, como o aluno as escreveu.
+  coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
+  coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
+  coluna_antes    <- coluna_opcional(rlang::enquo(antes))
+  coluna_depois   <- coluna_opcional(rlang::enquo(depois))
+  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+
+  # Sem grupos, com antes e depois: o Wilcoxon pareado (em
+  # clara_medianas_pareadas.R).
+  if (!is.null(coluna_antes) || !is.null(coluna_depois)) {
+    outros <- c(
+      if (!is.null(rotulo_grupos)) "rotulo_grupos",
+      if (!identical(ajuste_p, c("holm", "bonferroni", "bh"))) "ajuste_p"
+    )
+    return(comparar_medianas_pareadas(
+      dados, nome_dados, coluna_resposta, coluna_grupos, coluna_antes, coluna_depois,
+      rotulo_resposta, rotulo_antes, rotulo_depois, confianca, alternativa, outros,
+      mostrar_codigo))
+  }
+  if (is.null(coluna_resposta) || is.null(coluna_grupos)) {
+    stop("comparar_medianas() precisa da resposta e dos grupos: resposta = e grupos =. ",
+         "Para duas medidas do mesmo indivíduo, use antes = e depois =.", call. = FALSE)
+  }
+  if (!is.null(rotulo_antes) || !is.null(rotulo_depois)) {
+    stop("rotulo_antes e rotulo_depois são do Wilcoxon pareado, com antes = e depois =.",
+         call. = FALSE)
+  }
 
   # Antes de calcular, conferimos se as colunas existem e servem para comparar.
   conferir_colunas(dados, coluna_resposta, coluna_grupos)
-  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
 
   # Contamos os grupos que têm resposta: dois pedem o Mann-Whitney; mais, o
@@ -400,6 +446,14 @@ grafico_medianas <- function(resultado,
   # Sem rótulo informado aqui, valem os que a análise guardou.
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
+
+  # Nos pares (Wilcoxon pareado), a figura é outra, sem letras (em
+  # clara_medianas_pareadas.R).
+  if (identical(resultado$nomes$analise, "wilcoxon_pareado")) {
+    return(grafico_medianas_pareadas(
+      resultado, nome_resultado, rotulo_resposta, titulo, explicacao, mostrar_pontos,
+      vetor_cores, tamanho_texto, fonte, mostrar_codigo))
+  }
 
   # A explicação do topo cita só as partes que aparecem na figura.
   partes <- c(if (mostrar_pontos) "pontos: observações",
@@ -880,6 +934,12 @@ receitas_tabela_resumo$mann_whitney <- receitas_tabela_resumo$kruskal
 
 #' @export
 print.clara_medianas <- function(x, ...) {
+
+  # Nos pares (Wilcoxon pareado), o relatório é outro.
+  if (identical(x$nomes$analise, "wilcoxon_pareado")) {
+    imprimir_medianas_pareadas(x)
+    return(invisible(x))
+  }
 
   # Título e tamanho da amostra.
   cat("\nComparação de medianas:", x$nomes$rotulo_resposta, "por", x$nomes$rotulo_grupos, "\n")

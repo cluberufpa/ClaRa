@@ -79,6 +79,7 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 | Com a covariável no mesmo valor, a média difere entre os grupos? | `comparar_medias(covariavel = )` | `grafico_retas_paralelas()` | ANCOVA (Tipo II), com o paralelismo das retas nos pressupostos e Tukey sobre as médias ajustadas (emmeans) | pronta |
 | O efeito de um fator depende do nível do outro? | `comparar_fatores()` | `grafico_interacao()` | ANOVA fatorial com dois fatores (Tipo II), Tukey pelo emmeans: desdobramento com interação, efeitos principais sem ela; com `blocos`, o fatorial em blocos casualizados | pronta |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney (2 grupos); Kruskal-Wallis com Dunn (3 ou mais) | pronta |
+| Os valores mudaram entre duas medidas do mesmo indivíduo, sem supor normalidade? | `comparar_medianas(antes = , depois = )` | `grafico_medianas()` | Wilcoxon pareado (postos sinalizados), sobre a diferença de cada par, com a assimetria das diferenças | pronta |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples, com Shapiro-Wilk e Breusch-Pagan nos resíduos (Durbin-Watson, se a ordem das linhas for a da coleta) | pronta |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | ainda sem nome | qui-quadrado ou teste de proporções | planejada |
 

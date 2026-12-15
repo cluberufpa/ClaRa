@@ -253,6 +253,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
                         c("teste_t_uma_amostra", "teste_t_pareado")) ~
              paste("Na amostra única e nos pares, não há grupos para comparar as variâncias:",
                    "o pressuposto é a normalidade, que grafico_qq() mostra."),
+           identical(resultado$nomes$analise, "wilcoxon_pareado") ~
+             paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
+                   "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),
            is.element(nome_funcao, c("grafico_residuos", "grafico_qq")) ~
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),

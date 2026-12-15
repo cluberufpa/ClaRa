@@ -1,3 +1,16 @@
+# clara 0.21.0
+
+- `comparar_medianas()` ganha `antes =` e `depois =` (com `rotulo_antes` e `rotulo_depois`): o Wilcoxon pareado (dos postos sinalizados), a pedido do professor (15/12/2026), no mesmo desenho do teste t pareado, para a Trilha exportar o Wilcoxon pela rota ClaRa. A diferença de cada par é depois menos antes, e `alternativa = "maior"` quer dizer que os valores em depois tendem a ser maiores:
+  - `$resumo` tem uma linha para cada medida e uma para a diferença (n, mediana, quartis e amplitude interquartil);
+  - `$teste` traz o deslocamento (estimativa de Hodges-Lehmann das diferenças) com IC, V e p; o p é exato sem empates nem zeros e com menos de 50 pares;
+  - `$pressupostos`, a simetria das diferenças pelo coeficiente de assimetria (acima de 1, sem o sinal, o teste compara a distribuição das diferenças, não só a mediana);
+  - `$amostra$iguais` conta os pares com as duas medidas iguais, que ficam fora dos postos.
+
+  A análise anotada é `wilcoxon_pareado`, sem letras. `resposta` e `grupos` passam a ter padrão `NULL`; `rotulo_grupos` e `ajuste_p` são recusados nos pares com mensagem em português, e são exigidos pelo menos 6 pares com as duas medidas diferentes (com menos, o IC não se fecha).
+- `grafico_medianas()` desenha os pares: as duas medidas lado a lado, uma linha ligando as de cada indivíduo, a mediana e os quartis. `grafico_boxplot()`, `grafico_residuos()` e `grafico_qq()` recusam os pares e dizem o que usar.
+- `medir_efeito()` (a correlação bisserial dos postos pareada), `escrever_resultados()`, `exibir_teste()` e `exibir_resumo()` servem ao Wilcoxon pareado.
+- Correção: no teste t pareado, `antes =` sem `depois =` dava um erro do R em vez da mensagem em português.
+
 # clara 0.20.0
 
 - `comparar_medias()` responde a duas perguntas sem grupos, a pedido do professor (14/12/2026), para a Trilha exportar o teste t de uma amostra e o pareado pela rota ClaRa:
