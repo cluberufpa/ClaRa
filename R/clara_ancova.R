@@ -314,7 +314,7 @@ grafico_retas_paralelas <- function(resultado,
   # Este gráfico desenha o resultado da ANCOVA.
   conferir_resultado(resultado, "clara_ancova",
                      paste("grafico_retas_paralelas() desenha a ANCOVA: o resultado de",
-                           "comparar_medias() com covariavel. Sem covariável, use grafico_medias()."))
+                           "comparar_medias() com covariavel."))
 
   # Conferimos as escolhas antes de desenhar.
   fonte <- escolher_opcao(fonte, c("sans", "serif"), "fonte")

@@ -1,3 +1,7 @@
+# clara 0.21.2
+
+- Quando uma função de gráfico recebe o resultado de outra análise, a recusa agora aponta a figura certa desse resultado (`conferir_resultado()` com `figura_principal()`). Antes, várias apontavam a figura errada: `grafico_medias()` com o fatorial mandava usar `grafico_medianas()`; `grafico_reta()` e `grafico_medianas()` com o fatorial ou com a ANCOVA mandavam usar `grafico_medias()`, que também os recusa; e `grafico_pares()` com o Wilcoxon pareado falava das comparações de Dunn, que ele não tem.
+
 # clara 0.21.1
 
 - `grafico_interacao()`: as letras do desdobramento ficam todas na mesma altura, acima do ponto ou da haste mais alta, como em `grafico_medias()` e `grafico_medianas()`. Antes, elas ficavam logo acima da haste de cada média e, com muitas observações (os 993 caranguejos de `caranguejos_biometria`), se escondiam entre os pontos. A pedido do professor, para a aula de delineamento fatorial (15/12/2026).

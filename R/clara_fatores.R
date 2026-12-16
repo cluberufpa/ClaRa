@@ -530,7 +530,7 @@ grafico_interacao <- function(resultado,
 
   # Este gráfico desenha o resultado de comparar_fatores().
   conferir_resultado(resultado, "clara_fatores",
-                     "grafico_interacao() desenha o resultado de comparar_fatores(). Para um fator só, use grafico_medias().")
+                     "grafico_interacao() desenha o resultado de comparar_fatores().")
 
   # Conferimos as escolhas antes de desenhar.
   haste <- escolher_opcao(haste, c("ic", "ep", "dp"), "haste")

@@ -127,6 +127,8 @@ test_that("efeito, textos, tabelas e gráficos servem à ANCOVA", {
   expect_s3_class(grafico_qq(resultado), "ggplot")
   expect_s3_class(grafico_pares(resultado), "ggplot")
   expect_error(grafico_medias(resultado), "grafico_retas_paralelas")
+  expect_error(grafico_interacao(resultado), "a figura é grafico_retas_paralelas")
+  expect_error(grafico_reta(resultado), "a figura é grafico_retas_paralelas")
   expect_output(print(resultado), "ANCOVA")
 })
 
@@ -144,5 +146,5 @@ test_that("as mensagens explicam o que não combina com a covariável", {
                                variancias_iguais = FALSE),
                "não há versão de Welch")
   expect_error(grafico_retas_paralelas(comparar_medias(d, peso_final, racao)),
-               "Sem covariável")
+               "a figura é grafico_medias")
 })

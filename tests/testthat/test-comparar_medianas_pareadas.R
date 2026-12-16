@@ -147,4 +147,13 @@ test_that("as mensagens explicam o que falta ou sobra", {
                "pelo menos 6 pares")
   expect_error(comparar_medianas(d, resposta = depois, grupos = peixe,
                                  rotulo_antes = "Antes"), "Wilcoxon pareado")
+
+  # As figuras de outras análises recusam o resultado e apontam a dele; o
+  # Wilcoxon pareado não tem comparações de Dunn.
+  resultado <- comparar_medianas(d, antes = antes, depois = depois)
+  expect_error(grafico_medias(resultado), "a figura é grafico_medianas")
+  expect_error(grafico_interacao(resultado), "a figura é grafico_medianas")
+  erro <- tryCatch(grafico_pares(resultado), error = conditionMessage)
+  expect_match(erro, "a figura é grafico_medianas")
+  expect_no_match(erro, "Dunn")
 })

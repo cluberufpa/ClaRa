@@ -236,9 +236,27 @@ conferir_colunas_reta <- function(dados, coluna_resposta, coluna_preditor) {
   if (problema != "nenhum") stop(problema, call. = FALSE)
 }
 
-# Confere se o resultado veio da análise que a função sabe desenhar.
+# Confere se o resultado veio da análise que a função sabe desenhar. Se não
+# veio, a mensagem diz o que a função desenha e, quando o resultado é de
+# outra análise da ClaRa, qual é a figura principal dele.
 conferir_resultado <- function(resultado, classe, mensagem) {
-  if (!inherits(resultado, classe)) stop(mensagem, call. = FALSE)
+  if (inherits(resultado, classe)) return(invisible(NULL))
+  figura <- figura_principal(resultado)
+  stop(mensagem, if (!is.na(figura)) paste0(" Para este resultado, a figura é ", figura, "."),
+       call. = FALSE)
+}
+
+# A figura principal de cada resultado da ClaRa (NA para outro objeto). A
+# ordem importa: a ANCOVA também é clara_medias, e vem antes dela.
+figura_principal <- function(resultado) {
+  dplyr::case_when(
+    inherits(resultado, "clara_fatores")   ~ "grafico_interacao()",
+    inherits(resultado, "clara_ancova")    ~ "grafico_retas_paralelas()",
+    inherits(resultado, "clara_medias")    ~ "grafico_medias()",
+    inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
+    inherits(resultado, "clara_regressao") ~ "grafico_reta()",
+    .default = NA_character_
+  )
 }
 
 # Escolhe, numa lista de receitas, a da análise que o resultado guarda. Sem

@@ -315,7 +315,7 @@ grafico_reta <- function(resultado,
 
   # Este gráfico desenha o resultado de relacionar_variaveis().
   conferir_resultado(resultado, "clara_regressao",
-                     "grafico_reta() desenha o resultado de relacionar_variaveis(). Para as médias, use grafico_medias().")
+                     "grafico_reta() desenha o resultado de relacionar_variaveis().")
 
   # A coluna das cores, escrita com ou sem aspas; sem ela, uma cor só.
   coluna_cores <- if (missing(colorir_por) || is.null(substitute(colorir_por))) {

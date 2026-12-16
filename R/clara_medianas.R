@@ -432,7 +432,7 @@ grafico_medianas <- function(resultado,
 
   # Este gráfico desenha o resultado de comparar_medianas().
   conferir_resultado(resultado, "clara_medianas",
-                     "grafico_medianas() desenha o resultado de comparar_medianas(). Para as médias, use grafico_medias().")
+                     "grafico_medianas() desenha o resultado de comparar_medianas().")
 
   # Conferimos as escolhas antes de desenhar. Nas opções listadas no padrão
   # (que o Tab do RStudio mostra), sem escolha vale a primeira.

@@ -765,7 +765,7 @@ grafico_medias <- function(resultado,
 
   # Este gráfico desenha o resultado de comparar_medias().
   conferir_resultado(resultado, "clara_medias",
-                     "grafico_medias() desenha o resultado de comparar_medias(). Para as medianas, use grafico_medianas().")
+                     "grafico_medias() desenha o resultado de comparar_medias().")
 
   # Na ANCOVA, as médias comparadas são as ajustadas: a figura é outra.
   if (inherits(resultado, "clara_ancova")) {
@@ -1141,8 +1141,9 @@ grafico_pares <- function(resultado,
 
   # Este gráfico mostra diferenças entre médias, com IC.
   conferir_resultado(resultado, "clara_medias",
-                     paste("grafico_pares() mostra a diferença entre as médias de cada par.",
-                           "Nas medianas, as comparações de Dunn estão em resultado$pares."))
+                     paste0("grafico_pares() mostra a diferença entre as médias de cada par.",
+                            if (identical(resultado$nomes$analise, "kruskal_wallis"))
+                              " As comparações de Dunn estão em resultado$pares."))
 
   # Sem grupos, não há pares de grupos: a diferença está em resultado$teste.
   if (is.element(resultado$nomes$analise, analises_sem_grupos)) {

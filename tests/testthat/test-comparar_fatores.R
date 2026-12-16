@@ -178,6 +178,10 @@ test_that("efeito, textos, tabelas e gráficos servem ao fatorial", {
   expect_s3_class(grafico_residuos(resultado), "ggplot")
   expect_s3_class(grafico_qq(resultado), "ggplot")
   expect_error(grafico_medias(resultado), "comparar_medias")
+  # A recusa aponta a figura do fatorial, e não a de outra análise.
+  expect_error(grafico_medias(resultado), "a figura é grafico_interacao")
+  expect_error(grafico_medianas(resultado), "a figura é grafico_interacao")
+  expect_error(grafico_reta(resultado), "a figura é grafico_interacao")
   expect_error(escrever_resultados(resultado, destacar = "R1"), "maior")
 })
 
