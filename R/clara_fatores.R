@@ -577,7 +577,8 @@ grafico_interacao <- function(resultado,
 
   t <- trechos_grafico_interacao
   preparo <- c(trecho_de_cores(vetor_cores), t$medias,
-               if (com_letras) t$altura_letras)
+               if (com_letras && mostrar_pontos) t$altura_com_pontos,
+               if (com_letras && !mostrar_pontos) t$altura_sem_pontos)
   camadas <- c(
     t$base,
     if (mostrar_pontos) t$pontos,
@@ -586,6 +587,7 @@ grafico_interacao <- function(resultado,
     t$media,
     if (com_letras) t$letras,
     t$escala_cor,
+    if (com_letras) t$escala_y,
     paste(c("  labs(", linhas_labs, "  )"), collapse = "\n"),
     t$tema
   )
@@ -644,10 +646,15 @@ medias <- <<RESULTADO>>$resumo |>
 # O deslocamento lateral de cada nível de <<FATOR_B>>.
 lado_a_lado <- position_dodge(width = 0.3)"
 
-trechos_grafico_interacao$altura_letras <- "
-# As letras ficam logo acima da haste de cada média.
-medias <- medias |>
-  mutate(altura_letra = haste_sup + 0.04 * diff(range(c(haste_inf, haste_sup))))"
+# As letras ficam todas na mesma altura, acima de tudo o que a figura
+# desenha: com muitas observações, entre os pontos elas se escondiam.
+trechos_grafico_interacao$altura_com_pontos <- "
+# Todas as letras na mesma altura, acima do ponto ou da haste mais alta.
+altura_letras <- max(<<RESULTADO>>$dados$<<RESPOSTA>>, medias$haste_sup, na.rm = TRUE)"
+
+trechos_grafico_interacao$altura_sem_pontos <- "
+# Todas as letras na mesma altura, acima da haste mais alta.
+altura_letras <- max(medias$haste_sup, na.rm = TRUE)"
 
 trechos_grafico_interacao$base <- "ggplot(medias, aes(x = <<FATOR_A>>, y = media, colour = <<FATOR_B>>, group = <<FATOR_B>>))"
 
@@ -670,12 +677,14 @@ trechos_grafico_interacao$haste <- "  geom_errorbar(
 trechos_grafico_interacao$media <- "  geom_point(position = lado_a_lado, shape = 18, size = 4.4)"
 
 trechos_grafico_interacao$letras <- "  geom_text(
-    aes(y = altura_letra, label = letra),
-    position = lado_a_lado, vjust = 0, show.legend = FALSE,
+    aes(y = altura_letras, label = letra),
+    position = lado_a_lado, vjust = -0.6, show.legend = FALSE,
     size = <<TAMANHO_LETRAS>>, fontface = \"bold\"<<FAMILIA_TEXTO>>
   )"
 
 trechos_grafico_interacao$escala_cor <- "  scale_colour_manual(values = cores)"
+
+trechos_grafico_interacao$escala_y <- "  scale_y_continuous(expand = expansion(mult = c(0.05, 0.12)))"
 
 trechos_grafico_interacao$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAMILIA_TEMA>>) +
   theme(

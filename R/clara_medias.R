@@ -1131,6 +1131,14 @@ grafico_pares <- function(resultado,
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
 
+  # No fatorial, as comparações têm dois fatores (e o desdobramento): a
+  # figura dele é grafico_interacao().
+  if (inherits(resultado, "clara_fatores")) {
+    stop(paste("grafico_pares() desenha as comparações de um fator só. No fatorial,",
+               "as comparações de Tukey estão em resultado$pares, e a figura é grafico_interacao()."),
+         call. = FALSE)
+  }
+
   # Este gráfico mostra diferenças entre médias, com IC.
   conferir_resultado(resultado, "clara_medias",
                      paste("grafico_pares() mostra a diferença entre as médias de cada par.",

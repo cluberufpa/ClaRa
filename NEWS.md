@@ -1,3 +1,8 @@
+# clara 0.21.1
+
+- `grafico_interacao()`: as letras do desdobramento ficam todas na mesma altura, acima do ponto ou da haste mais alta, como em `grafico_medias()` e `grafico_medianas()`. Antes, elas ficavam logo acima da haste de cada média e, com muitas observações (os 993 caranguejos de `caranguejos_biometria`), se escondiam entre os pontos. A pedido do professor, para a aula de delineamento fatorial (15/12/2026).
+- `grafico_pares()` com o resultado de `comparar_fatores()` dizia que as comparações eram de Dunn, das medianas; agora diz que, no fatorial, elas estão em `resultado$pares` e a figura é `grafico_interacao()`.
+
 # clara 0.21.0
 
 - `comparar_medianas()` ganha `antes =` e `depois =` (com `rotulo_antes` e `rotulo_depois`): o Wilcoxon pareado (dos postos sinalizados), a pedido do professor (15/12/2026), no mesmo desenho do teste t pareado, para a Trilha exportar o Wilcoxon pela rota ClaRa. A diferença de cada par é depois menos antes, e `alternativa = "maior"` quer dizer que os valores em depois tendem a ser maiores:
