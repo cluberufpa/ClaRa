@@ -91,6 +91,10 @@ delineamento_das_medias <- function(dados, blocos, linhas, colunas, colunas_da_a
       FATORES_CONTROLE = paste0(",\n         ", controle, " = factor(", controle, ")",
                                 collapse = ""),
       TERMOS_CONTROLE  = paste0(controle, " + ", collapse = ""),
+      # Equilibrado: cada grupo aparece o mesmo número de vezes em cada
+      # bloco (ou em cada linha e em cada coluna); falta de parcela desfaz isso.
+      EQUILIBRADO      = paste0("n_distinct(c(table(dados_analise$<<GRUPOS>>, dados_analise$",
+                                controle, "))) == 1", collapse = " &\n                "),
       OS_CONTROLES     = textos$os_controles,
       FALTANTE         = textos$faltante,
       TITULO_MODELO    = titulos_modelo[[delineamento]]
@@ -142,10 +146,13 @@ dados_analise <- <<DADOS>> |>
   droplevels()
 
 # Quantas observações havia, quantas entraram e quantas ficaram de fora.
+# equilibrado diz se cada grupo aparece o mesmo número de vezes em cada
+# <<FALTANTE>>, como no experimento planejado, ou se faltou parcela.
 amostra <- tibble(
-  total     = nrow(<<DADOS>>),
-  usadas    = nrow(dados_analise),
-  excluidas = total - usadas
+  total       = nrow(<<DADOS>>),
+  usadas      = nrow(dados_analise),
+  excluidas   = total - usadas,
+  equilibrado = <<EQUILIBRADO>>
 )
 
 # 2. Resumo de cada grupo: tamanho, centro e dispersão da resposta.
@@ -208,18 +215,21 @@ pressupostos <- tibble(
     p <  <<ALFA>> ~ \"pressuposto rejeitado: interpretar com cautela\"
   ))
 
-# 5. Tukey: todos os pares de grupos, com o erro do modelo, isto é, já sem
-#    a variação entre <<OS_CONTROLES>>.
-tukey <- TukeyHSD(modelo, which = \"<<GRUPOS>>\", conf.level = <<CONFIANCA>>)
-
-pares <- tukey |>
-  tidy() |>
+# 5. Tukey: todos os pares de grupos, com as médias do modelo (emmeans),
+#    isto é, já sem a variação entre <<OS_CONTROLES>>. No experimento
+#    completo, elas são as médias simples e o resultado é o do TukeyHSD();
+#    se faltou parcela, só as médias do modelo comparam os grupos de forma
+#    justa. reverse = TRUE escreve cada par como no TukeyHSD(): B-A é B menos A.
+pares <- emmeans(modelo, specs = \"<<GRUPOS>>\") |>
+  pairs(adjust = \"tukey\", reverse = TRUE) |>
+  summary(infer = TRUE, level = <<CONFIANCA>>) |>
+  as_tibble() |>
   transmute(
-    comparacao = contrast,
+    comparacao = sub(\" - \", \"-\", contrast),
     diferenca  = estimate,
-    ic_inf     = conf.low,
-    ic_sup     = conf.high,
-    p_ajustado = adj.p.value
+    ic_inf     = lower.CL,
+    ic_sup     = upper.CL,
+    p_ajustado = p.value
   )
 
 # 6. Letras: grupos com a mesma letra não diferiram. A maior média leva \"a\".
@@ -243,7 +253,7 @@ list(
   dados        = dados_analise
 )"
 
-pacotes_medias$anova_blocos <- c("dplyr", "broom", "car", "multcompView")
+pacotes_medias$anova_blocos <- c("dplyr", "broom", "car", "emmeans", "multcompView")
 
 
 # As receitas para qualquer análise --------------------------------------------
@@ -329,7 +339,16 @@ receitas_textos$anova_blocos <- trocar_trechos(receitas_textos$anova, c(
            ")\n\n",
            "# 7. Pressupostos: o que cada teste mostrou"),
   "  nota_tabela  = texto_nota_tabela," =
-    "  nota_tabela  = texto_nota_tabela,\n  nota_anova   = texto_nota_anova,"
+    "  nota_tabela  = texto_nota_tabela,\n  nota_anova   = texto_nota_anova,",
+  "# 6b. O destaque:" =
+    paste0("# 6a. Se faltou parcela, o Tukey comparou as médias do modelo, que\n",
+           "#     podem diferir das médias simples da tabela; a frase avisa.\n",
+           "texto_comparacoes <- if_else(\n",
+           "  amostra$equilibrado, texto_comparacoes,\n",
+           "  paste(texto_comparacoes, \"Como faltaram parcelas, o teste comparou as médias\",\n",
+           "        \"ajustadas pelo modelo, que podem diferir das médias simples da tabela.\")\n",
+           ")\n\n",
+           "# 6b. O destaque:")
 ))
 
 # Os resíduos vêm do modelo, como na ANOVA de um fator; só o valor ajustado

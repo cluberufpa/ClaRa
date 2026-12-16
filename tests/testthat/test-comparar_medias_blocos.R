@@ -43,9 +43,38 @@ test_that("com blocos, a ANOVA dá os números do aov() com o bloco antes", {
   expect_equal(resultado$anova$p[1:2], unname(referencia$`Pr(>F)`[1:2]))
   expect_equal(resultado$cv, 100 * sqrt(referencia$`Mean Sq`[3]) / mean(dbc$ganho_g))
 
+  # Completo, o Tukey das médias do modelo é o do TukeyHSD(), par a par.
   tukey <- TukeyHSD(modelo, which = "racao")$racao
-  expect_equal(resultado$pares$p_ajustado, unname(tukey[, "p adj"]))
+  pares <- resultado$pares[match(rownames(tukey), resultado$pares$comparacao), ]
+  expect_equal(pares$p_ajustado, unname(tukey[, "p adj"]))
+  expect_equal(pares$diferenca, unname(tukey[, "diff"]))
+  expect_equal(pares$ic_inf, unname(tukey[, "lwr"]))
+  expect_true(resultado$amostra$equilibrado)
   expect_equal(unname(resultado$resumo$letra), c("c", "b", "b", "b", "a"))
+})
+
+test_that("com parcela perdida, o Tukey compara as médias do modelo e a frase avisa", {
+  dbc       <- dados_dbc()[-3, ]
+  resultado <- comparar_medias(dbc, resposta = ganho_g, grupos = racao, blocos = tanque)
+
+  referencia <- emmeans::emmeans(lm(ganho_g ~ tanque + racao, data = dbc), "racao") |>
+    pairs(adjust = "tukey", reverse = TRUE) |>
+    as.data.frame()
+  expect_false(resultado$amostra$equilibrado)
+  expect_equal(resultado$pares$comparacao, sub(" - ", "-", as.character(referencia$contrast)))
+  expect_equal(resultado$pares$diferenca, referencia$estimate)
+  expect_equal(resultado$pares$p_ajustado, referencia$p.value)
+  expect_match(escrever_resultados(resultado)$comparacoes, "médias ajustadas pelo modelo")
+  # Completo, a frase não fala disso.
+  completo <- comparar_medias(dados_dbc(), resposta = ganho_g, grupos = racao, blocos = tanque)
+  expect_no_match(escrever_resultados(completo)$comparacoes, "ajustadas")
+})
+
+test_that("no quadrado latino, equilibrado olha as linhas e as colunas", {
+  dql <- dados_dql()
+  expect_true(comparar_medias(dql, peso_g, racao, linhas = linha, colunas = coluna)$amostra$equilibrado)
+  expect_false(comparar_medias(dql[-1, ], peso_g, racao, linhas = linha,
+                               colunas = coluna)$amostra$equilibrado)
 })
 
 test_that("com blocos, os pressupostos trazem a aditividade de Tukey", {

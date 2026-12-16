@@ -1,3 +1,8 @@
+# clara 0.21.3
+
+- `comparar_medias()` com `blocos =` (DBC) ou `linhas =` e `colunas =` (DQL): o Tukey passa a comparar as médias do modelo (`emmeans`), como no fatorial e na ANCOVA. Com o experimento completo, o resultado é o mesmo do `TukeyHSD()`; com parcela perdida, o `TukeyHSD()` comparava as médias simples, sem descontar o bloco que faltou, e agora a comparação é a justa. Os pares saem na ordem do `emmeans` (B-A, C-A, C-B...), com a mesma notação de antes.
+- `resultado$amostra$equilibrado` diz se cada grupo aparece o mesmo número de vezes em cada bloco (ou em cada linha e coluna). Quando faltou parcela, a frase das comparações avisa que o teste comparou as médias ajustadas pelo modelo, que podem diferir das médias simples da tabela.
+
 # clara 0.21.2
 
 - Quando uma função de gráfico recebe o resultado de outra análise, a recusa agora aponta a figura certa desse resultado (`conferir_resultado()` com `figura_principal()`). Antes, várias apontavam a figura errada: `grafico_medias()` com o fatorial mandava usar `grafico_medianas()`; `grafico_reta()` e `grafico_medianas()` com o fatorial ou com a ANCOVA mandavam usar `grafico_medias()`, que também os recusa; e `grafico_pares()` com o Wilcoxon pareado falava das comparações de Dunn, que ele não tem.
