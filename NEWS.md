@@ -1,3 +1,14 @@
+# clara 0.22.0
+
+- `prever_ocorrencia()`: a regressão logística binária, a pedido do professor (16/12/2026), para a Trilha exportar a logística pela rota ClaRa. Pergunta: a chance de um evento muda com o preditor? O evento (a categoria que vale 1) é sempre escrito na chamada, como `evento = "madura"`; sem ele, a mensagem lista as categorias. O resultado traz:
+  - `$coeficientes`, na escala do logito, com IC por perfil de verossimilhança, z e p de Wald e a razão de chances com o seu IC;
+  - `$ajuste`, com o teste da razão de verossimilhança, os R² de McFadden e de Nagelkerke, a área sob a curva ROC (AUC) e o AIC;
+  - `$pontos`, o valor do preditor em que a probabilidade chega a cada valor de `probabilidades` (0.5 dá o L50 da maturação), com erro padrão pelo método delta (o mesmo do `MASS::dose.p()`), IC e o aviso de extrapolação; `nome_pontos = "L"` dá L50 e L95;
+  - `$pressupostos`: calibração (Hosmer-Lemeshow, com a tabela em `$calibracao`), forma da curva (Box-Tidwell, só com o preditor positivo) e eventos suficientes (10 na categoria mais rara); `$influencia`, como na regressão linear.
+- `grafico_probabilidade()`: a figura principal, com a curva, a faixa de confiança, a proporção observada em classes do preditor, as observações em 0 e 1 e o tracejado do L50.
+- `medir_efeito()` (razão de chances e AUC, com IC de Hanley e McNeil), `escrever_resultados()`, `exibir_teste()` (coeficientes com a razão de chances), `exibir_resumo()` (os pontos da curva) e `grafico_residuos()` (resíduos agrupados) servem à logística; `grafico_qq()` a recusa e aponta os resíduos agrupados.
+- Novo roteiro: `exemplos/logistica_cabezon.R` (maturidade de fêmeas de cabezon, L50 e L95).
+
 # clara 0.21.3
 
 - `comparar_medias()` com `blocos =` (DBC) ou `linhas =` e `colunas =` (DQL): o Tukey passa a comparar as médias do modelo (`emmeans`), como no fatorial e na ANCOVA. Com o experimento completo, o resultado é o mesmo do `TukeyHSD()`; com parcela perdida, o `TukeyHSD()` comparava as médias simples, sem descontar o bloco que faltou, e agora a comparação é a justa. Os pares saem na ordem do `emmeans` (B-A, C-A, C-B...), com a mesma notação de antes.

@@ -25,6 +25,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
+    clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_qualquer_analise.R    medir_efeito(), escrever_resultados(),
                                 grafico_residuos(), grafico_qq(),
                                 registrar_ambiente()
@@ -43,6 +44,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     kruskal_wallis.R            medianas com 3 grupos (CPUE por petrecho)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
+    logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     anova_bagres.R              o analise.R do anova-bagres-gabarito
                                 (EAPACadernos) reescrito em ClaRa, mesmas
                                 seções, sem nenhum bloco em R comum
@@ -91,6 +93,7 @@ Rscript -e 'source("exemplos/anova_bagres.R", echo = TRUE)'
 Rscript -e 'source("exemplos/kruskal_wallis.R", echo = TRUE)'
 Rscript -e 'source("exemplos/mann_whitney.R", echo = TRUE)'
 Rscript -e 'source("exemplos/regressao_barbo.R", echo = TRUE)'
+Rscript -e 'source("exemplos/logistica_cabezon.R", echo = TRUE)'
 ```
 
 `anova_bagres.R` é o modelo da migração para a CatalyseR: o analise.R da
@@ -178,6 +181,7 @@ completa, para quem abre o repositório.
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
+| A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | a definir | qui-quadrado ou teste de proporções |
 
 Regras que saem desse desenho:
@@ -476,6 +480,69 @@ resultado |> grafico_qq()
   ajuste do modelo numa linha.
 - `grafico_residuos()` da regressão: uma nuvem só, com `geom_smooth(method
   = "loess")` em coral para mostrar curva (o cangulo dá um U).
+
+### Prever ocorrência (v0.22.0)
+
+Pedido do professor (16/12/2026), para levar a regressão logística da
+Trilha para a rota ClaRa, uma análise por sessão:
+
+```r
+resultado <- cabezon |>
+  prever_ocorrencia(resposta        = maturidade,
+                    preditor        = comprimento_total_cm,
+                    evento          = "madura",
+                    rotulo_evento   = "estar madura",
+                    rotulo_preditor = "Comprimento total (cm)",
+                    probabilidades  = c(0.5, 0.95),
+                    nome_pontos     = "L",
+                    confianca       = 0.95)
+
+resultado |> grafico_probabilidade()   # a figura principal
+resultado |> grafico_residuos()        # resíduos agrupados
+```
+
+- **Pergunta própria, verbo próprio**: a resposta é uma categoria, não uma
+  medida, e o que se estima é uma probabilidade; por isso não é argumento
+  de `relacionar_variaveis()`. Arquivo `R/clara_logistica.R`, classe
+  `clara_logistica`, análise `logistica`. A figura é
+  `grafico_probabilidade()` (diz o que se vê); o nome evita "curva
+  logística", que na Trilha é o menu do crescimento sigmoidal.
+- **O evento não tem padrão** (chamadas explícitas): sem ele, a mensagem
+  lista as categorias. Ele vira `ocorreu` (1/0) na receita, com
+  `if_else(resposta == evento, 1, 0)`; trocar o evento inverte o sinal.
+  A resposta precisa ter exatamente duas categorias com dados; com mais
+  (o cabezon tem "desconhecida"), a mensagem pede `filter()` no preparo.
+- **Saídas**: `$coeficientes` (logito, IC por perfil de verossimilhança,
+  z e p de Wald, razão de chances com IC; o intercepto sem RC);
+  `$ajuste` (razão de verossimilhança, McFadden, Nagelkerke, AUC pelos
+  postos, AIC); `$pontos` (o valor do preditor para cada probabilidade de
+  `probabilidades`, com EP pelo método delta, igual ao `MASS::dose.p()`, e
+  `dentro_da_faixa`); `$calibracao` (as 10 classes do Hosmer-Lemeshow);
+  `$dados` com `ocorreu` e `prevista`. O nome dos pontos sai de
+  `nome_pontos` (`"L"` dá L50; padrão `"X"`).
+- **Pressupostos**: Hosmer-Lemeshow (10 classes por `ntile()`, gl = 8),
+  Box-Tidwell (termo `x * log(x)`, Wald; só com o preditor positivo, por
+  variante da receita) e a regra de 10 eventos na categoria mais rara (sem
+  p; a leitura sai da contagem). Influência com os limites da regressão
+  linear; com mais de 10 observações, o texto não lista as linhas.
+- **Efeito**: razão de chances (leitura pelo IC: aumenta, diminui ou sem
+  evidência) e AUC com IC de Hanley e McNeil (1982), lida por Hosmer e
+  Lemeshow (0,7; 0,8; 0,9).
+- **Textos**: `$teste` (razão de verossimilhança), `$chances`, `$pontos`
+  (avisa extrapolação e, sem evidência, que os pontos não se interpretam),
+  `$efeito`, `$pressupostos`, `$influencia`, `$alerta`, `$sintese`,
+  `$nota_tabela` (coeficientes), `$nota_pontos` (pontos) e
+  `$legenda_figura`; `$poder` sai vazio.
+- **Tabelas**: `exibir_teste()` dá B, EP, z, p, RC e o IC da RC;
+  `exibir_resumo()` dá os pontos da curva (L50, L95) com EP e IC.
+- `grafico_residuos()` mostra os resíduos agrupados (resíduo médio nas
+  mesmas 10 classes do Hosmer-Lemeshow, com ±2 EP); `grafico_qq()` recusa
+  a logística, com mensagem que aponta os resíduos agrupados.
+- `grafico_probabilidade()`: linha, faixa (calculada no logito), círculos
+  da proporção observada em `classes` de mesma largura (`cut_interval()`,
+  área pelo n), observações em 0 e 1 com espalhamento de semente fixa e o
+  tracejado dos pontos dentro da faixa, com o valor escrito na metade da
+  altura, do lado em que a curva não passa.
 
 ### Teste t unilateral (v0.11.0)
 
@@ -925,6 +992,10 @@ abaixo no analise.R; o R aparece apenas sob demanda, com `mostrar_codigo = TRUE`
 - gráficos de influência da regressão (Cook, alavancagem,
   escala-localização), cada um com o seu nome; hoje a influência sai em
   `resultado$influencia` e nos textos;
+- logística com curvas por grupo (o L50 de machos e fêmeas, com o teste
+  da diferença entre as curvas), com vários preditores e com resposta em
+  proporção (n de maduras em n examinadas); aviso próprio para a
+  separação completa (hoje, só o aviso do `glm()`);
 - próxima análise: `comparar_proporcoes()`.
 
 ## A ClaRa na Trilha, antiga CatalyseR (outubro de 2026)

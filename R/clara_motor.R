@@ -108,6 +108,7 @@ ordem_da_ajuda <- c(
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
   "relacionar_variaveis", "grafico_reta",
+  "prever_ocorrencia", "grafico_probabilidade",
   "carregar_dados",
   "medir_efeito", "escrever_resultados", "exibir_teste", "exibir_resumo",
   "grafico_residuos", "grafico_qq",
@@ -236,6 +237,52 @@ conferir_colunas_reta <- function(dados, coluna_resposta, coluna_preditor) {
   if (problema != "nenhum") stop(problema, call. = FALSE)
 }
 
+# Confere, antes da regressão logística, se as colunas existem, se a resposta
+# tem duas categorias e se o evento é uma delas. Sem o evento, lista as
+# categorias, para o aluno escrever a que conta como ocorrência.
+conferir_colunas_ocorrencia <- function(dados, coluna_resposta, coluna_preditor, evento) {
+  colunas_que_faltam <- setdiff(c(coluna_resposta, coluna_preditor), names(dados))
+  if (length(colunas_que_faltam) > 0) {
+    stop("Coluna não encontrada nos dados: ", toString(colunas_que_faltam), call. = FALSE)
+  }
+  nomes_com_simbolos <- make.names(c(coluna_resposta, coluna_preditor)) !=
+    c(coluna_resposta, coluna_preditor)
+  completas   <- !is.na(dados[[coluna_resposta]]) & !is.na(dados[[coluna_preditor]])
+  respostas   <- as.character(dados[[coluna_resposta]][completas])
+  categorias  <- sort(unique(respostas))
+  lista       <- paste0("\"", categorias, "\"", collapse = ", ")
+  evento_dado <- !is.null(evento) && length(evento) == 1 && !is.na(evento)
+  evento_valido <- evento_dado && is.element(as.character(evento), categorias)
+  menor_categoria <- if (length(respostas) > 0) min(table(respostas)) else 0
+
+  problema <- dplyr::case_when(
+    any(nomes_com_simbolos) ~
+      "Use nomes de coluna sem espaços nem símbolos, como peso_g. Renomeie com rename().",
+    coluna_resposta == coluna_preditor ~
+      "A resposta e o preditor precisam ser colunas diferentes.",
+    !is.numeric(dados[[coluna_preditor]]) ~
+      "O preditor precisa ser numérico. Confira o tipo da coluna no preparo.",
+    length(categorias) < 2 ~
+      "A resposta precisa ter duas categorias com dados, como madura e imatura.",
+    length(categorias) > 2 ~
+      paste0("A resposta tem ", length(categorias), " categorias (", lista, "); a regressão ",
+             "logística usa duas. Deixe as outras de fora no preparo, com filter()."),
+    !evento_dado ~
+      paste0("Diga qual categoria da resposta é o evento, como evento = \"", categorias[2],
+             "\". As categorias são: ", lista, "."),
+    !evento_valido ~
+      paste0("O evento ", deparse(evento), " não é uma categoria da resposta. ",
+             "As categorias são: ", lista, "."),
+    menor_categoria < 3 ~
+      "Cada categoria da resposta precisa de pelo menos 3 observações com preditor.",
+    dplyr::n_distinct(dados[[coluna_preditor]][completas]) < 2 ~
+      "O preditor tem um valor só; sem variação nele, não há curva para ajustar.",
+    .default = "nenhum"
+  )
+
+  if (problema != "nenhum") stop(problema, call. = FALSE)
+}
+
 # Confere se o resultado veio da análise que a função sabe desenhar. Se não
 # veio, a mensagem diz o que a função desenha e, quando o resultado é de
 # outra análise da ClaRa, qual é a figura principal dele.
@@ -255,6 +302,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_medias")    ~ "grafico_medias()",
     inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
+    inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
     .default = NA_character_
   )
 }
@@ -271,13 +319,17 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
                         c("teste_t_uma_amostra", "teste_t_pareado")) ~
              paste("Na amostra única e nos pares, não há grupos para comparar as variâncias:",
                    "o pressuposto é a normalidade, que grafico_qq() mostra."),
+           nome_funcao == "grafico_qq" &&
+             identical(resultado$nomes$analise, "logistica") ~
+             paste("Na regressão logística, a resposta é 0 ou 1 e os resíduos não seguem a",
+                   "distribuição normal; use grafico_residuos(), que mostra os resíduos agrupados."),
            identical(resultado$nomes$analise, "wilcoxon_pareado") ~
              paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
                    "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),
            is.element(nome_funcao, c("grafico_residuos", "grafico_qq")) ~
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),
-           .default = "Ela serve aos resultados de comparar_medias(), comparar_medianas() e relacionar_variaveis()."
+           .default = "Ela serve aos resultados de comparar_medias(), comparar_medianas(), relacionar_variaveis() e prever_ocorrencia()."
          ), call. = FALSE)
   }
   receita

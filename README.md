@@ -81,15 +81,16 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney (2 grupos); Kruskal-Wallis com Dunn (3 ou mais) | pronta |
 | Os valores mudaram entre duas medidas do mesmo indivíduo, sem supor normalidade? | `comparar_medianas(antes = , depois = )` | `grafico_medianas()` | Wilcoxon pareado (postos sinalizados), sobre a diferença de cada par, com a assimetria das diferenças | pronta |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples, com Shapiro-Wilk e Breusch-Pagan nos resíduos (Durbin-Watson, se a ordem das linhas for a da coleta) | pronta |
+| A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com a razão de chances, a AUC, o L50 (método delta), Hosmer-Lemeshow e Box-Tidwell | pronta |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | ainda sem nome | qui-quadrado ou teste de proporções | planejada |
 
 | Para qualquer análise | O que faz |
 |---|---|
-| `medir_efeito()` | diz se o efeito é grande ou pequeno (η², ω², d de Cohen, ε² dos postos, r e R²...) |
+| `medir_efeito()` | diz se o efeito é grande ou pequeno (η², ω², d de Cohen, ε² dos postos, r e R², razão de chances e AUC...) |
 | `escrever_resultados()` | escreve as frases do relatório, que mudam junto com os dados |
 | `exibir_teste()` | a tabela do teste (ANOVA, t, Kruskal-Wallis, coeficientes da reta...), pronta para o Word |
-| `exibir_resumo()` | a tabela por grupo, com a letra das comparações sobrescrita e a nota de rodapé (na regressão, o ajuste do modelo) |
-| `grafico_residuos()` | resíduos contra ajustados: variâncias parecidas e, na regressão, sem curva (médias e regressão) |
+| `exibir_resumo()` | a tabela por grupo, com a letra das comparações sobrescrita e a nota de rodapé (na regressão, o ajuste do modelo; na logística, o L50) |
+| `grafico_residuos()` | resíduos contra ajustados: variâncias parecidas e, na regressão, sem curva (médias e regressão); na logística, os resíduos agrupados |
 | `grafico_qq()` | gráfico Q-Q: os resíduos são compatíveis com a normal? (médias e regressão) |
 | `salvar_tabelas()` | grava cada tabela em CSV que o Excel em português abre |
 | `salvar_figuras()` | grava cada gráfico em PNG, com medidas em centímetros |
