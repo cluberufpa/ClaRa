@@ -962,17 +962,19 @@ receitas_tabela_teste$logistica <- "<<NUMEROS>>
 
 # 2. A tabela dos coeficientes: B (na escala do logito), o erro padrão, o
 #    teste de Wald (z e p) e a razão de chances, exp(B), com o intervalo de
-#    confiança. O intercepto não tem razão de chances.
+#    confiança. O intercepto não tem razão de chances. B e EP vão com 4
+#    casas: por unidade do preditor (um milímetro, por exemplo), eles
+#    costumam ser pequenos.
 tabela <- <<RESULTADO>>$coeficientes |>
-  transmute(Termo                    = c(\"Intercepto\", \"<<ROTULO_PREDITOR>>\"),
-            B                        = com_virgula(estimativa, <<CASAS>>),
-            EP                       = com_virgula(ep, <<CASAS>>),
-            z                        = com_virgula(z),
-            p                        = texto_p(p),
-            RC                       = com_virgula(razao_chances, 3),
-            `RC, <<ROTULO_IC>>`      = if_else(is.na(razao_chances), \"\",
-                                               paste(com_virgula(rc_ic_inf, 3), \"a\",
-                                                     com_virgula(rc_ic_sup, 3))))
+  transmute(Termo               = c(\"Intercepto\", \"<<ROTULO_PREDITOR>>\"),
+            B                   = com_virgula(estimativa, 4),
+            EP                  = com_virgula(ep, 4),
+            z                   = com_virgula(z),
+            p                   = texto_p(p),
+            RC                  = com_virgula(razao_chances, 3),
+            `RC, <<ROTULO_IC>>` = if_else(is.na(razao_chances), \"\",
+                                          paste(com_virgula(rc_ic_inf, 3), \"a\",
+                                                com_virgula(rc_ic_sup, 3))))
 
 # 3. A tabela no tema escolhido.
 tabela |>

@@ -1,3 +1,7 @@
+# clara 0.22.1
+
+- `exibir_teste()` da logística: B e EP saem com 4 casas, quaisquer que sejam as `casas` pedidas (que ficam para os pontos da curva). Com `casas = 1`, a inclinação por milímetro do comprimento (0,0335) saía 0,0, e o erro padrão também.
+
 # clara 0.22.0
 
 - `prever_ocorrencia()`: a regressão logística binária, a pedido do professor (16/12/2026), para a Trilha exportar a logística pela rota ClaRa. Pergunta: a chance de um evento muda com o preditor? O evento (a categoria que vale 1) é sempre escrito na chamada, como `evento = "madura"`; sem ele, a mensagem lista as categorias. O resultado traz:

@@ -533,7 +533,9 @@ resultado |> grafico_residuos()        # resíduos agrupados
   `$efeito`, `$pressupostos`, `$influencia`, `$alerta`, `$sintese`,
   `$nota_tabela` (coeficientes), `$nota_pontos` (pontos) e
   `$legenda_figura`; `$poder` sai vazio.
-- **Tabelas**: `exibir_teste()` dá B, EP, z, p, RC e o IC da RC;
+- **Tabelas**: `exibir_teste()` dá B, EP, z, p, RC e o IC da RC; B e EP
+  com 4 casas fixas, e a RC com 3 (desde a 0.22.1: com `casas = 1`, a
+  inclinação por milímetro saía 0,0); `casas` fica para os pontos.
   `exibir_resumo()` dá os pontos da curva (L50, L95) com EP e IC.
 - `grafico_residuos()` mostra os resíduos agrupados (resíduo médio nas
   mesmas 10 classes do Hosmer-Lemeshow, com ±2 EP); `grafico_qq()` recusa

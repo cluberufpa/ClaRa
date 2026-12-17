@@ -115,6 +115,13 @@ test_that("as funções para qualquer análise servem à logística", {
   expect_match(textos$teste, "razão de verossimilhança")
 
   expect_s3_class(exibir_teste(resultado, nota = textos$nota_tabela), "flextable")
+  # B e EP com 4 casas, quaisquer que sejam as casas pedidas: por unidade do
+  # preditor, o coeficiente costuma ser pequeno (0,0335 por milímetro).
+  coeficientes <- exibir_teste(resultado, casas = 1)$body$dataset
+  expect_equal(coeficientes$B[2],
+               formatC(resultado$coeficientes$estimativa[2], format = "f", digits = 4, decimal.mark = ","))
+  expect_equal(coeficientes$EP[2],
+               formatC(resultado$coeficientes$ep[2], format = "f", digits = 4, decimal.mark = ","))
   expect_s3_class(exibir_resumo(resultado, nota = textos$nota_pontos), "flextable")
   expect_s3_class(grafico_probabilidade(resultado, classes = 5), "ggplot")
   expect_s3_class(grafico_residuos(resultado), "ggplot")
