@@ -44,7 +44,9 @@ e o intervalo de confiança da média;
 \item \strong{medianas} (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
 central dos dados (do 1º ao 3º quartil);
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
-padrão dos resíduos e o teste F).
+padrão dos resíduos e o teste F);
+\item \strong{correlação}: uma linha por variável, com média ± desvio padrão
+(Pearson) ou mediana e quartis (Spearman).
 }
 
 A nota de rodapé que \code{\link[=escrever_resultados]{escrever_resultados()}} escreve (\code{textos$nota_tabela})

@@ -1,3 +1,13 @@
+# clara 0.26.0
+
+- `relacionar_variaveis(variavel_x = , variavel_y = , correlacao = )`: a correlação de Pearson e a de Spearman (sessão 4 do plano da V1). O método é escrito na chamada, sem resposta nem preditor, com `alternativa`, `rotulo_x` e `rotulo_y`. O resultado traz:
+  - `$teste`, com o coeficiente, o intervalo pela transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000), a estatística e o p;
+  - `$coeficientes`, o r e o ρ lado a lado; quando se afastam, as frases avisam que a relação pode ser curva ou ter pontos extremos;
+  - `$resumo` de cada variável e `$pressupostos`: Shapiro-Wilk (Pearson) ou a conta dos empates (Spearman).
+- Função nova `grafico_dispersao()`: a figura principal da correlação, com os pontos, uma linha tracejada que guia o olhar (reta no Pearson, curva suave no Spearman) e o coeficiente no canto.
+- `medir_efeito()`, `escrever_resultados()`, `exibir_teste()` e `exibir_resumo()` servem às duas; `grafico_qq()`, ao Pearson, com um painel por variável.
+- Exemplo novo: `exemplos/correlacao_solha.R`.
+
 # clara 0.25.0
 
 - `comparar_proporcoes()` com dois grupos, duas categorias e um `evento`: é o teste de duas proporções (sessão 3 do plano da V1). O resultado ganha `$diferenca`, a proporção do primeiro grupo menos a do segundo, com o intervalo de Newcombe, que vai também às frases e à tabela do teste, em pontos percentuais. Só nesse caso, entre grupos, `alternativa` aceita `"maior"` e `"menor"` (com `"qui_quadrado"` ou `"exato"`).

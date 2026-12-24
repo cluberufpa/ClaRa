@@ -53,7 +53,9 @@ GL e p;
 \item \strong{Mann-Whitney}: o deslocamento (Hodges-Lehmann), o intervalo de
 confiança, W e p;
 \item \strong{regressão}: os coeficientes (intercepto e inclinação), com o erro
-padrão, o intervalo de confiança, t e p.
+padrão, o intervalo de confiança, t e p;
+\item \strong{correlação}: n, o coeficiente (r ou ρ), o intervalo de confiança e p
+(com t e GL no Pearson).
 }
 
 Como \code{\link[=escrever_resultados]{escrever_resultados()}}, é uma função só para todas as análises:

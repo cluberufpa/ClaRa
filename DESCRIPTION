@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.25.0
+Version: 0.26.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -13,7 +13,8 @@ Description: Funções em português para estudantes de estatística aplicada,
     quadrado latino, ANCOVA com uma covariável), comparar fatores (ANOVA fatorial com
     dois fatores, interação e desdobramento, também em blocos), comparar
     medianas (Mann-Whitney,
-    Kruskal-Wallis), relacionar variáveis (regressão linear simples),
+    Kruskal-Wallis), relacionar variáveis (regressão linear simples,
+    correlação de Pearson e de Spearman),
     medir o tamanho de efeito, desenhar as figuras de
     publicação e de diagnóstico, escrever os resultados em frases e
     montar as tabelas do relatório, com números em português. Cada
@@ -58,6 +59,7 @@ Collate:
     'clara_medianas.R'
     'clara_medianas_pareadas.R'
     'clara_regressao.R'
+    'clara_correlacao.R'
     'clara_logistica.R'
     'clara_proporcoes.R'
     'clara_proporcoes_referencia.R'

@@ -25,6 +25,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
+    clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -47,6 +48,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     kruskal_wallis.R            medianas com 3 grupos (CPUE por petrecho)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
+    correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
     razao_sexual_lagosta.R      aderência e uma proporção (razão sexual 1:1)
@@ -188,6 +190,7 @@ completa, para quem abre o repositório.
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
+| Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -293,6 +296,19 @@ Regras que saem desse desenho:
   Bonett-Price, `"exato"` abaixo de 25 discordantes (a ClaRa avisa, não
   escolhe) e g de Cohen com sinal. O IC da diferença é sempre dos dois lados,
   mesmo na hipótese unilateral. `rotulo_evento` nomeia o evento nos textos.
+- Correlação (24/12/2026, v0.26.0): argumento de `relacionar_variaveis()`, com
+  `variavel_x = `, `variavel_y = ` e `correlacao = "pearson"` ou `"spearman"`,
+  obrigatória (a ClaRa avisa quando r e ρ se afastam, mas não escolhe). Sem
+  resposta nem preditor, porque as duas têm o mesmo papel; misturar os dois
+  jeitos é erro. Análises `correlacao_pearson` e `correlacao_spearman`, classe
+  `clara_correlacao`, receitas em `R/clara_correlacao.R`. O IC tem sempre os
+  dois lados: z de Fisher (o do `cor.test()`) e, no Spearman, o erro padrão de
+  Bonett e Wright (2000). O p do Spearman é exato ou por Edgeworth sem empates,
+  e pela distribuição t com eles (`$teste$p_por`). Kendall fica fora.
+  `grafico_dispersao()` é a primeira das cinco funções novas permitidas até a
+  V1: `grafico_reta()` desenha uma regressão, com resposta e faixa, e o
+  Spearman não tem reta. `grafico_qq()` serve só ao Pearson; `grafico_residuos()`
+  recusa as duas.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

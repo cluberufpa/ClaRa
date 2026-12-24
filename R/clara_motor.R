@@ -107,7 +107,7 @@ ordem_da_ajuda <- c(
   "grafico_retas_paralelas",
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
-  "relacionar_variaveis", "grafico_reta",
+  "relacionar_variaveis", "grafico_reta", "grafico_dispersao",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
   "carregar_dados",
@@ -303,6 +303,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_medias")    ~ "grafico_medias()",
     inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
+    inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
     inherits(resultado, "clara_proporcoes") ~ "grafico_proporcoes()",
     .default = NA_character_
@@ -325,6 +326,12 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              identical(resultado$nomes$analise, "logistica") ~
              paste("Na regressão logística, a resposta é 0 ou 1 e os resíduos não seguem a",
                    "distribuição normal; use grafico_residuos(), que mostra os resíduos agrupados."),
+           nome_funcao == "grafico_residuos" && inherits(resultado, "clara_correlacao") ~
+             paste("A correlação não ajusta um modelo, e por isso não tem resíduos; a forma da",
+                   "relação se confere em grafico_dispersao()."),
+           identical(resultado$nomes$analise, "correlacao_spearman") ~
+             paste("A correlação de Spearman usa os postos e não supõe distribuição normal;",
+                   "a forma da relação se confere em grafico_dispersao()."),
            identical(resultado$nomes$analise, "proporcoes") ~
              paste("Numa tabela de contingência não há resíduos de um modelo para conferir: os",
                    "resíduos ajustados de cada célula estão em resultado$celulas, e a regra de",

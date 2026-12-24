@@ -26,6 +26,7 @@
 #' - **teste t**: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
+#' - **correlação**: r de Pearson e r², ou ρ de Spearman.
 #'
 #' A leitura segue a convenção de Cohen, uma referência estatística, não biológica.
 #'
@@ -266,7 +267,7 @@ grafico_residuos <- function(resultado,
 # grafico_qq() -----------------------------------------------------------------
 #' Os resíduos são compatíveis com a distribuição normal?
 #'
-#' Gráfico Q-Q: os resíduos contra os quantis da distribuição normal. Pontos perto da reta indicam resíduos compatíveis com a normal; caudas que se afastam indicam assimetria ou valores extremos. Na ANOVA e na regressão, usa os resíduos padronizados do modelo; no teste t, há um painel por grupo, como o Shapiro-Wilk em cada grupo. O gráfico completa o Shapiro-Wilk: o teste dá um p, o gráfico mostra onde está o desvio e de que tamanho ele é.
+#' Gráfico Q-Q: os resíduos contra os quantis da distribuição normal. Pontos perto da reta indicam resíduos compatíveis com a normal; caudas que se afastam indicam assimetria ou valores extremos. Na ANOVA e na regressão, usa os resíduos padronizados do modelo; no teste t, há um painel por grupo, como o Shapiro-Wilk em cada grupo; na correlação de Pearson, um painel por variável. O gráfico completa o Shapiro-Wilk: o teste dá um p, o gráfico mostra onde está o desvio e de que tamanho ele é.
 #'
 #' @param resultado o que comparar_medias() ou relacionar_variaveis() devolveu
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -297,7 +298,7 @@ grafico_qq <- function(resultado,
     RESULTADO = nome_resultado,
     RESPOSTA  = resultado$nomes$resposta,
     GRUPOS    = resultado$nomes$grupos
-  ))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   executar_receita(
@@ -352,7 +353,9 @@ receitas_qq       <- list()
 #' - **Mann-Whitney**: o deslocamento (Hodges-Lehmann), o intervalo de
 #'   confiança, W e p;
 #' - **regressão**: os coeficientes (intercepto e inclinação), com o erro
-#'   padrão, o intervalo de confiança, t e p.
+#'   padrão, o intervalo de confiança, t e p;
+#' - **correlação**: n, o coeficiente (r ou ρ), o intervalo de confiança e p
+#'   (com t e GL no Pearson).
 #'
 #' Como [escrever_resultados()], é uma função só para todas as análises:
 #' ela olha qual análise o resultado guarda e usa a receita dela.
@@ -433,9 +436,11 @@ exibir_teste <- function(resultado,
     ROTULO_GRUPOS  = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_PREDITOR = ou_entao(rotulo_preditor, resultado$nomes$rotulo_preditor),
     CASAS          = casas,
-    # A diferença entre proporções tem sempre o intervalo dos dois lados.
+    # A diferença entre proporções e a correlação têm sempre o intervalo dos
+    # dois lados.
     ROTULO_IC      = rotulo_ic(resultado$nomes$confianca,
-                               if (is.null(resultado$diferenca)) alternativa_do(resultado) else "bilateral"),
+                               if (is.null(resultado$diferenca) && !inherits(resultado, "clara_correlacao"))
+                                 alternativa_do(resultado) else "bilateral"),
     CASAS_GL       = dplyr::case_when(isTRUE(resultado$nomes$variancias_iguais) ~ 0,
                                       .default = 2),
     # As linhas do controle local (blocos, linhas e colunas), se houver.
@@ -466,7 +471,9 @@ exibir_teste <- function(resultado,
 #' - **medianas** (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
 #'   central dos dados (do 1º ao 3º quartil);
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
-#'   padrão dos resíduos e o teste F).
+#'   padrão dos resíduos e o teste F);
+#' - **correlação**: uma linha por variável, com média ± desvio padrão
+#'   (Pearson) ou mediana e quartis (Spearman).
 #'
 #' A nota de rodapé que [escrever_resultados()] escreve (`textos$nota_tabela`)
 #' entra com `nota`.

@@ -5,7 +5,8 @@
 #  Tudo da pergunta "uma variável acompanha a outra?": a análise
 #  (relacionar_variaveis(), uma regressão linear simples), a figura principal
 #  (grafico_reta()), as receitas que as funções para qualquer análise usam
-#  com a regressão e o relatório no console.
+#  com a regressão e o relatório no console. A correlação (correlacao =), da
+#  mesma função, mora em clara_correlacao.R.
 # =============================================================================
 
 
@@ -22,7 +23,14 @@
 #'
 #' Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em média, a cada unidade do preditor (a inclinação), e quanto da variação da resposta a reta explica (o R²). Use quando as duas medidas são numéricas e a dispersão mostra uma relação que se parece com uma reta.
 #'
-#' Faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
+#' **Sem resposta nem preditor**, com `variavel_x = `, `variavel_y = ` e `correlacao = `, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
+#'
+#' - `correlacao = "pearson"`: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
+#' - `correlacao = "spearman"`: o ρ (rho), calculado nos postos, para uma relação que só sobe ou só desce, em linha reta ou não, e para medidas assimétricas ou com valores extremos.
+#'
+#' O método vai sempre escrito: a ClaRa mostra os dois coeficientes lado a lado e avisa quando eles se afastam, mas não escolhe. O intervalo de confiança é o da transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000) e tem sempre os dois lados. A figura é a de [grafico_dispersao()].
+#'
+#' Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 #'
 #' - **Pressupostos**: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com `avaliar_autocorrelacao = TRUE`, quando a ordem das linhas é a ordem da coleta.
 #' - **Influência**: observações com resíduo padronizado acima de 3, alavancagem acima de 2p/n ou distância de Cook acima de 4/n. São sinais para investigar, nunca ordens para apagar linhas.
@@ -34,6 +42,10 @@
 #' @param rotulo_preditor como chamar o preditor nos gráficos e nos textos (ex.: "Comprimento (cm)"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param avaliar_autocorrelacao TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento
+#' @param variavel_x,variavel_y as duas colunas numéricas da correlação, no lugar de resposta e preditor; a primeira vai ao eixo x da figura. Trocá-las de lugar não muda o coeficiente
+#' @param correlacao "pearson" (relação em linha reta) ou "spearman" (relação que só sobe ou só desce, pelos postos); obrigatória na correlação
+#' @param alternativa a hipótese alternativa da correlação: "bilateral" (padrão: há correlação), "maior" (a correlação é positiva) ou "menor" (é negativa). Escolha antes de ver os dados
+#' @param rotulo_x,rotulo_y como chamar as duas variáveis da correlação nos gráficos e nos textos; sem eles, vão os nomes das colunas
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -46,6 +58,17 @@
 #' - `resultado$dados`: as observações usadas, com `linha_da_base` (a posição de cada uma na tabela original)
 #' - `resultado$modelo`: o modelo do R (lm), para quem quiser ir além
 #'
+#' Na correlação, as partes são outras:
+#'
+#' - `resultado$teste`: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
+#' - `resultado$coeficientes`: o r e o ρ lado a lado, para comparar
+#' - `resultado$resumo`: n, média, desvio padrão, mediana, quartis e extremos de cada variável
+#' - `resultado$pressupostos`: a normalidade de cada variável (Pearson) ou a conta dos empates (Spearman)
+#' - `resultado$amostra` e `resultado$dados`: como na regressão
+#'
+#' @references
+#' Bonett, D. G.; Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. *Psychometrika*, 65(1), 23-28.
+#'
 #' @examples
 #' # Consumo de combustível e peso de carros (mtcars, do R).
 #' resultado <- mtcars |>
@@ -57,23 +80,72 @@
 #' resultado
 #' resultado$coeficientes
 #'
+#' # Correlação: a captura de solhas acompanha o oxigênio do fundo?
+#' carregar_dados("solha_baltico_2008_t4") |>
+#'   relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l,
+#'                        variavel_y = cpue_g,
+#'                        correlacao = "spearman")
+#'
 #' @concept Relacionar variáveis
 #' @export
 relacionar_variaveis <- function(dados,
-                                 resposta,
-                                 preditor,
+                                 resposta               = NULL,
+                                 preditor               = NULL,
                                  rotulo_resposta        = NULL,
                                  rotulo_preditor        = NULL,
                                  confianca              = 0.95,
                                  avaliar_autocorrelacao = FALSE,
+                                 variavel_x             = NULL,
+                                 variavel_y             = NULL,
+                                 correlacao             = NULL,
+                                 alternativa            = c("bilateral", "maior", "menor"),
+                                 rotulo_x               = NULL,
+                                 rotulo_y               = NULL,
                                  mostrar_codigo         = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (peixes, por exemplo).
   nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
 
   # Guardamos os nomes das duas colunas, como o aluno as escreveu.
-  coluna_resposta <- rlang::as_name(rlang::ensym(resposta))
-  coluna_preditor <- rlang::as_name(rlang::ensym(preditor))
+  coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
+  coluna_preditor <- coluna_opcional(rlang::enquo(preditor))
+  coluna_x        <- coluna_opcional(rlang::enquo(variavel_x))
+  coluna_y        <- coluna_opcional(rlang::enquo(variavel_y))
+
+  # Sem resposta nem preditor: a correlação (em clara_correlacao.R).
+  if (!is.null(correlacao) || !is.null(coluna_x) || !is.null(coluna_y)) {
+    da_regressao <- c(
+      if (!is.null(coluna_resposta)) "resposta",
+      if (!is.null(coluna_preditor)) "preditor",
+      if (!is.null(rotulo_resposta)) "rotulo_resposta",
+      if (!is.null(rotulo_preditor)) "rotulo_preditor",
+      if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao"
+    )
+    if (length(da_regressao)) {
+      stop("Na correlação, as duas variáveis têm o mesmo papel: use variavel_x = e ",
+           "variavel_y =, com rotulo_x = e rotulo_y =. Só a regressão usa ",
+           toString(da_regressao), ".", call. = FALSE)
+    }
+    return(relacionar_pela_correlacao(
+      dados, nome_dados, coluna_x, coluna_y, correlacao, alternativa,
+      rotulo_x, rotulo_y, confianca, mostrar_codigo))
+  }
+
+  # Daqui em diante, a regressão.
+  if (is.null(coluna_resposta) || is.null(coluna_preditor)) {
+    stop("relacionar_variaveis() precisa da resposta e do preditor (regressão): resposta = e ",
+         "preditor =. Para a correlação, use variavel_x =, variavel_y = e correlacao =.",
+         call. = FALSE)
+  }
+  da_correlacao <- c(
+    if (!identical(alternativa, c("bilateral", "maior", "menor"))) "alternativa",
+    if (!is.null(rotulo_x)) "rotulo_x",
+    if (!is.null(rotulo_y)) "rotulo_y"
+  )
+  if (length(da_correlacao)) {
+    stop("Só a correlação usa ", toString(da_correlacao), "; na regressão, os rótulos são ",
+         "rotulo_resposta e rotulo_preditor, e o teste é bilateral.", call. = FALSE)
+  }
 
   # Antes de calcular, conferimos se as colunas existem e servem para a reta.
   conferir_colunas_reta(dados, coluna_resposta, coluna_preditor)

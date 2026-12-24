@@ -6,12 +6,18 @@
 \usage{
 relacionar_variaveis(
   dados,
-  resposta,
-  preditor,
+  resposta = NULL,
+  preditor = NULL,
   rotulo_resposta = NULL,
   rotulo_preditor = NULL,
   confianca = 0.95,
   avaliar_autocorrelacao = FALSE,
+  variavel_x = NULL,
+  variavel_y = NULL,
+  correlacao = NULL,
+  alternativa = c("bilateral", "maior", "menor"),
+  rotulo_x = NULL,
+  rotulo_y = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -30,6 +36,14 @@ relacionar_variaveis(
 
 \item{avaliar_autocorrelacao}{TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento}
 
+\item{variavel_x, variavel_y}{as duas colunas numéricas da correlação, no lugar de resposta e preditor; a primeira vai ao eixo x da figura. Trocá-las de lugar não muda o coeficiente}
+
+\item{correlacao}{"pearson" (relação em linha reta) ou "spearman" (relação que só sobe ou só desce, pelos postos); obrigatória na correlação}
+
+\item{alternativa}{a hipótese alternativa da correlação: "bilateral" (padrão: há correlação), "maior" (a correlação é positiva) ou "menor" (é negativa). Escolha antes de ver os dados}
+
+\item{rotulo_x, rotulo_y}{como chamar as duas variáveis da correlação nos gráficos e nos textos; sem eles, vão os nomes das colunas}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -43,12 +57,29 @@ Devolve uma lista. Cada parte se abre com $:
 \item \code{resultado$dados}: as observações usadas, com \code{linha_da_base} (a posição de cada uma na tabela original)
 \item \code{resultado$modelo}: o modelo do R (lm), para quem quiser ir além
 }
+
+Na correlação, as partes são outras:
+\itemize{
+\item \code{resultado$teste}: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
+\item \code{resultado$coeficientes}: o r e o ρ lado a lado, para comparar
+\item \code{resultado$resumo}: n, média, desvio padrão, mediana, quartis e extremos de cada variável
+\item \code{resultado$pressupostos}: a normalidade de cada variável (Pearson) ou a conta dos empates (Spearman)
+\item \code{resultado$amostra} e \code{resultado$dados}: como na regressão
+}
 }
 \description{
 Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em média, a cada unidade do preditor (a inclinação), e quanto da variação da resposta a reta explica (o R²). Use quando as duas medidas são numéricas e a dispersão mostra uma relação que se parece com uma reta.
 }
 \details{
-Faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
+\strong{Sem resposta nem preditor}, com \verb{variavel_x = }, \verb{variavel_y = } e \verb{correlacao = }, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
+\itemize{
+\item \code{correlacao = "pearson"}: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
+\item \code{correlacao = "spearman"}: o ρ (rho), calculado nos postos, para uma relação que só sobe ou só desce, em linha reta ou não, e para medidas assimétricas ou com valores extremos.
+}
+
+O método vai sempre escrito: a ClaRa mostra os dois coeficientes lado a lado e avisa quando eles se afastam, mas não escolhe. O intervalo de confiança é o da transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000) e tem sempre os dois lados. A figura é a de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
+
+Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 \itemize{
 \item \strong{Pressupostos}: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com \code{avaliar_autocorrelacao = TRUE}, quando a ordem das linhas é a ordem da coleta.
 \item \strong{Influência}: observações com resíduo padronizado acima de 3, alavancagem acima de 2p/n ou distância de Cook acima de 4/n. São sinais para investigar, nunca ordens para apagar linhas.
@@ -65,5 +96,14 @@ resultado <- mtcars |>
 resultado
 resultado$coeficientes
 
+# Correlação: a captura de solhas acompanha o oxigênio do fundo?
+carregar_dados("solha_baltico_2008_t4") |>
+  relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l,
+                       variavel_y = cpue_g,
+                       correlacao = "spearman")
+
+}
+\references{
+Bonett, D. G.; Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. \emph{Psychometrika}, 65(1), 23-28.
 }
 \concept{Relacionar variáveis}
