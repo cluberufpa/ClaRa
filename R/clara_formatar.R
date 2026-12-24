@@ -169,8 +169,12 @@ exibir_tabela <- function(tabela,
 # copiado numa sessão sem a ClaRa.
 
 # Os dois temas, como trecho de receita: tudo o que vem depois de "tabela |>".
+# colformat_*() tira a vírgula de milhar do inglês: 1452, e não 1,452, que se
+# leria como decimal.
 temas_tabela <- list(
   ocean = "flextable() |>
+  colformat_int(big.mark = \"\") |>
+  colformat_double(big.mark = \"\", decimal.mark = \",\") |>
   theme_booktabs() |>
   bg(part = \"header\", bg = \"#0F3B5F\") |>
   color(part = \"header\", color = \"white\") |>
@@ -182,6 +186,8 @@ temas_tabela <- list(
   padding(padding = 4, part = \"all\") |>
   autofit()",
   cinza = "flextable() |>
+  colformat_int(big.mark = \"\") |>
+  colformat_double(big.mark = \"\", decimal.mark = \",\") |>
   border_remove() |>
   bg(bg = \"#E7EFEA\", part = \"body\") |>
   bg(bg = \"#C5D8CF\", part = \"header\") |>

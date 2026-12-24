@@ -18,7 +18,8 @@ exibir_resumo(
 relacionar_variaveis() devolveu}
 
 \item{casas}{casas decimais das médias, desvios e quartis, ou do erro
-padrão dos resíduos na regressão (padrão 2); use a precisão da medição}
+padrão dos resíduos na regressão (padrão 2); use a precisão da medição. As
+porcentagens das frequências têm sempre uma casa}
 
 \item{nota}{o texto da nota de rodapé, como \code{textos$nota_tabela}; sem ela
 (NULL, o padrão), a tabela sai sem nota}
@@ -46,7 +47,10 @@ central dos dados (do 1º ao 3º quartil);
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 padrão dos resíduos e o teste F);
 \item \strong{correlação}: uma linha por variável, com média ± desvio padrão
-(Pearson) ou mediana e quartis (Spearman).
+(Pearson) ou mediana e quartis (Spearman);
+\item \strong{descrição}: uma linha por variável e grupo, com a medida escolhida em
+\code{\link[=descrever_variaveis]{descrever_variaveis()}}; nas frequências, uma linha por categoria, com a
+contagem e a porcentagem.
 }
 
 A nota de rodapé que \code{\link[=escrever_resultados]{escrever_resultados()}} escreve (\code{textos$nota_tabela})

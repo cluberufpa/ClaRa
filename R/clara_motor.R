@@ -103,6 +103,7 @@ funcoes_da_clara <- function() {
 
 # As funções na ordem em que se estudam, para a lista da ajuda().
 ordem_da_ajuda <- c(
+  "descrever_variaveis",
   "comparar_medias", "grafico_medias", "grafico_boxplot", "grafico_pares",
   "grafico_retas_paralelas",
   "comparar_fatores", "grafico_interacao",
@@ -306,6 +307,8 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
     inherits(resultado, "clara_proporcoes") ~ "grafico_proporcoes()",
+    identical(resultado$nomes$analise, "descricao_medidas") ~ "grafico_boxplot()",
+    identical(resultado$nomes$analise, "descricao_frequencias") ~ "grafico_proporcoes()",
     .default = NA_character_
   )
 }
@@ -317,6 +320,10 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
   if (is.null(receita)) {
     stop(nome_funcao, "() não se aplica a este resultado. ",
          dplyr::case_when(
+           inherits(resultado, "clara_descricao") ~
+             paste0("descrever_variaveis() resume os dados e não faz teste: use exibir_resumo(), ",
+                    "escrever_resultados() e ", figura_principal(resultado), ". Para testar uma ",
+                    "diferença, use comparar_medias(), comparar_medianas() ou comparar_proporcoes()."),
            nome_funcao == "grafico_residuos" &&
              is.element(ou_entao(resultado$nomes$analise, ""),
                         c("teste_t_uma_amostra", "teste_t_pareado")) ~
@@ -352,7 +359,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
                             "relacionar_variaveis(), prever_ocorrencia() e comparar_proporcoes().")
          ), call. = FALSE)
   }
-  receita
+  # Quando as colunas da tabela dependem do resultado, quem monta a receita é
+  # uma função (ver clara_descricao.R).
+  if (is.function(receita)) receita(resultado) else receita
 }
 
 # Confere se um argumento de sim ou não recebeu TRUE ou FALSE.
@@ -474,9 +483,9 @@ conferir_pasta <- function(pasta) {
 }
 
 # Troca cada marcador <<NOME>> da receita pelo valor correspondente. Um
-# valor vazio (NULL) fica de fora: a análise não usa aquele marcador.
+# valor vazio (NULL ou sem elementos) fica de fora: a análise não usa aquele marcador.
 preencher_receita <- function(receita, valores) {
-  valores <- Filter(Negate(is.null), valores)
+  valores <- Filter(length, valores)
   for (marcador in names(valores)) {
     receita <- gsub(paste0("<<", marcador, ">>"), trimws(valores[[marcador]]),
                     receita, fixed = TRUE)

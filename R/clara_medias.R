@@ -1009,11 +1009,15 @@ trechos_grafico_medias$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAMILIA
 # grafico_boxplot() ------------------------------------------------------------
 #' Como se distribuem as observações em cada grupo?
 #'
-#' A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias e às medianas.
+#' A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida.
 #'
-#' @param resultado o que comparar_medias() ou comparar_medianas() devolveu
-#' @param rotulo_resposta texto do eixo y; sem ele, vai o de comparar_medias()
-#' @param rotulo_grupos texto do eixo x; sem ele, vai o de comparar_medias()
+#' @param resultado o que comparar_medias(), comparar_medianas() ou descrever_variaveis() devolveu
+#' @param rotulo_resposta texto do eixo y; sem ele, vai o da análise
+#' @param rotulo_grupos texto do eixo x; sem ele, vai o da análise
+#' @param titulo título da figura (padrão: sem título)
+#' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
+#' @param tamanho_texto tamanho base do texto (padrão 12); a explicação acompanha
+#' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
 #'
 #' @return Devolve um gráfico do ggplot2; ajustes extras entram com +.
@@ -1034,10 +1038,31 @@ trechos_grafico_medias$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAMILIA
 grafico_boxplot <- function(resultado,
                             rotulo_resposta = NULL,
                             rotulo_grupos   = NULL,
+                            titulo          = NULL,
+                            explicacao      = TRUE,
+                            tamanho_texto   = 12,
+                            fonte           = c("sans", "serif"),
                             mostrar_codigo  = FALSE) {
 
   # Guardamos o nome do resultado, como o aluno o chamou.
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
+
+  # Conferimos as escolhas antes de desenhar.
+  fonte <- escolher_opcao(fonte, c("sans", "serif"), "fonte")
+  conferir_sim_ou_nao(explicacao, "explicacao")
+  conferir_rotulo(titulo, "titulo")
+  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+  conferir_rotulo(rotulo_grupos, "rotulo_grupos")
+
+  # A descrição tem o seu desenho: várias variáveis, até dois grupos ou nenhum.
+  if (inherits(resultado, "clara_descricao")) {
+    if (resultado$nomes$analise == "descricao_frequencias") {
+      stop("grafico_boxplot() desenha medidas; a figura das frequências é grafico_proporcoes().",
+           call. = FALSE)
+    }
+    return(boxplot_da_descricao(resultado, nome_resultado, rotulo_resposta, rotulo_grupos,
+                                titulo, explicacao, tamanho_texto, fonte, mostrar_codigo))
+  }
 
   # Sem rótulo informado aqui, valem os que a análise guardou.
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
@@ -1060,7 +1085,12 @@ grafico_boxplot <- function(resultado,
     RESPOSTA        = resultado$nomes$resposta,
     GRUPOS          = resultado$nomes$grupos,
     ROTULO_RESPOSTA = rotulo_resposta,
-    ROTULO_GRUPOS   = rotulo_grupos
+    ROTULO_GRUPOS   = rotulo_grupos,
+    TITULO          = if (is.null(titulo)) "NULL" else encodeString(titulo, quote = "\""),
+    EXPLICACAO      = if (explicacao) explicacao_do_boxplot else "NULL",
+    TAMANHO         = tamanho_texto,
+    TAMANHO_EXPLICACAO = round(10 * tamanho_texto / 12, 1),
+    FAMILIA_TEMA    = if (fonte == "serif") ", base_family = \"serif\"" else ""
   ))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
@@ -1071,6 +1101,11 @@ grafico_boxplot <- function(resultado,
     mostrar_codigo = mostrar_codigo
   )
 }
+
+# O texto que explica a figura, no topo dela.
+explicacao_do_boxplot <- "paste(\"Caixa: mediana e metade central dos dados; pontos: as observações.\",
+                     \"Confira se as caixas têm alturas parecidas e se há pontos muito afastados.\",
+                     sep = \"\\n\")"
 
 # A receita de grafico_boxplot(): caixas com as observações por cima.
 receita_grafico_boxplot <- "
@@ -1084,14 +1119,14 @@ ggplot(<<RESULTADO>>$dados, aes(x = <<GRUPOS>>, y = <<RESPOSTA>>)) +
     alpha    = 0.5
   ) +
   labs(
-    title = paste(\"Caixa: mediana e metade central dos dados; pontos: as observações.\",
-                  \"Confira se as caixas têm alturas parecidas e se há pontos muito afastados.\",
-                  sep = \"\\n\"),
-    x     = \"<<ROTULO_GRUPOS>>\",
-    y     = \"<<ROTULO_RESPOSTA>>\"
+    title    = <<TITULO>>,
+    subtitle = <<EXPLICACAO>>,
+    x        = \"<<ROTULO_GRUPOS>>\",
+    y        = \"<<ROTULO_RESPOSTA>>\"
   ) +
-  theme_classic(base_size = 12) +
-  theme(plot.title = element_text(size = 10, colour = \"grey30\"),
+  theme_classic(base_size = <<TAMANHO>><<FAMILIA_TEMA>>) +
+  theme(plot.title          = element_text(colour = \"#0F3B5F\"),
+        plot.subtitle       = element_text(size = <<TAMANHO_EXPLICACAO>>, colour = \"grey30\"),
         plot.title.position = \"plot\")"
 
 # grafico_pares() --------------------------------------------------------------

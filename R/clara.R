@@ -15,6 +15,7 @@
 #  A pasta R/ tem um arquivo por pergunta da pesquisa. Quem quiser estudar
 #  uma pergunta abre um arquivo só e encontra tudo dela (Ctrl+Shift+O mostra
 #  o sumário):
+#    clara_descricao.R .......... descrever_variaveis(): medidas e frequências
 #    clara_medias.R ............. comparar_medias(), grafico_medias(),
 #                                 grafico_boxplot(), grafico_pares()
 #    clara_medianas.R ........... comparar_medianas(), grafico_medianas()

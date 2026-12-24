@@ -67,7 +67,7 @@ test_that("a lista da ajuda() traz todas as funções exportadas, com a pergunta
   funcoes <- clara:::funcoes_da_clara()
   expect_setequal(funcoes$funcao, getNamespaceExports("clara"))
   expect_true(all(grepl("[?]$", funcoes$pergunta)))
-  expect_equal(funcoes$funcao[1], "comparar_medias")
+  expect_equal(funcoes$funcao[1], "descrever_variaveis")
   expect_equal(funcoes$secao[nrow(funcoes)], "Ajuda")
 })
 

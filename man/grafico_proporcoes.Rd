@@ -19,7 +19,7 @@ grafico_proporcoes(
 )
 }
 \arguments{
-\item{resultado}{o que comparar_proporcoes() devolveu}
+\item{resultado}{o que comparar_proporcoes() devolveu, ou descrever_variaveis() com medida = "frequencias"}
 
 \item{evento}{a categoria em destaque, entre aspas; sem ela, vale a de comparar_proporcoes() e, se lá também não houver, a figura mostra todas as categorias}
 
@@ -51,6 +51,8 @@ A figura principal da comparação de proporções. Cada ponto é a proporção 
 Quando a comparação é com uma referência, sem grupos, a figura mostra a proporção do evento e a linha tracejada da referência (uma proporção), ou um ponto por categoria e um losango vazio na proporção esperada (aderência). Nos pares do McNemar, mostra a proporção do evento em cada medida, ligadas por uma linha.
 
 Os intervalos dizem o quanto cada proporção ainda pode variar: com grupos pequenos, eles ficam largos, e um teste sem evidência de diferença não mostra que as proporções sejam iguais.
+
+Nas frequências de descrever_variaveis(), que não têm intervalo de confiança, a figura é de barras: a porcentagem de cada categoria ou, com classes, um histograma, com um painel por grupo.
 }
 \examples{
 # Fraude na venda de espadarte por local (Dufflocq et al., 2022).

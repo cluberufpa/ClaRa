@@ -1,3 +1,15 @@
+# clara 0.27.0
+
+- Função nova `descrever_variaveis()`: como são os dados, antes de qualquer teste (sessão 5 do plano da V1). Descreve uma ou várias variáveis, no conjunto ou em até dois grupos, e a medida é escrita na chamada:
+  - `medida = "media"`: média, desvio padrão e coeficiente de variação; a ClaRa avisa quando a distribuição é muito assimétrica, mas não troca a medida;
+  - `medida = "mediana"`: mediana e quartis;
+  - `medida = "frequencias"`: contagem e porcentagem de cada categoria ou, com `amplitude_classe = 5`, de cada classe de uma medida; `acumulada = TRUE` traz as acumuladas.
+- `$resumo` conta os valores que faltam em cada variável, e `$amostra`, as linhas sem grupo, que ficam de fora. `rotulos = c(massa_g = "Massa (g)")` dá nome às colunas nas tabelas, figuras e frases.
+- As figuras são as que já existiam. `grafico_boxplot()` desenha as medidas, com um painel por variável e uma cor por nível do segundo grupo, e ganhou `titulo`, `explicacao`, `tamanho_texto` e `fonte`, que valem também para as médias e as medianas. `grafico_proporcoes()` desenha as frequências em barras ou, com classes, um histograma.
+- `escrever_resultados()` e `exibir_resumo()` servem à descrição; `exibir_teste()`, `medir_efeito()`, `grafico_residuos()` e `grafico_qq()` recusam, porque não há teste.
+- Correção em todas as tabelas (`exibir_teste()`, `exibir_resumo()` e `exibir_tabela()`): um *n* de mil ou mais saía com a vírgula de milhar do inglês (1,457), que em português se lê como decimal. Agora sai 1457. Os números com casas de `exibir_tabela()` também saem com a vírgula decimal.
+- Exemplo novo: `exemplos/descricao_pinguins.R`.
+
 # clara 0.26.0
 
 - `relacionar_variaveis(variavel_x = , variavel_y = , correlacao = )`: a correlação de Pearson e a de Spearman (sessão 4 do plano da V1). O método é escrito na chamada, sem resposta nem preditor, com `alternativa`, `rotulo_x` e `rotulo_y`. O resultado traz:

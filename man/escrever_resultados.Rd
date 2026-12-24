@@ -46,7 +46,10 @@ se aplica), \code{textos$sintese} e, na ANOVA, \code{textos$comparacoes},
 regressão, no lugar das comparações e do destaque, vêm
 \code{textos$equacao} (a reta com os rótulos) e \code{textos$influencia} (as
 observações que merecem conferência); a nota é a da tabela dos
-coeficientes e a legenda, a de \code{\link[=grafico_reta]{grafico_reta()}}.
+coeficientes e a legenda, a de \code{\link[=grafico_reta]{grafico_reta()}}. Em
+\code{\link[=descrever_variaveis]{descrever_variaveis()}}, que não testa nada, vêm \code{textos$amostra},
+\code{textos$descricao}, \code{textos$alerta}, \code{textos$sintese}, a nota da tabela
+e a legenda da figura.
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

@@ -21,6 +21,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
   ClaRa.Rproj                   projeto de pacote (painel Build do RStudio)
   R/                            só as funções, um arquivo por pergunta
     clara.R                     página do pacote (?clara) e o mapa dos arquivos
+    clara_descricao.R           descrever_variaveis(): medidas e frequências
     clara_medias.R              comparar_medias() e os gráficos das médias
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
@@ -41,6 +42,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
                                 treino usadas nos testes
   exemplos/                     um roteiro por análise (fora do pacote,
                                 pelo .Rbuildignore; carregam library(clara))
+    descricao_pinguins.R        média, mediana e frequências (três conjuntos)
     anova_um_fator.R            ANOVA de um fator (PlantGrowth renomeado)
     teste_t_dois_grupos.R       teste t de Welch (ToothGrowth, dose 0,5)
     anova_welch.R               ANOVA de Welch com Games-Howell (densidade
@@ -187,6 +189,7 @@ completa, para quem abre o repositório.
 
 | Pergunta | Análise | Gráficos | Testes por trás |
 |---|---|---|---|
+| Como são os dados, antes do teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum (v0.27.0) |
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
@@ -309,6 +312,20 @@ Regras que saem desse desenho:
   V1: `grafico_reta()` desenha uma regressão, com resposta e faixa, e o
   Spearman não tem reta. `grafico_qq()` serve só ao Pearson; `grafico_residuos()`
   recusa as duas.
+- Descrição (24/12/2026, v0.27.0): `descrever_variaveis()`, a segunda das cinco
+  funções novas permitidas até a V1. `medida = "media"`, `"mediana"` ou
+  `"frequencias"` é escrita na chamada; a ClaRa avisa quando a assimetria passa
+  de 1, mas não troca. `variaveis` aceita várias colunas (`c(a, b)`), `grupos`,
+  até duas, e `rotulos` é um vetor com nomes, porque as colunas são muitas.
+  `amplitude_classe` conta uma medida em classes [a, b); `acumulada = TRUE` só
+  sem grupos. `$resumo` traz todas as medidas, seja qual for a escolhida.
+  Classe `clara_descricao`, análises `descricao_medidas` e
+  `descricao_frequencias`, receitas em `R/clara_descricao.R`. Não há teste:
+  `exibir_teste()`, `medir_efeito()`, `grafico_residuos()` e `grafico_qq()`
+  recusam. As figuras são as que já existiam: `grafico_boxplot()` (que ganhou
+  `titulo`, `explicacao`, `tamanho_texto` e `fonte`) e `grafico_proporcoes()`,
+  em barras, sem intervalo. Uma receita de tabela pode ser uma função que a
+  monta a partir do resultado (`escolher_receita()`).
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

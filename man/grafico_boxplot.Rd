@@ -8,15 +8,27 @@ grafico_boxplot(
   resultado,
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
+  titulo = NULL,
+  explicacao = TRUE,
+  tamanho_texto = 12,
+  fonte = c("sans", "serif"),
   mostrar_codigo = FALSE
 )
 }
 \arguments{
-\item{resultado}{o que comparar_medias() ou comparar_medianas() devolveu}
+\item{resultado}{o que comparar_medias(), comparar_medianas() ou descrever_variaveis() devolveu}
 
-\item{rotulo_resposta}{texto do eixo y; sem ele, vai o de comparar_medias()}
+\item{rotulo_resposta}{texto do eixo y; sem ele, vai o da análise}
 
-\item{rotulo_grupos}{texto do eixo x; sem ele, vai o de comparar_medias()}
+\item{rotulo_grupos}{texto do eixo x; sem ele, vai o da análise}
+
+\item{titulo}{título da figura (padrão: sem título)}
+
+\item{explicacao}{TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo}
+
+\item{tamanho_texto}{tamanho base do texto (padrão 12); a explicação acompanha}
+
+\item{fonte}{"sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do gráfico}
 }
@@ -24,7 +36,7 @@ grafico_boxplot(
 Devolve um gráfico do ggplot2; ajustes extras entram com +.
 }
 \description{
-A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias e às medianas.
+A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida.
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).

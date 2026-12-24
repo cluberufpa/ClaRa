@@ -73,6 +73,7 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 
 | Pergunta da pesquisa | Análise | Gráfico | Testes por trás | Situação |
 |---|---|---|---|---|
+| Como são os meus dados, antes de qualquer teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum: média e desvio padrão, mediana e quartis ou frequências (de categorias ou em classes), no conjunto ou por até dois grupos; a medida é escrita na chamada | pronta |
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | teste t de Welch ou de Student (2 grupos); ANOVA clássica com Tukey ou ANOVA de Welch com Games-Howell (3 ou mais); com `blocos` (DBC) ou `linhas` e `colunas` (DQL), ANOVA com o controle local e Tukey | pronta |
 | A média difere de um valor de referência? | `comparar_medias(referencia = )` | `grafico_medias()` | teste t de uma amostra, com Shapiro-Wilk na resposta | pronta |
 | A média mudou entre duas medidas do mesmo indivíduo? | `comparar_medias(antes = , depois = )` | `grafico_medias()` | teste t pareado, sobre a diferença de cada par, com Shapiro-Wilk nas diferenças | pronta |

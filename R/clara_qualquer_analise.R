@@ -107,7 +107,10 @@ receitas_efeito <- list()
 #'   regressão, no lugar das comparações e do destaque, vêm
 #'   `textos$equacao` (a reta com os rótulos) e `textos$influencia` (as
 #'   observações que merecem conferência); a nota é a da tabela dos
-#'   coeficientes e a legenda, a de [grafico_reta()].
+#'   coeficientes e a legenda, a de [grafico_reta()]. Em
+#'   [descrever_variaveis()], que não testa nada, vêm `textos$amostra`,
+#'   `textos$descricao`, `textos$alerta`, `textos$sintese`, a nota da tabela
+#'   e a legenda da figura.
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -473,7 +476,10 @@ exibir_teste <- function(resultado,
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 #'   padrão dos resíduos e o teste F);
 #' - **correlação**: uma linha por variável, com média ± desvio padrão
-#'   (Pearson) ou mediana e quartis (Spearman).
+#'   (Pearson) ou mediana e quartis (Spearman);
+#' - **descrição**: uma linha por variável e grupo, com a medida escolhida em
+#'   [descrever_variaveis()]; nas frequências, uma linha por categoria, com a
+#'   contagem e a porcentagem.
 #'
 #' A nota de rodapé que [escrever_resultados()] escreve (`textos$nota_tabela`)
 #' entra com `nota`.
@@ -481,7 +487,8 @@ exibir_teste <- function(resultado,
 #' @param resultado o que comparar_medias(), comparar_medianas() ou
 #'   relacionar_variaveis() devolveu
 #' @param casas casas decimais das médias, desvios e quartis, ou do erro
-#'   padrão dos resíduos na regressão (padrão 2); use a precisão da medição
+#'   padrão dos resíduos na regressão (padrão 2); use a precisão da medição. As
+#'   porcentagens das frequências têm sempre uma casa
 #' @param nota o texto da nota de rodapé, como `textos$nota_tabela`; sem ela
 #'   (NULL, o padrão), a tabela sai sem nota
 #' @param rotulo_grupos o nome da coluna dos grupos; sem ele, vai o da análise
@@ -551,7 +558,8 @@ exibir_resumo <- function(resultado,
     receita           = receita,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
     pacotes           = c("dplyr",
-                          if (inherits(resultado, c("clara_fatores", "clara_proporcoes"))) "tidyr",
+                          if (inherits(resultado, c("clara_fatores", "clara_proporcoes")) ||
+                                identical(resultado$nomes$analise, "descricao_frequencias")) "tidyr",
                           "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()
@@ -790,7 +798,7 @@ print.clara_textos <- function(x, ...) {
   }
 
   # Como levar uma frase para o Quarto.
-  cat("\nNo Quarto, use dentro do texto: `r textos$teste` (troque textos pelo nome do seu objeto).\n")
+  cat("\nNo Quarto, use dentro do texto: `r textos$", if (is.null(x$teste)) names(x)[2] else "teste", "` (troque textos pelo nome do seu objeto).\n", sep = "")
 
   invisible(x)
 }

@@ -554,7 +554,9 @@ teste <- tibble(
 #'
 #' Os intervalos dizem o quanto cada proporção ainda pode variar: com grupos pequenos, eles ficam largos, e um teste sem evidência de diferença não mostra que as proporções sejam iguais.
 #'
-#' @param resultado o que comparar_proporcoes() devolveu
+#' Nas frequências de descrever_variaveis(), que não têm intervalo de confiança, a figura é de barras: a porcentagem de cada categoria ou, com classes, um histograma, com um painel por grupo.
+#'
+#' @param resultado o que comparar_proporcoes() devolveu, ou descrever_variaveis() com medida = "frequencias"
 #' @param evento a categoria em destaque, entre aspas; sem ela, vale a de comparar_proporcoes() e, se lá também não houver, a figura mostra todas as categorias
 #' @param rotulo_grupos texto do eixo dos grupos (ou das categorias, com `referencia`); sem ele, vai o de comparar_proporcoes()
 #' @param titulo título da figura (padrão: sem título)
@@ -602,9 +604,12 @@ grafico_proporcoes <- function(resultado,
   # Guardamos o nome do resultado, como o aluno o chamou.
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
-  # Este gráfico desenha o resultado de comparar_proporcoes().
-  conferir_resultado(resultado, "clara_proporcoes",
-                     "grafico_proporcoes() desenha o resultado de comparar_proporcoes().")
+  # Este gráfico desenha o resultado de comparar_proporcoes() e as frequências
+  # de descrever_variaveis().
+  if (!identical(resultado$nomes$analise, "descricao_frequencias")) {
+    conferir_resultado(resultado, "clara_proporcoes",
+                       "grafico_proporcoes() desenha o resultado de comparar_proporcoes().")
+  }
 
   # Conferimos as escolhas antes de desenhar. Nas opções listadas no padrão
   # (que o Tab do RStudio mostra), sem escolha vale a primeira.
@@ -615,6 +620,18 @@ grafico_proporcoes <- function(resultado,
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   if (!is.numeric(casas) || length(casas) != 1 || casas < 0) {
     stop("casas aceita um número inteiro, como 0 ou 1.", call. = FALSE)
+  }
+
+  # As frequências de descrever_variaveis() são desenhadas em barras.
+  if (resultado$nomes$analise == "descricao_frequencias") {
+    if (!is.null(evento) || !is.null(rotulo_grupos)) {
+      stop("Nas frequências, a figura mostra todas as categorias, e os nomes vêm de rotulos =, em ",
+           "descrever_variaveis(): tire evento e rotulo_grupos.", call. = FALSE)
+    }
+    return(grafico_proporcoes_descricao(
+      resultado, nome_resultado, titulo, explicacao, mostrar_contagens, casas, tamanho_texto,
+      fonte, mostrar_codigo
+    ))
   }
 
   # Os pares e a comparação com a referência têm a sua figura.
