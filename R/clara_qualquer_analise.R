@@ -433,7 +433,9 @@ exibir_teste <- function(resultado,
     ROTULO_GRUPOS  = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_PREDITOR = ou_entao(rotulo_preditor, resultado$nomes$rotulo_preditor),
     CASAS          = casas,
-    ROTULO_IC      = rotulo_ic(resultado$nomes$confianca, alternativa_do(resultado)),
+    # A diferença entre proporções tem sempre o intervalo dos dois lados.
+    ROTULO_IC      = rotulo_ic(resultado$nomes$confianca,
+                               if (is.null(resultado$diferenca)) alternativa_do(resultado) else "bilateral"),
     CASAS_GL       = dplyr::case_when(isTRUE(resultado$nomes$variancias_iguais) ~ 0,
                                       .default = 2),
     # As linhas do controle local (blocos, linhas e colunas), se houver.

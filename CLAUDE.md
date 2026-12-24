@@ -28,6 +28,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
+    clara_proporcoes_pares.R    o McNemar (antes = , depois = )
     clara_qualquer_analise.R    medir_efeito(), escrever_resultados(),
                                 grafico_residuos(), grafico_qq(),
                                 registrar_ambiente()
@@ -49,6 +50,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
     razao_sexual_lagosta.R      aderência e uma proporção (razão sexual 1:1)
+    duas_proporcoes.R           duas proporções (lebistes) e McNemar (garoupas)
     anova_bagres.R              o analise.R do anova-bagres-gabarito
                                 (EAPACadernos) reescrito em ClaRa, mesmas
                                 seções, sem nenhum bloco em R comum
@@ -282,6 +284,15 @@ Regras que saem desse desenho:
   observações entra com zero; uma da base fora da referência é erro. Classe
   `clara_proporcoes`, receitas em `R/clara_proporcoes_referencia.R`. Efeito:
   h de Cohen e w de Cohen.
+- Duas proporções e McNemar (24/12/2026, v0.25.0): duas proporções são o caso
+  2 × 2 com `evento` da análise `proporcoes`, sem análise própria: entram
+  `$diferenca` (primeiro grupo menos o segundo, IC de Newcombe) e a
+  `alternativa` unilateral. O McNemar é `antes = , depois = `, análise
+  `mcnemar`, receitas em `R/clara_proporcoes_pares.R`: `evento` obrigatório,
+  sem correção de continuidade, diferença depois menos antes com IC de
+  Bonett-Price, `"exato"` abaixo de 25 discordantes (a ClaRa avisa, não
+  escolhe) e g de Cohen com sinal. O IC da diferença é sempre dos dois lados,
+  mesmo na hipótese unilateral. `rotulo_evento` nomeia o evento nos textos.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

@@ -6,15 +6,20 @@
 \usage{
 comparar_proporcoes(
   dados,
-  resposta,
+  resposta = NULL,
   grupos = NULL,
   frequencia = NULL,
   referencia = NULL,
+  antes = NULL,
+  depois = NULL,
   teste = c("qui_quadrado", "exato", "monte_carlo"),
   evento = NULL,
   alternativa = c("bilateral", "maior", "menor"),
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
+  rotulo_antes = NULL,
+  rotulo_depois = NULL,
+  rotulo_evento = NULL,
   confianca = 0.95,
   mostrar_codigo = FALSE
 )
@@ -30,15 +35,21 @@ comparar_proporcoes(
 
 \item{referencia}{para comparar com um valor esperado, sem grupos: um número entre 0 e 1 (\code{0.5}), a proporção esperada do \code{evento}; ou um número por categoria, com os nomes delas (\code{c("Fêmea" = 1, "Macho" = 1)}), para a aderência}
 
+\item{antes, depois}{no McNemar, no lugar de resposta e grupos: as colunas com as duas medidas de cada indivíduo, com as mesmas duas categorias. A diferença é depois menos antes}
+
 \item{teste}{"qui_quadrado" (padrão), "exato" ou "monte_carlo"; escreva o escolhido na chamada}
 
 \item{evento}{a categoria da resposta em destaque, entre aspas (\code{"fraude"}); sem ela (NULL, o padrão), textos e gráfico falam de todas as categorias}
 
-\item{alternativa}{a hipótese da proporção de um evento contra a referência: "bilateral" (padrão; a proporção difere dela), "maior" ou "menor"; as outras comparações são sempre bilaterais}
+\item{alternativa}{a hipótese alternativa: "bilateral" (padrão), "maior" ou "menor". Ela existe quando se compara a proporção de um evento: com a referência (é maior que ela), entre dois grupos (a do primeiro, na ordem dos níveis, é maior que a do segundo) ou nos pares (a de depois é maior que a de antes). As outras comparações são sempre bilaterais. A unilateral se decide no planejamento, antes de olhar os dados}
 
 \item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Situação da amostra"); sem ele, vai o nome da coluna}
 
 \item{rotulo_grupos}{como chamar os grupos nos gráficos e nos textos (ex.: "Local de venda"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam}
+
+\item{rotulo_antes, rotulo_depois}{no McNemar, como chamar as duas medidas nos gráficos e nos textos (ex.: "Histologia", "PCR"); sem eles, vão os nomes das colunas}
+
+\item{rotulo_evento}{como chamar o evento nos gráficos e nos textos, completando "a proporção de ..." (ex.: "peixes infectados"); sem ele, vai o próprio evento. Serve quando a categoria é um código, como 1}
 
 \item{confianca}{nível de confiança dos intervalos (padrão 0.95); a significância do teste é 1 - confianca}
 
@@ -51,6 +62,7 @@ Devolve uma lista. Cada parte se abre com $:
 \item \code{resultado$tabela}: a tabela de contingência, grupos nas linhas e categorias nas colunas
 \item \code{resultado$proporcoes}: cada combinação de grupo e categoria, com a contagem, o total do grupo, a proporção e o intervalo de confiança exato
 \item \code{resultado$geral}: a proporção de cada categoria no conjunto, com o intervalo
+\item \code{resultado$diferenca}: com dois grupos, duas categorias e um evento, a diferença entre as duas proporções, com o intervalo de Newcombe, sempre dos dois lados
 \item \code{resultado$celulas}: cada célula com as frequências observada e esperada e o resíduo padronizado ajustado (acima de 1,96, sem o sinal, a célula se afasta do esperado)
 \item \code{resultado$pressupostos}: a regra de Cochran, com a menor frequência esperada e a fração de células abaixo de 5
 \item \code{resultado$amostra}: linhas da base, usadas e excluídas, observações contadas, grupos e categorias
@@ -58,6 +70,8 @@ Devolve uma lista. Cada parte se abre com $:
 }
 
 Com \code{referencia}, não há \verb{$tabela} nem \verb{$geral}. Em uma proporção, \verb{$teste} traz a proporção do evento, a referência, a diferença, o intervalo e o p. Na aderência, \verb{$proporcoes} traz também a proporção esperada, e \verb{$celulas}, as contagens observadas e esperadas de cada categoria.
+
+Com \code{antes} e \code{depois}, \verb{$tabela} cruza as duas medidas, \verb{$pares} diz quantos pares concordaram e quantos mudaram, \verb{$proporcoes} traz a proporção do evento em cada medida, \verb{$diferenca} usa o intervalo de Bonett-Price, e \verb{$pressupostos} conta os pares discordantes. Não há \verb{$geral} nem \verb{$celulas}.
 }
 \description{
 Monta a tabela de contingência (grupos nas linhas, categorias da resposta nas colunas) e testa se a resposta é independente dos grupos: se a proporção de cada categoria (fraude, infecção, fêmeas) é a mesma em todos os grupos (locais, rios, anos). Use quando a resposta e os grupos são categorias, e cada observação conta uma vez só.
@@ -68,6 +82,8 @@ Faz a análise na ordem em que a estudamos: as observações, a tabela de contin
 \item \strong{Dados brutos ou contados}: com uma linha por observação (um peixe, uma amostra), a ClaRa conta as combinações. Se a tabela já vem contada, uma linha por combinação de grupo e categoria, a coluna das contagens entra em \code{frequencia}.
 \item \strong{Uma proporção}: sem \code{grupos}, com \code{referencia = 0.5} e o \code{evento}, a pergunta passa a ser se a proporção do evento difere desse valor (a metade, uma norma, o que a literatura diz). O teste é o binomial exato (\code{teste = "exato"}), que vale em qualquer tamanho de amostra; \code{alternativa} diz se a hipótese é bilateral, \code{"maior"} ou \code{"menor"}.
 \item \strong{Aderência}: sem \code{grupos}, com um número por categoria, \code{referencia = c("Fêmea" = 1, "Macho" = 1)}, a pergunta é se as categorias seguem as proporções esperadas (a razão sexual 1:1, a segregação 9:3:3:1). Os números podem ser razões, proporções ou porcentagens: a ClaRa os divide pela soma. O teste é \code{"qui_quadrado"}, \code{"exato"} (só com duas categorias) ou \code{"monte_carlo"}. A referência vem de uma hipótese ou da literatura, nunca dos próprios dados.
+\item \strong{Duas proporções}: com dois grupos, duas categorias e um \code{evento}, o resultado traz também \verb{$diferenca}, a proporção do evento no primeiro grupo menos a do segundo (na ordem dos níveis), com o intervalo de Newcombe. É o teste de duas proporções: o mesmo qui-quadrado do \code{prop.test()} sem correção. Só aqui, entre grupos, a hipótese pode ser unilateral.
+\item \strong{Pares (McNemar)}: sem \code{grupos}, com \code{antes} e \code{depois}, a pergunta é se a proporção do \code{evento} mudou entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois exames no mesmo peixe). Só os pares que mudaram informam o teste. Ele é o \code{"qui_quadrado"} de McNemar, sem a correção de continuidade, ou o \code{"exato"}, indicado com menos de 25 pares discordantes. A diferença é depois menos antes.
 \item \strong{O teste é escrito na chamada}: \code{"qui_quadrado"} (Pearson, sem a correção de Yates), \code{"exato"} (Fisher; Fisher-Freeman-Halton em tabelas maiores que 2 × 2) ou \code{"monte_carlo"} (o p por sorteio de 100 000 tabelas, para tabelas grandes demais para o exato). A ClaRa não escolhe por você: a regra de Cochran, em \code{resultado$pressupostos}, diz se as frequências esperadas bastam para o qui-quadrado (no máximo 20\% das células abaixo de 5 e nenhuma abaixo de 1); quando não bastam, use \code{"exato"}.
 \item \strong{Evento}: com duas ou mais categorias na resposta, \code{evento = "fraude"} põe uma delas em destaque. A tabela e o teste são os mesmos; os textos e o gráfico passam a falar da proporção dessa categoria em cada grupo.
 \item \strong{Intervalos}: cada proporção vem com o intervalo de confiança exato de Clopper-Pearson, o mesmo do \code{binom.test()}, que vale com contagens pequenas e com zero.
@@ -114,6 +130,19 @@ sexos |>
                       evento      = "Fêmea",
                       teste       = "exato",
                       alternativa = "bilateral")
+
+# McNemar: dois exames nos mesmos peixes (a réplica 1 de um desafio com
+# Streptococcus). A proporção de positivos muda de um exame para o outro?
+garoupas <- carregar_dados("garoupa_pcr_histologia") |>
+  subset(replica == "1")
+
+garoupas |>
+  comparar_proporcoes(antes         = histologia,
+                      depois        = pcr,
+                      evento        = "positivo",
+                      teste         = "qui_quadrado",
+                      rotulo_antes  = "Histologia",
+                      rotulo_depois = "PCR")
 
 }
 \concept{Comparar proporções}

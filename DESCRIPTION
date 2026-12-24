@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.24.0
+Version: 0.25.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -61,6 +61,7 @@ Collate:
     'clara_logistica.R'
     'clara_proporcoes.R'
     'clara_proporcoes_referencia.R'
+    'clara_proporcoes_pares.R'
     'dados_pacotes.R'
     'clara_dados.R'
     'dados_bagre_racao_isoproteica.R'

@@ -1,3 +1,11 @@
+# clara 0.25.0
+
+- `comparar_proporcoes()` com dois grupos, duas categorias e um `evento`: é o teste de duas proporções (sessão 3 do plano da V1). O resultado ganha `$diferenca`, a proporção do primeiro grupo menos a do segundo, com o intervalo de Newcombe, que vai também às frases e à tabela do teste, em pontos percentuais. Só nesse caso, entre grupos, `alternativa` aceita `"maior"` e `"menor"` (com `"qui_quadrado"` ou `"exato"`).
+- `comparar_proporcoes(antes = , depois = )`: o McNemar, para duas medidas do mesmo indivíduo (antes e depois, ou dois exames), com `evento`, `rotulo_antes` e `rotulo_depois`. O teste é `"qui_quadrado"` (sem a correção de continuidade) ou `"exato"`, e a diferença é depois menos antes, com o intervalo de Bonett-Price. Traz ainda `$tabela`, `$pares` e, em `$pressupostos`, a conta dos pares discordantes (pelo menos 25 para o qui-quadrado).
+- `medir_efeito()` dá o g de Cohen nos pares, com sinal e intervalo exato; as outras funções para qualquer análise servem às duas. `grafico_proporcoes()` liga as duas medidas por uma linha.
+- Argumento novo `rotulo_evento`: dá nome ao evento nos textos e na figura quando a categoria é um código, como 1.
+- Exemplo novo: `exemplos/duas_proporcoes.R`.
+
 # clara 0.24.0
 
 - `comparar_proporcoes(referencia = )`: uma proporção e aderência, sem grupos, no mesmo desenho do teste t de uma amostra (sessão 2 do plano da V1).

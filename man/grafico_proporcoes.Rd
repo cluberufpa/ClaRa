@@ -29,7 +29,7 @@ grafico_proporcoes(
 
 \item{explicacao}{TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo}
 
-\item{mostrar_geral}{TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com \code{referencia}, desenha a proporção esperada}
+\item{mostrar_geral}{TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com \code{referencia}, desenha a proporção esperada; nos pares, a linha que liga as duas medidas}
 
 \item{mostrar_contagens}{TRUE (padrão) escreve ao lado de cada ponto a porcentagem e a contagem}
 
@@ -48,7 +48,7 @@ Devolve um gráfico do ggplot2; ajustes extras entram com +.
 A figura principal da comparação de proporções. Cada ponto é a proporção de uma categoria num grupo; a barra, o seu intervalo de confiança exato (Clopper-Pearson); ao lado, a porcentagem e a contagem ("3 de 22"). Com um evento em destaque, a figura mostra só a proporção dele, e a linha tracejada com a faixa cinza, a proporção no conjunto e o seu intervalo. Sem evento, cada categoria ganha uma cor.
 }
 \details{
-Quando a comparação é com uma referência, sem grupos, a figura mostra a proporção do evento e a linha tracejada da referência (uma proporção), ou um ponto por categoria e um losango vazio na proporção esperada (aderência).
+Quando a comparação é com uma referência, sem grupos, a figura mostra a proporção do evento e a linha tracejada da referência (uma proporção), ou um ponto por categoria e um losango vazio na proporção esperada (aderência). Nos pares do McNemar, mostra a proporção do evento em cada medida, ligadas por uma linha.
 
 Os intervalos dizem o quanto cada proporção ainda pode variar: com grupos pequenos, eles ficam largos, e um teste sem evidência de diferença não mostra que as proporções sejam iguais.
 }

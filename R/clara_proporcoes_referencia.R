@@ -99,7 +99,7 @@ conferir_proporcoes_referencia <- function(dados, resposta, frequencia, referenc
 # função quando recebe referencia =.
 comparar_proporcoes_referencia <- function(dados, nome_dados, coluna_resposta, coluna_frequencia,
                                            referencia, teste, teste_escrito, evento, alternativa,
-                                           rotulo_resposta, confianca, mostrar_codigo) {
+                                           rotulo_resposta, rotulo_evento, confianca, mostrar_codigo) {
 
   conferir_proporcoes_referencia(dados, coluna_resposta, coluna_frequencia, referencia,
                                  teste, teste_escrito, evento, alternativa)
@@ -144,6 +144,7 @@ comparar_proporcoes_referencia <- function(dados, nome_dados, coluna_resposta, c
     referencia      = referencia,
     teste           = teste,
     evento          = if (uma) as.character(evento),
+    rotulo_evento   = if (uma) ou_entao(rotulo_evento, as.character(evento)),
     alternativa     = alternativa,
     rotulo_resposta = ou_entao(rotulo_resposta, coluna_resposta),
     confianca       = confianca,
@@ -384,8 +385,9 @@ grafico_proporcoes_referencia <- function(resultado, nome_resultado, rotulo_grup
                                           casas, tamanho_texto, fonte, mostrar_codigo) {
   uma    <- resultado$nomes$analise == "uma_proporcao"
   evento <- resultado$nomes$evento
+  nome_evento <- resultado$nomes$rotulo_evento
   nivel  <- format(resultado$nomes$confianca * 100)
-  partes <- c(if (uma) paste("ponto: proporção de", evento) else "pontos: proporção de cada categoria",
+  partes <- c(if (uma) paste("ponto: proporção de", nome_evento) else "pontos: proporção de cada categoria",
               paste0(if (uma) "barra" else "barras", ": intervalo de confiança exato de ", nivel, "%"),
               if (mostrar_referencia && uma)
                 paste0("tracejado: a referência, ", porcento_curto(resultado$nomes$referencia)),
@@ -428,7 +430,7 @@ grafico_proporcoes_referencia <- function(resultado, nome_resultado, rotulo_grup
     GRUPOS             = resultado$nomes$resposta,
     EVENTO             = if (uma) deparse(evento),
     ROTULO_RESPOSTA    = ou_entao(rotulo_grupos, resultado$nomes$rotulo_resposta),
-    EIXO_X             = if (uma) paste("Proporção de", evento) else "Proporção das observações",
+    EIXO_X             = if (uma) paste("Proporção de", nome_evento) else "Proporção das observações",
     TITULO             = ou_entao(titulo, ""),
     EXPLICACAO         = texto,
     CASAS              = casas,
@@ -537,11 +539,11 @@ porcentagem <- function(x) paste0(com_virgula(100 * x, 1), \"%\")
 
 # 2. As peças do resultado que as frases usam.
 alfa       <- <<ALFA>>
-evento     <- <<EVENTO>>
+evento     <- <<NOME_EVENTO>>
 amostra    <- <<RESULTADO>>$amostra
 teste      <- <<RESULTADO>>$teste
 do_evento  <- <<RESULTADO>>$proporcoes |>
-  filter(<<RESPOSTA>> == evento)
+  filter(<<RESPOSTA>> == <<EVENTO>>)
 texto_p <- case_when(teste$p < 0.001 ~ \"*p* exato < 0,001\",
                      .default = paste(\"*p* exato =\", com_virgula(teste$p, 3)))
 
@@ -842,7 +844,7 @@ receitas_tabela_teste$uma_proporcao <- "<<NUMEROS>>
 
 # 2. A tabela do teste: a proporção do evento, a referência e o p exato.
 tabela <- <<RESULTADO>>$teste |>
-  transmute(Categoria     = evento,
+  transmute(Categoria     = <<NOME_EVENTO>>,
             n             = paste(n, \"de\", total),
             `Proporção`   = paste0(com_virgula(100 * proporcao, 1), \"%\"),
             `<<ROTULO_IC>>` = paste0(com_virgula(100 * ic_inf, 1), \" a \",
@@ -898,7 +900,7 @@ tabela |>
 mostrar_proporcoes_referencia <- function(x) {
   uma <- x$nomes$analise == "uma_proporcao"
   cat("\n", if (uma) "Uma proporção: " else "Aderência: ", x$nomes$rotulo_resposta,
-      if (uma) paste0(", proporção de ", x$nomes$evento), "\n", sep = "")
+      if (uma) paste0(", proporção de ", x$nomes$rotulo_evento), "\n", sep = "")
   cat(x$amostra$n, " observações em ", x$amostra$categorias,
       if (x$amostra$categorias == 1) " categoria" else " categorias", sep = "")
   if (x$amostra$excluidas > 0) {

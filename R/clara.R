@@ -21,6 +21,7 @@
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
+#    clara_proporcoes_pares.R ... o McNemar: antes = e depois =
 #    clara_qualquer_analise.R ... medir_efeito(), escrever_resultados(),
 #                                 grafico_residuos(), grafico_qq(),
 #                                 salvar_tabelas(), salvar_figuras(),

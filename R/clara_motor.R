@@ -332,6 +332,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
            is.element(ou_entao(resultado$nomes$analise, ""), analises_com_referencia) ~
              paste("Na comparação de proporções com uma referência não há resíduos de um modelo",
                    "para conferir; a figura é grafico_proporcoes()."),
+           identical(resultado$nomes$analise, "mcnemar") ~
+             paste("Nos pares do McNemar não há resíduos de um modelo para conferir: o que o",
+                   "qui-quadrado pede são pares discordantes, em resultado$pressupostos."),
            identical(resultado$nomes$analise, "wilcoxon_pareado") ~
              paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
                    "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),
