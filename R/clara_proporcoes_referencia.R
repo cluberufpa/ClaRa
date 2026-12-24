@@ -408,11 +408,12 @@ grafico_proporcoes_referencia <- function(resultado, nome_resultado, rotulo_grup
     t$barras_evento,
     t$circulos_evento,
     if (mostrar_referencia && !uma) tr$losangos,
-    if (mostrar_contagens) t$rotulos_evento,
+    if (mostrar_contagens) tr$rotulos,
     t$escala_x,
     t$escala_y,
     paste(c("  labs(", linhas_labs, "  )"), collapse = "\n"),
-    t$tema
+    # Os textos ficam na margem da direita, que precisa de mais espaço.
+    sub("5.5, 80, 5.5", "5.5, 125, 5.5", t$tema, fixed = TRUE)
   )
   receita <- paste(c(trimws(c(if (uma) tr$pontos_uma else tr$pontos_aderencia,
                               if (mostrar_contagens) t$texto)),
@@ -465,7 +466,11 @@ pontos <- <<RESULTADO>>$proporcoes |>
   base = "ggplot(pontos, aes(x = proporcao, y = <<RESPOSTA>>))",
   linha_referencia = "  geom_vline(xintercept = <<RESULTADO>>$teste$referencia, linetype = \"dashed\",
              colour = \"grey40\")",
-  losangos = "  geom_point(aes(x = esperada), shape = 5, size = 4, colour = \"#0F3B5F\", stroke = 1)"
+  losangos = "  geom_point(aes(x = esperada), shape = 5, size = 4, colour = \"#0F3B5F\", stroke = 1)",
+  # Numa coluna à direita: ao lado da barra, a linha ou o losango da
+  # referência passaria por cima do texto.
+  rotulos = "  geom_text(aes(x = 1, label = texto), hjust = -0.1,
+            size = <<TAMANHO_MARCAS>>, colour = \"#0F3B5F\"<<FAMILIA_TEXTO>>)"
 )
 
 
@@ -633,7 +638,7 @@ texto_nota_tabela <- paste0(
 )
 texto_legenda_figura <- paste0(
   \"Proporção de \", evento, \" (ponto), com o intervalo de confiança exato de <<NIVEL>>% (barra) \",
-  \"e, ao lado, a porcentagem e a contagem. A linha tracejada mostra a referência, \",
+  \"e, à direita, a porcentagem e a contagem. A linha tracejada mostra a referência, \",
   \"<<TEXTO_REFERENCIA>>.\"
 )
 
@@ -812,7 +817,7 @@ texto_nota_tabela <- paste0(
 )
 texto_legenda_figura <- paste0(
   \"Proporção observada de cada categoria de <<ROTULO_RESPOSTA>> (pontos), com o intervalo de \",
-  \"confiança exato de <<NIVEL>>% (barras) e, ao lado, a porcentagem e a contagem. Os losangos \",
+  \"confiança exato de <<NIVEL>>% (barras) e, à direita, a porcentagem e a contagem. Os losangos \",
   \"vazios mostram as proporções esperadas.\"
 )
 
