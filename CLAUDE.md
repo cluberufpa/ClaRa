@@ -26,6 +26,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
+    clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_qualquer_analise.R    medir_efeito(), escrever_resultados(),
                                 grafico_residuos(), grafico_qq(),
                                 registrar_ambiente()
@@ -45,6 +46,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
+    qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
     anova_bagres.R              o analise.R do anova-bagres-gabarito
                                 (EAPACadernos) reescrito em ClaRa, mesmas
                                 seções, sem nenhum bloco em R comum
@@ -94,6 +96,7 @@ Rscript -e 'source("exemplos/kruskal_wallis.R", echo = TRUE)'
 Rscript -e 'source("exemplos/mann_whitney.R", echo = TRUE)'
 Rscript -e 'source("exemplos/regressao_barbo.R", echo = TRUE)'
 Rscript -e 'source("exemplos/logistica_cabezon.R", echo = TRUE)'
+Rscript -e 'source("exemplos/qui_quadrado_espadarte.R", echo = TRUE)'
 ```
 
 `anova_bagres.R` é o modelo da migração para a CatalyseR: o analise.R da
@@ -182,7 +185,7 @@ completa, para quem abre o repositório.
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
-| A proporção difere entre os grupos? | `comparar_proporcoes()` | a definir | qui-quadrado ou teste de proporções |
+| A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
 Regras que saem desse desenho:
 - Uma variação da mesma pergunta entra como **argumento** do verbo
@@ -255,6 +258,18 @@ Regras que saem desse desenho:
   com medidas diferentes. Efeito: `rank_biserial(paired = TRUE)`.
   `grafico_medianas()` desenha os pares (`grafico_medianas_pareadas()`);
   os marcadores vêm de `marcadores_medias_sem_grupos()`.
+- Qui-quadrado (17/12/2026, v0.23.0): verbo próprio, `comparar_proporcoes(resposta,
+  grupos, frequencia = NULL, teste = , evento = NULL)`, em `R/clara_proporcoes.R`,
+  classe `clara_proporcoes` e análise `proporcoes`. A tabela nasce dos dados
+  brutos (`count(.drop = FALSE)`) ou de contagens (`count(wt = )`). O teste é
+  escrito (`"qui_quadrado"`, `"exato"`, `"monte_carlo"`): a ClaRa nunca escolhe,
+  e a Trilha escreve o que a regra de Cochran pede, como o Levene na ANOVA.
+  Pearson sem Yates; o exato e o Monte Carlo guardam o X² de Pearson como
+  medida do afastamento, e `$teste$p_por` diz de onde veio o p. Proporções com
+  IC de Clopper-Pearson por `qbeta()` (igual ao `binom.test()`). Efeito: V de
+  Cramér (`adjust = FALSE`), limites de Cohen divididos por raiz de k - 1. Uma
+  figura só, `grafico_proporcoes()`: com evento, a proporção dele e o conjunto ao
+  fundo; sem evento, uma cor por categoria. Sem receitas de resíduos e Q-Q.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

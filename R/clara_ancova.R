@@ -469,7 +469,8 @@ marcadores_ancova <- function(resultado) {
 # pares), juntos.
 marcadores_da_analise <- function(resultado) {
   c(marcadores_fatorial(resultado), marcadores_ancova(resultado),
-    marcadores_medias_sem_grupos(resultado), marcadores_logistica(resultado))
+    marcadores_medias_sem_grupos(resultado), marcadores_logistica(resultado),
+    marcadores_proporcoes(resultado))
 }
 
 # Tamanho de efeito: η² e ω² parciais dos grupos, a partir do F da tabela da

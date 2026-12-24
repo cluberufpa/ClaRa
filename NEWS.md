@@ -1,3 +1,13 @@
+# clara 0.23.0
+
+- `comparar_proporcoes()`: o qui-quadrado de independência, a pedido do professor (17/12/2026), para a Trilha exportar o qui-quadrado pela rota ClaRa. Pergunta: a proporção difere entre os grupos? A tabela de contingência nasce dos dados brutos (uma linha por observação) ou de uma tabela já contada (`frequencia = `). O teste é escrito na chamada, porque a ClaRa não escolhe sozinha: `"qui_quadrado"` (Pearson, sem a correção de Yates), `"exato"` (Fisher; Fisher-Freeman-Halton acima de 2 × 2) ou `"monte_carlo"` (100 000 tabelas, semente fixa). `evento = ` põe uma categoria em destaque nos textos e no gráfico. O resultado traz:
+  - `$teste`, com o qui-quadrado de Pearson, os GL, o p e de onde ele veio;
+  - `$tabela` (a tabela de contingência), `$proporcoes` e `$geral`, com o intervalo exato de Clopper-Pearson (o do `binom.test()`);
+  - `$celulas`, com as esperadas e o resíduo padronizado ajustado; `$pressupostos`, com a regra de Cochran (no máximo 20% das esperadas abaixo de 5, nenhuma abaixo de 1).
+- `grafico_proporcoes()`: a figura principal, com a proporção de cada grupo, o intervalo exato e a contagem escrita ("3 de 22"); com um evento, a proporção do conjunto ao fundo.
+- `medir_efeito()` dá o V de Cramér com IC, lido pela convenção de Cohen com limites divididos pela raiz de k - 1; `escrever_resultados()` escreve a amostra, o teste, as proporções, o efeito, os resíduos, a regra de Cochran e um alerta de pouco poder quando a categoria mais rara tem menos de 10 observações; `exibir_teste()` e `exibir_resumo()` (a tabela de contingência com "n (%)" e o IC do evento) servem às proporções. `grafico_residuos()` e `grafico_qq()` recusam, apontando `$celulas`.
+- Exemplo novo: `exemplos/qui_quadrado_espadarte.R` (Dufflocq et al., 2022).
+
 # clara 0.22.1
 
 - `exibir_teste()` da logística: B e EP saem com 4 casas, quaisquer que sejam as `casas` pedidas (que ficam para os pontos da curva). Com `casas = 1`, a inclinação por milímetro do comprimento (0,0335) saía 0,0, e o erro padrão também.

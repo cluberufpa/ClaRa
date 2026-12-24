@@ -82,7 +82,7 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 | Os valores mudaram entre duas medidas do mesmo indivíduo, sem supor normalidade? | `comparar_medianas(antes = , depois = )` | `grafico_medianas()` | Wilcoxon pareado (postos sinalizados), sobre a diferença de cada par, com a assimetria das diferenças | pronta |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples, com Shapiro-Wilk e Breusch-Pagan nos resíduos (Durbin-Watson, se a ordem das linhas for a da coleta) | pronta |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com a razão de chances, a AUC, o L50 (método delta), Hosmer-Lemeshow e Box-Tidwell | pronta |
-| A proporção difere entre os grupos? | `comparar_proporcoes()` | ainda sem nome | qui-quadrado ou teste de proporções | planejada |
+| A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado de independência, exato de Fisher (Fisher-Freeman-Halton) ou p por Monte Carlo, escrito na chamada; regra de Cochran, resíduos ajustados e proporções com IC exato | pronta |
 
 | Para qualquer análise | O que faz |
 |---|---|

@@ -109,6 +109,7 @@ ordem_da_ajuda <- c(
   "comparar_medianas", "grafico_medianas",
   "relacionar_variaveis", "grafico_reta",
   "prever_ocorrencia", "grafico_probabilidade",
+  "comparar_proporcoes", "grafico_proporcoes",
   "carregar_dados",
   "medir_efeito", "escrever_resultados", "exibir_teste", "exibir_resumo",
   "grafico_residuos", "grafico_qq",
@@ -303,6 +304,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
+    inherits(resultado, "clara_proporcoes") ~ "grafico_proporcoes()",
     .default = NA_character_
   )
 }
@@ -323,13 +325,18 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              identical(resultado$nomes$analise, "logistica") ~
              paste("Na regressão logística, a resposta é 0 ou 1 e os resíduos não seguem a",
                    "distribuição normal; use grafico_residuos(), que mostra os resíduos agrupados."),
+           identical(resultado$nomes$analise, "proporcoes") ~
+             paste("Numa tabela de contingência não há resíduos de um modelo para conferir: os",
+                   "resíduos ajustados de cada célula estão em resultado$celulas, e a regra de",
+                   "Cochran, em resultado$pressupostos."),
            identical(resultado$nomes$analise, "wilcoxon_pareado") ~
              paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
                    "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),
            is.element(nome_funcao, c("grafico_residuos", "grafico_qq")) ~
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),
-           .default = "Ela serve aos resultados de comparar_medias(), comparar_medianas(), relacionar_variaveis() e prever_ocorrencia()."
+           .default = paste("Ela serve aos resultados de comparar_medias(), comparar_medianas(),",
+                            "relacionar_variaveis(), prever_ocorrencia() e comparar_proporcoes().")
          ), call. = FALSE)
   }
   receita

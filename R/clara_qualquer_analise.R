@@ -541,7 +541,9 @@ exibir_resumo <- function(resultado,
   executar_receita(
     receita           = receita,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
-    pacotes           = c("dplyr", if (inherits(resultado, "clara_fatores")) "tidyr", "flextable"),
+    pacotes           = c("dplyr",
+                          if (inherits(resultado, c("clara_fatores", "clara_proporcoes"))) "tidyr",
+                          "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()
   )
