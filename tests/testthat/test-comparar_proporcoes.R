@@ -171,3 +171,17 @@ test_that("as colunas aceitam aspas e o console resume a análise", {
   expect_true(any(grepl("Exato de Fisher-Freeman-Halton", saida)))
   expect_true(any(grepl("Partes do resultado", saida)))
 })
+
+test_that("as notas das tabelas não trazem Markdown, que a flextable não lê", {
+  reta <- relacionar_variaveis(mtcars, resposta = mpg, preditor = wt)
+  curva <- prever_ocorrencia(mtcars, resposta = am, preditor = wt, evento = 1)
+  tabela <- data.frame(local = rep(c("a", "b"), each = 20),
+                       situacao = rep(c("sim", "nao", "sim", "nao"), c(8, 12, 14, 6)))
+  proporcoes <- comparar_proporcoes(tabela, resposta = situacao, grupos = local, teste = "qui_quadrado")
+  for (resultado in list(reta, curva, proporcoes)) {
+    textos <- unclass(escrever_resultados(resultado))
+    notas <- unlist(textos[startsWith(names(textos), "nota_")])
+    expect_gt(length(notas), 0)
+    expect_false(any(grepl("*", notas, fixed = TRUE)))
+  }
+})

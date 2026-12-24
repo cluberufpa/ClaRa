@@ -837,7 +837,7 @@ texto_sintese <- paste0(
 # 11. As notas das tabelas (o teste e a tabela de contingência) e a legenda
 #     da figura principal.
 texto_nota_teste <- paste0(
-  \"χ²: qui-quadrado de Pearson, sem a correção de Yates; GL: graus de liberdade. O *p* \",
+  \"χ²: qui-quadrado de Pearson, sem a correção de Yates; GL: graus de liberdade. O p \",
   \"vem \", teste$p_por, \" (α = \", com_virgula(alfa), \").\"
 )
 texto_nota_tabela <- paste0(

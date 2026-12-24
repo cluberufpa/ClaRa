@@ -1,3 +1,7 @@
+# clara 0.23.1
+
+- As notas das tabelas da regressão linear, da logística e das proporções não trazem mais os asteriscos do itálico (`*p*`): a nota da `flextable` não lê Markdown, e eles apareciam no Word e na tela. As frases do texto seguem com o itálico.
+
 # clara 0.23.0
 
 - `comparar_proporcoes()`: o qui-quadrado de independência, a pedido do professor (17/12/2026), para a Trilha exportar o qui-quadrado pela rota ClaRa. Pergunta: a proporção difere entre os grupos? A tabela de contingência nasce dos dados brutos (uma linha por observação) ou de uma tabela já contada (`frequencia = `). O teste é escrito na chamada, porque a ClaRa não escolhe sozinha: `"qui_quadrado"` (Pearson, sem a correção de Yates), `"exato"` (Fisher; Fisher-Freeman-Halton acima de 2 × 2) ou `"monte_carlo"` (100 000 tabelas, semente fixa). `evento = ` põe uma categoria em destaque nos textos e no gráfico. O resultado traz:

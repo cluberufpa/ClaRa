@@ -700,7 +700,7 @@ texto_sintese <- str_glue(
 
 # 12. A nota da tabela dos coeficientes e a legenda da figura principal.
 texto_nota_tabela <- str_glue(
-  \"EP: erro padrão; IC: intervalo de confiança de <<NIVEL>>%. O *t* e o *p* de cada \",
+  \"EP: erro padrão; IC: intervalo de confiança de <<NIVEL>>%. O t e o p de cada \",
   \"linha testam se o coeficiente difere de zero (α = {com_virgula(alfa)}).\"
 )
 texto_legenda_figura <- str_glue(

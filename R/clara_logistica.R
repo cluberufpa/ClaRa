@@ -883,7 +883,7 @@ texto_sintese <- str_glue(
 # 12. As notas das tabelas (coeficientes e pontos da curva) e a legenda da
 #     figura principal.
 texto_nota_tabela <- str_glue(
-  \"B: coeficiente na escala do logito; EP: erro padrão. O *z* e o *p* de cada linha \",
+  \"B: coeficiente na escala do logito; EP: erro padrão. O z e o p de cada linha \",
   \"(teste de Wald) testam se o coeficiente difere de zero (α = {com_virgula(alfa)}). \",
   \"RC: razão de chances, exp(B), com o intervalo de confiança de <<NIVEL>>% por perfil \",
   \"de verossimilhança.\"
