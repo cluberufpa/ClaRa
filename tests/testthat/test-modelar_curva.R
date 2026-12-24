@@ -40,6 +40,12 @@ test_that("o teste de b contra 3 é o do car e o da reta com offset", {
   expect_equal(peso$teste$t, coef(summary(deslocada))[2, "t value"])
 })
 
+test_that("a nota da tabela não traz asteriscos, que o Word mostraria", {
+  expect_match(escrever_resultados(peso)$nota_tabela, "testam se b difere de 3", fixed = TRUE)
+  expect_no_match(escrever_resultados(peso)$nota_tabela, "*", fixed = TRUE)
+  expect_match(escrever_resultados(peso)$amostra, "com o preditor de", fixed = TRUE)
+})
+
 test_that("o cangulo confere, e sem referência não há teste", {
   resultado <- cangulo |>
     modelar_curva(resposta = peso_medio_g, preditor = comprimento_cm, curva = "potencia")

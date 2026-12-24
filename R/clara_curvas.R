@@ -600,7 +600,7 @@ texto_amostra <- paste0(
              \" por falta de uma das medidas; o conjunto final reuniu \", amostra$usadas,
              \" observações\")
   ),
-  \" com <<ROTULO_RESPOSTA>> e <<ROTULO_PREDITOR>>, este de \", com_virgula(faixa$minimo[1], <<CASAS>>),
+  \" com <<ROTULO_RESPOSTA>> e <<ROTULO_PREDITOR>>, com o preditor de \", com_virgula(faixa$minimo[1], <<CASAS>>),
   \" a \", com_virgula(faixa$maximo[1], <<CASAS>>), \".\"
 )
 
@@ -765,7 +765,7 @@ texto_legenda_figura <- paste0(
   amostra$usadas, \").\"
 )",
     NOTA_DO_TESTE = if (is.null(referencia)) "%." else
-      "%. O *t* e o *p* testam se *b* difere de <<REFERENCIA_TEXTO>>.",
+      "%. O t e o p testam se b difere de <<REFERENCIA_TEXTO>>.",
     NUMEROS_CURVA = trecho_numeros_curva
   ))
 }
