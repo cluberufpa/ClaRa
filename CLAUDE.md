@@ -27,6 +27,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
+    clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
     clara_qualquer_analise.R    medir_efeito(), escrever_resultados(),
                                 grafico_residuos(), grafico_qq(),
                                 registrar_ambiente()
@@ -47,6 +48,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
+    razao_sexual_lagosta.R      aderência e uma proporção (razão sexual 1:1)
     anova_bagres.R              o analise.R do anova-bagres-gabarito
                                 (EAPACadernos) reescrito em ClaRa, mesmas
                                 seções, sem nenhum bloco em R comum
@@ -270,6 +272,16 @@ Regras que saem desse desenho:
   Cramér (`adjust = FALSE`), limites de Cohen divididos por raiz de k - 1. Uma
   figura só, `grafico_proporcoes()`: com evento, a proporção dele e o conjunto ao
   fundo; sem evento, uma cor por categoria. Sem receitas de resíduos e Q-Q.
+- Uma proporção e aderência (24/12/2026, v0.24.0): na mesma
+  `comparar_proporcoes()`, com `referencia = ` no lugar de `grupos = `, como o
+  teste t de uma amostra. Um número (com `evento`) é o binomial exato
+  (análise `uma_proporcao`, aceita `alternativa`); um vetor com nomes é a
+  aderência (análise `aderencia`; o exato só com duas categorias, e o Monte
+  Carlo com `rmultinom()`, que não estoura a memória com amostras grandes como
+  o `chisq.test(simulate.p.value = TRUE)`). Uma categoria da referência sem
+  observações entra com zero; uma da base fora da referência é erro. Classe
+  `clara_proporcoes`, receitas em `R/clara_proporcoes_referencia.R`. Efeito:
+  h de Cohen e w de Cohen.
 
 ## Carregar dados (v0.15.0, pedido de 12/10/2026)
 

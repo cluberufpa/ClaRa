@@ -83,6 +83,7 @@ escolhe o teste certo para a pergunta e diz no relatório qual usou.
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples, com Shapiro-Wilk e Breusch-Pagan nos resíduos (Durbin-Watson, se a ordem das linhas for a da coleta) | pronta |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com a razão de chances, a AUC, o L50 (método delta), Hosmer-Lemeshow e Box-Tidwell | pronta |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado de independência, exato de Fisher (Fisher-Freeman-Halton) ou p por Monte Carlo, escrito na chamada; regra de Cochran, resíduos ajustados e proporções com IC exato | pronta |
+| A proporção difere de um valor esperado? | `comparar_proporcoes(referencia = )` | `grafico_proporcoes()` | binomial exato de uma proporção (`referencia = 0.5`, com o evento); aderência (`referencia = c("Fêmea" = 1, "Macho" = 1)`), por qui-quadrado, exato ou Monte Carlo | pronta |
 
 | Para qualquer análise | O que faz |
 |---|---|

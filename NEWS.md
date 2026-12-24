@@ -1,3 +1,11 @@
+# clara 0.24.0
+
+- `comparar_proporcoes(referencia = )`: uma proporção e aderência, sem grupos, no mesmo desenho do teste t de uma amostra (sessão 2 do plano da V1).
+  - Um número só, `referencia = 0.5`, com o `evento`: o teste binomial exato de uma proporção, com `alternativa = "bilateral"`, `"maior"` ou `"menor"`. `$teste` traz a proporção, a referência, a diferença, o intervalo e o p.
+  - Um número por categoria, `referencia = c("Fêmea" = 1, "Macho" = 1)`: a aderência (razão sexual 1:1, segregação 9:3:3:1). Razões, proporções e porcentagens valem do mesmo jeito. O teste é `"qui_quadrado"`, `"exato"` (duas categorias) ou `"monte_carlo"`, escrito na chamada; `$celulas` traz as esperadas e os resíduos, e `$pressupostos`, a regra de Cochran.
+- `medir_efeito()` dá o h de Cohen (uma proporção) e o w de Cohen (aderência); `escrever_resultados()`, `exibir_teste()`, `exibir_resumo()` e `grafico_proporcoes()` servem às duas. Com duas categorias, as frases trazem a razão observada (1,62:1).
+- Exemplo novo: `exemplos/razao_sexual_lagosta.R`.
+
 # clara 0.23.1
 
 - As notas das tabelas da regressão linear, da logística e das proporções não trazem mais os asteriscos do itálico (`*p*`): a nota da `flextable` não lê Markdown, e eles apareciam no Word e na tela. As frases do texto seguem com o itálico.

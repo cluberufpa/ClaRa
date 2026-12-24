@@ -329,6 +329,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste("Numa tabela de contingência não há resíduos de um modelo para conferir: os",
                    "resíduos ajustados de cada célula estão em resultado$celulas, e a regra de",
                    "Cochran, em resultado$pressupostos."),
+           is.element(ou_entao(resultado$nomes$analise, ""), analises_com_referencia) ~
+             paste("Na comparação de proporções com uma referência não há resíduos de um modelo",
+                   "para conferir; a figura é grafico_proporcoes()."),
            identical(resultado$nomes$analise, "wilcoxon_pareado") ~
              paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
                    "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),

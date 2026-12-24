@@ -2,15 +2,17 @@
 % Please edit documentation in R/clara_proporcoes.R
 \name{comparar_proporcoes}
 \alias{comparar_proporcoes}
-\title{A proporção difere entre os grupos?}
+\title{A proporção difere entre os grupos, ou de um valor esperado?}
 \usage{
 comparar_proporcoes(
   dados,
   resposta,
-  grupos,
+  grupos = NULL,
   frequencia = NULL,
+  referencia = NULL,
   teste = c("qui_quadrado", "exato", "monte_carlo"),
   evento = NULL,
+  alternativa = c("bilateral", "maior", "menor"),
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
   confianca = 0.95,
@@ -22,13 +24,17 @@ comparar_proporcoes(
 
 \item{resposta}{a coluna com as categorias cuja proporção se compara (fraude e correta, infectado e sadio)}
 
-\item{grupos}{a coluna com os grupos (local, rio, ano)}
+\item{grupos}{a coluna com os grupos (local, rio, ano); fica de fora quando há \code{referencia}}
 
 \item{frequencia}{a coluna com as contagens, quando a tabela já vem contada; sem ela (NULL, o padrão), cada linha é uma observação}
+
+\item{referencia}{para comparar com um valor esperado, sem grupos: um número entre 0 e 1 (\code{0.5}), a proporção esperada do \code{evento}; ou um número por categoria, com os nomes delas (\code{c("Fêmea" = 1, "Macho" = 1)}), para a aderência}
 
 \item{teste}{"qui_quadrado" (padrão), "exato" ou "monte_carlo"; escreva o escolhido na chamada}
 
 \item{evento}{a categoria da resposta em destaque, entre aspas (\code{"fraude"}); sem ela (NULL, o padrão), textos e gráfico falam de todas as categorias}
+
+\item{alternativa}{a hipótese da proporção de um evento contra a referência: "bilateral" (padrão; a proporção difere dela), "maior" ou "menor"; as outras comparações são sempre bilaterais}
 
 \item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Situação da amostra"); sem ele, vai o nome da coluna}
 
@@ -50,6 +56,8 @@ Devolve uma lista. Cada parte se abre com $:
 \item \code{resultado$amostra}: linhas da base, usadas e excluídas, observações contadas, grupos e categorias
 \item \code{resultado$dados}: as linhas usadas, com resposta e grupos como fator
 }
+
+Com \code{referencia}, não há \verb{$tabela} nem \verb{$geral}. Em uma proporção, \verb{$teste} traz a proporção do evento, a referência, a diferença, o intervalo e o p. Na aderência, \verb{$proporcoes} traz também a proporção esperada, e \verb{$celulas}, as contagens observadas e esperadas de cada categoria.
 }
 \description{
 Monta a tabela de contingência (grupos nas linhas, categorias da resposta nas colunas) e testa se a resposta é independente dos grupos: se a proporção de cada categoria (fraude, infecção, fêmeas) é a mesma em todos os grupos (locais, rios, anos). Use quando a resposta e os grupos são categorias, e cada observação conta uma vez só.
@@ -58,6 +66,8 @@ Monta a tabela de contingência (grupos nas linhas, categorias da resposta nas c
 Faz a análise na ordem em que a estudamos: as observações, a tabela de contingência, as frequências esperadas e a regra de Cochran, o teste, a proporção de cada categoria em cada grupo com o seu intervalo de confiança e os resíduos que mostram onde a associação está.
 \itemize{
 \item \strong{Dados brutos ou contados}: com uma linha por observação (um peixe, uma amostra), a ClaRa conta as combinações. Se a tabela já vem contada, uma linha por combinação de grupo e categoria, a coluna das contagens entra em \code{frequencia}.
+\item \strong{Uma proporção}: sem \code{grupos}, com \code{referencia = 0.5} e o \code{evento}, a pergunta passa a ser se a proporção do evento difere desse valor (a metade, uma norma, o que a literatura diz). O teste é o binomial exato (\code{teste = "exato"}), que vale em qualquer tamanho de amostra; \code{alternativa} diz se a hipótese é bilateral, \code{"maior"} ou \code{"menor"}.
+\item \strong{Aderência}: sem \code{grupos}, com um número por categoria, \code{referencia = c("Fêmea" = 1, "Macho" = 1)}, a pergunta é se as categorias seguem as proporções esperadas (a razão sexual 1:1, a segregação 9:3:3:1). Os números podem ser razões, proporções ou porcentagens: a ClaRa os divide pela soma. O teste é \code{"qui_quadrado"}, \code{"exato"} (só com duas categorias) ou \code{"monte_carlo"}. A referência vem de uma hipótese ou da literatura, nunca dos próprios dados.
 \item \strong{O teste é escrito na chamada}: \code{"qui_quadrado"} (Pearson, sem a correção de Yates), \code{"exato"} (Fisher; Fisher-Freeman-Halton em tabelas maiores que 2 × 2) ou \code{"monte_carlo"} (o p por sorteio de 100 000 tabelas, para tabelas grandes demais para o exato). A ClaRa não escolhe por você: a regra de Cochran, em \code{resultado$pressupostos}, diz se as frequências esperadas bastam para o qui-quadrado (no máximo 20\% das células abaixo de 5 e nenhuma abaixo de 1); quando não bastam, use \code{"exato"}.
 \item \strong{Evento}: com duas ou mais categorias na resposta, \code{evento = "fraude"} põe uma delas em destaque. A tabela e o teste são os mesmos; os textos e o gráfico passam a falar da proporção dessa categoria em cada grupo.
 \item \strong{Intervalos}: cada proporção vem com o intervalo de confiança exato de Clopper-Pearson, o mesmo do \code{binom.test()}, que vale com contagens pequenas e com zero.
@@ -84,6 +94,26 @@ resultado <- espadarte |>
 
 resultado
 resultado$proporcoes
+
+# A razão sexual é de 1:1? Uma contagem por sexo (números de exemplo).
+sexos <- data.frame(sexo   = c("Fêmea", "Macho"),
+                    peixes = c(68, 42))
+
+# Aderência: as duas categorias contra a razão esperada.
+sexos |>
+  comparar_proporcoes(resposta   = sexo,
+                      frequencia = peixes,
+                      referencia = c("Fêmea" = 1, "Macho" = 1),
+                      teste      = "qui_quadrado")
+
+# Uma proporção: as fêmeas contra a metade, pelo teste binomial exato.
+sexos |>
+  comparar_proporcoes(resposta    = sexo,
+                      frequencia  = peixes,
+                      referencia  = 0.5,
+                      evento      = "Fêmea",
+                      teste       = "exato",
+                      alternativa = "bilateral")
 
 }
 \concept{Comparar proporções}

@@ -20,23 +20,27 @@
 # grupo com o seu intervalo de confiança.
 
 # comparar_proporcoes() --------------------------------------------------------
-#' A proporção difere entre os grupos?
+#' A proporção difere entre os grupos, ou de um valor esperado?
 #'
 #' Monta a tabela de contingência (grupos nas linhas, categorias da resposta nas colunas) e testa se a resposta é independente dos grupos: se a proporção de cada categoria (fraude, infecção, fêmeas) é a mesma em todos os grupos (locais, rios, anos). Use quando a resposta e os grupos são categorias, e cada observação conta uma vez só.
 #'
 #' Faz a análise na ordem em que a estudamos: as observações, a tabela de contingência, as frequências esperadas e a regra de Cochran, o teste, a proporção de cada categoria em cada grupo com o seu intervalo de confiança e os resíduos que mostram onde a associação está.
 #'
 #' - **Dados brutos ou contados**: com uma linha por observação (um peixe, uma amostra), a ClaRa conta as combinações. Se a tabela já vem contada, uma linha por combinação de grupo e categoria, a coluna das contagens entra em `frequencia`.
+#' - **Uma proporção**: sem `grupos`, com `referencia = 0.5` e o `evento`, a pergunta passa a ser se a proporção do evento difere desse valor (a metade, uma norma, o que a literatura diz). O teste é o binomial exato (`teste = "exato"`), que vale em qualquer tamanho de amostra; `alternativa` diz se a hipótese é bilateral, `"maior"` ou `"menor"`.
+#' - **Aderência**: sem `grupos`, com um número por categoria, `referencia = c("Fêmea" = 1, "Macho" = 1)`, a pergunta é se as categorias seguem as proporções esperadas (a razão sexual 1:1, a segregação 9:3:3:1). Os números podem ser razões, proporções ou porcentagens: a ClaRa os divide pela soma. O teste é `"qui_quadrado"`, `"exato"` (só com duas categorias) ou `"monte_carlo"`. A referência vem de uma hipótese ou da literatura, nunca dos próprios dados.
 #' - **O teste é escrito na chamada**: `"qui_quadrado"` (Pearson, sem a correção de Yates), `"exato"` (Fisher; Fisher-Freeman-Halton em tabelas maiores que 2 × 2) ou `"monte_carlo"` (o p por sorteio de 100 000 tabelas, para tabelas grandes demais para o exato). A ClaRa não escolhe por você: a regra de Cochran, em `resultado$pressupostos`, diz se as frequências esperadas bastam para o qui-quadrado (no máximo 20% das células abaixo de 5 e nenhuma abaixo de 1); quando não bastam, use `"exato"`.
 #' - **Evento**: com duas ou mais categorias na resposta, `evento = "fraude"` põe uma delas em destaque. A tabela e o teste são os mesmos; os textos e o gráfico passam a falar da proporção dessa categoria em cada grupo.
 #' - **Intervalos**: cada proporção vem com o intervalo de confiança exato de Clopper-Pearson, o mesmo do `binom.test()`, que vale com contagens pequenas e com zero.
 #'
 #' @param dados a tabela, com uma linha por observação ou uma linha por combinação de grupo e categoria (com `frequencia`)
 #' @param resposta a coluna com as categorias cuja proporção se compara (fraude e correta, infectado e sadio)
-#' @param grupos a coluna com os grupos (local, rio, ano)
+#' @param grupos a coluna com os grupos (local, rio, ano); fica de fora quando há `referencia`
 #' @param frequencia a coluna com as contagens, quando a tabela já vem contada; sem ela (NULL, o padrão), cada linha é uma observação
+#' @param referencia para comparar com um valor esperado, sem grupos: um número entre 0 e 1 (`0.5`), a proporção esperada do `evento`; ou um número por categoria, com os nomes delas (`c("Fêmea" = 1, "Macho" = 1)`), para a aderência
 #' @param teste "qui_quadrado" (padrão), "exato" ou "monte_carlo"; escreva o escolhido na chamada
 #' @param evento a categoria da resposta em destaque, entre aspas (`"fraude"`); sem ela (NULL, o padrão), textos e gráfico falam de todas as categorias
+#' @param alternativa a hipótese da proporção de um evento contra a referência: "bilateral" (padrão; a proporção difere dela), "maior" ou "menor"; as outras comparações são sempre bilaterais
 #' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Situação da amostra"); sem ele, vai o nome da coluna
 #' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Local de venda"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância do teste é 1 - confianca
@@ -52,6 +56,8 @@
 #' - `resultado$pressupostos`: a regra de Cochran, com a menor frequência esperada e a fração de células abaixo de 5
 #' - `resultado$amostra`: linhas da base, usadas e excluídas, observações contadas, grupos e categorias
 #' - `resultado$dados`: as linhas usadas, com resposta e grupos como fator
+#'
+#' Com `referencia`, não há `$tabela` nem `$geral`. Em uma proporção, `$teste` traz a proporção do evento, a referência, a diferença, o intervalo e o p. Na aderência, `$proporcoes` traz também a proporção esperada, e `$celulas`, as contagens observadas e esperadas de cada categoria.
 #'
 #' @examples
 #' # Fraude na venda de espadarte por local, identificada por DNA
@@ -75,14 +81,36 @@
 #' resultado
 #' resultado$proporcoes
 #'
+#' # A razão sexual é de 1:1? Uma contagem por sexo (números de exemplo).
+#' sexos <- data.frame(sexo   = c("Fêmea", "Macho"),
+#'                     peixes = c(68, 42))
+#'
+#' # Aderência: as duas categorias contra a razão esperada.
+#' sexos |>
+#'   comparar_proporcoes(resposta   = sexo,
+#'                       frequencia = peixes,
+#'                       referencia = c("Fêmea" = 1, "Macho" = 1),
+#'                       teste      = "qui_quadrado")
+#'
+#' # Uma proporção: as fêmeas contra a metade, pelo teste binomial exato.
+#' sexos |>
+#'   comparar_proporcoes(resposta    = sexo,
+#'                       frequencia  = peixes,
+#'                       referencia  = 0.5,
+#'                       evento      = "Fêmea",
+#'                       teste       = "exato",
+#'                       alternativa = "bilateral")
+#'
 #' @concept Comparar proporções
 #' @export
 comparar_proporcoes <- function(dados,
                                 resposta,
-                                grupos,
+                                grupos          = NULL,
                                 frequencia      = NULL,
+                                referencia      = NULL,
                                 teste           = c("qui_quadrado", "exato", "monte_carlo"),
                                 evento          = NULL,
+                                alternativa     = c("bilateral", "maior", "menor"),
                                 rotulo_resposta = NULL,
                                 rotulo_grupos   = NULL,
                                 confianca       = 0.95,
@@ -94,16 +122,39 @@ comparar_proporcoes <- function(dados,
   # Guardamos os nomes das colunas, como o aluno as escreveu. A frequência
   # é opcional: sem ela, cada linha é uma observação.
   coluna_resposta   <- rlang::as_name(rlang::ensym(resposta))
-  coluna_grupos     <- rlang::as_name(rlang::ensym(grupos))
+  coluna_grupos     <- if (missing(grupos) || is.null(substitute(grupos))) NULL else
+    rlang::as_name(rlang::ensym(grupos))
   coluna_frequencia <- if (missing(frequencia) || is.null(substitute(frequencia))) NULL else
     rlang::as_name(rlang::ensym(frequencia))
 
   # Conferimos as escolhas. Nas opções listadas no padrão (que o Tab do
   # RStudio mostra), sem escolha vale a primeira.
+  teste_escrito <- !missing(teste)
   teste <- escolher_opcao(teste, c("qui_quadrado", "exato", "monte_carlo"), "teste")
+  alternativa <- escolher_opcao(alternativa, c("bilateral", "maior", "menor"), "alternativa")
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   if (is.factor(evento)) evento <- as.character(evento)
+
+  # Com referencia =, não há grupos: a comparação é com um valor esperado
+  # (uma proporção ou a aderência), em clara_proporcoes_referencia.R.
+  if (!is.null(referencia)) {
+    if (!is.null(coluna_grupos) || !is.null(rotulo_grupos)) {
+      stop("Escolha uma comparação: grupos = (entre grupos) ou referencia = (com um valor esperado), ",
+           "não as duas.", call. = FALSE)
+    }
+    return(comparar_proporcoes_referencia(
+      dados, nome_dados, coluna_resposta, coluna_frequencia, referencia, teste, teste_escrito,
+      evento, alternativa, rotulo_resposta, confianca, mostrar_codigo
+    ))
+  }
+  if (is.null(coluna_grupos)) {
+    stop("Diga com o que comparar: grupos = uma coluna, ou referencia = a proporção esperada ",
+         "(0.5, ou um número por categoria).", call. = FALSE)
+  }
+  if (alternativa != "bilateral") {
+    stop("A comparação entre grupos não tem hipótese unilateral: tire alternativa =.", call. = FALSE)
+  }
 
   # Antes de calcular, conferimos se as colunas servem para a tabela.
   conferir_colunas_proporcoes(dados, coluna_resposta, coluna_grupos, coluna_frequencia, evento)
@@ -176,13 +227,8 @@ conferir_colunas_proporcoes <- function(dados, resposta, grupos, frequencia, eve
   # As linhas que entram: com resposta, grupos e, se houver, contagem.
   usadas <- !is.na(dados[[resposta]]) & !is.na(dados[[grupos]])
   if (!is.null(frequencia)) {
-    contagens <- dados[[frequencia]]
-    if (!is.numeric(contagens) || any(contagens[!is.na(contagens)] < 0) ||
-        any(contagens[!is.na(contagens)] != round(contagens[!is.na(contagens)]))) {
-      stop("A coluna ", frequencia, " deve trazer contagens: números inteiros, de zero para cima.",
-           call. = FALSE)
-    }
-    usadas <- usadas & !is.na(contagens)
+    conferir_contagens(dados[[frequencia]], frequencia)
+    usadas <- usadas & !is.na(dados[[frequencia]])
   }
   categorias <- unique(as.character(dados[[resposta]][usadas]))
   n_grupos   <- length(unique(as.character(dados[[grupos]][usadas])))
@@ -201,6 +247,15 @@ conferir_colunas_proporcoes <- function(dados, resposta, grupos, frequencia, eve
     .default = "nenhum"
   )
   if (problema != "nenhum") stop(problema, call. = FALSE)
+}
+
+# Confere se a coluna das contagens traz números inteiros, de zero para cima.
+conferir_contagens <- function(contagens, nome) {
+  presentes <- contagens[!is.na(contagens)]
+  if (!is.numeric(contagens) || any(presentes < 0) || any(presentes != round(presentes))) {
+    stop("A coluna ", nome, " deve trazer contagens: números inteiros, de zero para cima.",
+         call. = FALSE)
+  }
 }
 
 
@@ -369,14 +424,16 @@ teste <- tibble(
 #'
 #' A figura principal da comparação de proporções. Cada ponto é a proporção de uma categoria num grupo; a barra, o seu intervalo de confiança exato (Clopper-Pearson); ao lado, a porcentagem e a contagem ("3 de 22"). Com um evento em destaque, a figura mostra só a proporção dele, e a linha tracejada com a faixa cinza, a proporção no conjunto e o seu intervalo. Sem evento, cada categoria ganha uma cor.
 #'
+#' Quando a comparação é com uma referência, sem grupos, a figura mostra a proporção do evento e a linha tracejada da referência (uma proporção), ou um ponto por categoria e um losango vazio na proporção esperada (aderência).
+#'
 #' Os intervalos dizem o quanto cada proporção ainda pode variar: com grupos pequenos, eles ficam largos, e um teste sem evidência de diferença não mostra que as proporções sejam iguais.
 #'
 #' @param resultado o que comparar_proporcoes() devolveu
 #' @param evento a categoria em destaque, entre aspas; sem ela, vale a de comparar_proporcoes() e, se lá também não houver, a figura mostra todas as categorias
-#' @param rotulo_grupos texto do eixo dos grupos; sem ele, vai o de comparar_proporcoes()
+#' @param rotulo_grupos texto do eixo dos grupos (ou das categorias, com `referencia`); sem ele, vai o de comparar_proporcoes()
 #' @param titulo título da figura (padrão: sem título)
 #' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
-#' @param mostrar_geral TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque)
+#' @param mostrar_geral TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com `referencia`, desenha a proporção esperada
 #' @param mostrar_contagens TRUE (padrão) escreve ao lado de cada ponto a porcentagem e a contagem
 #' @param casas casas decimais das porcentagens escritas (padrão 1)
 #' @param tamanho_texto tamanho base do texto (padrão 12); as marcas e a explicação acompanham
@@ -432,6 +489,18 @@ grafico_proporcoes <- function(resultado,
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   if (!is.numeric(casas) || length(casas) != 1 || casas < 0) {
     stop("casas aceita um número inteiro, como 0 ou 1.", call. = FALSE)
+  }
+
+  # Sem grupos, a comparação é com a referência, e a figura é a dela.
+  if (is.element(resultado$nomes$analise, analises_com_referencia)) {
+    if (!is.null(evento)) {
+      stop("evento só escolhe a categoria na comparação entre grupos; com referencia =, a figura ",
+           "mostra a análise como ela foi feita.", call. = FALSE)
+    }
+    return(grafico_proporcoes_referencia(
+      resultado, nome_resultado, rotulo_grupos, titulo, explicacao, mostrar_geral,
+      mostrar_contagens, casas, tamanho_texto, fonte, mostrar_codigo
+    ))
   }
 
   # Sem evento aqui, vale o da análise; sem nenhum, todas as categorias.
@@ -617,11 +686,11 @@ trechos_grafico_proporcoes$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAM
 marcadores_proporcoes <- function(resultado) {
   if (!inherits(resultado, "clara_proporcoes")) return(list())
   evento <- resultado$nomes$evento
-  list(
+  c(list(
     RESPOSTA   = resultado$nomes$resposta,
     EVENTO     = if (is.null(evento)) "NULL" else deparse(evento),
     NOME_TESTE = resultado$teste$teste
-  )
+  ), marcadores_referencia(resultado))
 }
 
 # V de Cramér, com intervalo de confiança, e a leitura pela convenção de Cohen.
@@ -936,6 +1005,11 @@ tabela |>
 
 #' @export
 print.clara_proporcoes <- function(x, ...) {
+
+  # Uma proporção e aderência têm o seu relatório.
+  if (is.element(x$nomes$analise, analises_com_referencia)) {
+    return(mostrar_proporcoes_referencia(x))
+  }
 
   # Título e tamanho da amostra.
   cat("\nComparação de proporções:", x$nomes$rotulo_resposta, "por", x$nomes$rotulo_grupos, "\n")
