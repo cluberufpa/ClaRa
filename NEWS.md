@@ -1,3 +1,7 @@
+# clara 0.27.1
+
+- McNemar: a nota da tabela dos pares não começa mais por um nome de coluna em minúscula ("Nas linhas, histologia; nas colunas, pcr").
+
 # clara 0.27.0
 
 - Função nova `descrever_variaveis()`: como são os dados, antes de qualquer teste (sessão 5 do plano da V1). Descreve uma ou várias variáveis, no conjunto ou em até dois grupos, e a medida é escrita na chamada:

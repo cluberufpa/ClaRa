@@ -537,7 +537,7 @@ texto_nota_teste <- paste0(
   \"intervalo de confiança de Bonett-Price, dos dois lados.\"
 )
 texto_nota_tabela <- paste0(
-  \"Número de pares (% do total de pares). <<ROTULO_ANTES>> nas linhas e <<ROTULO_DEPOIS>> nas colunas.\"
+  \"Número de pares (% do total de pares). Nas linhas, <<ROTULO_ANTES>>; nas colunas, <<ROTULO_DEPOIS>>.\"
 )
 texto_legenda_figura <- paste0(
   \"Proporção de \", nome_evento, \" em <<ROTULO_ANTES>> e em <<ROTULO_DEPOIS>> (pontos), nos mesmos \",
