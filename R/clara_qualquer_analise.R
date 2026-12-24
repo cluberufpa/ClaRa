@@ -28,6 +28,8 @@
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
 #'
+#' Nas curvas de [modelar_curva()], esta função não se aplica: os próprios parâmetros, com o intervalo de confiança, dizem o tamanho do que se mediu.
+#'
 #' A leitura segue a convenção de Cohen, uma referência estatística, não biológica.
 #'
 #' @param resultado o que comparar_medias(), comparar_medianas() ou relacionar_variaveis() devolveu
@@ -110,7 +112,8 @@ receitas_efeito <- list()
 #'   coeficientes e a legenda, a de [grafico_reta()]. Em
 #'   [descrever_variaveis()], que não testa nada, vêm `textos$amostra`,
 #'   `textos$descricao`, `textos$alerta`, `textos$sintese`, a nota da tabela
-#'   e a legenda da figura.
+#'   e a legenda da figura. Em [modelar_curva()], vêm também `textos$equacao`,
+#'   `textos$ajuste` e `textos$extremos`.
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -218,9 +221,9 @@ receitas_textos <- list()
 #'
 #' Resíduos contra os valores ajustados (as médias dos grupos): cada grupo forma uma faixa vertical. Faixas de alturas parecidas indicam variâncias parecidas; uma faixa muito mais alta que as outras pede cautela. O gráfico completa o teste de Levene: o teste dá um p, o gráfico mostra qual grupo se afasta e quanto.
 #'
-#' Na regressão, os ajustados são os valores da reta e os resíduos formam uma nuvem só, com uma curva que a acompanha: pontos espalhados em torno do zero indicam que a reta serve; uma curva em U pede outro modelo, e um funil (a nuvem abrindo) indica variância que muda ao longo da reta, o que o Breusch-Pagan testa.
+#' Na regressão, os ajustados são os valores da reta e os resíduos formam uma nuvem só, com uma curva que a acompanha: pontos espalhados em torno do zero indicam que a reta serve; uma curva em U pede outro modelo, e um funil (a nuvem abrindo) indica variância que muda ao longo da reta, o que o Breusch-Pagan testa. Nas curvas de [modelar_curva()], a leitura é a mesma; na potência, os resíduos são os da reta dos logaritmos.
 #'
-#' @param resultado o que comparar_medias() ou relacionar_variaveis() devolveu
+#' @param resultado o que comparar_medias(), relacionar_variaveis() ou modelar_curva() devolveu
 #' @param rotulo_grupos nome dos grupos na legenda; sem ele, vai o da análise
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
 #'
@@ -255,7 +258,7 @@ grafico_residuos <- function(resultado,
     RESPOSTA      = resultado$nomes$resposta,
     GRUPOS        = resultado$nomes$grupos,
     ROTULO_GRUPOS = rotulo_grupos
-  ))
+  ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   executar_receita(
@@ -358,7 +361,9 @@ receitas_qq       <- list()
 #' - **regressão**: os coeficientes (intercepto e inclinação), com o erro
 #'   padrão, o intervalo de confiança, t e p;
 #' - **correlação**: n, o coeficiente (r ou ρ), o intervalo de confiança e p
-#'   (com t e GL no Pearson).
+#'   (com t e GL no Pearson);
+#' - **curvas**: os parâmetros, com o erro padrão e o intervalo de confiança
+#'   e, na potência com `referencia`, o t e o p de b.
 #'
 #' Como [escrever_resultados()], é uma função só para todas as análises:
 #' ela olha qual análise o resultado guarda e usa a receita dela.

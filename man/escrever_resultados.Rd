@@ -49,7 +49,8 @@ observações que merecem conferência); a nota é a da tabela dos
 coeficientes e a legenda, a de \code{\link[=grafico_reta]{grafico_reta()}}. Em
 \code{\link[=descrever_variaveis]{descrever_variaveis()}}, que não testa nada, vêm \code{textos$amostra},
 \code{textos$descricao}, \code{textos$alerta}, \code{textos$sintese}, a nota da tabela
-e a legenda da figura.
+e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm também \code{textos$equacao},
+\code{textos$ajuste} e \code{textos$extremos}.
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

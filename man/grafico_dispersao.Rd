@@ -12,6 +12,7 @@ grafico_dispersao(
   explicacao = TRUE,
   mostrar_tendencia = TRUE,
   mostrar_coeficiente = TRUE,
+  mostrar_faixa = TRUE,
   colorir_por = NULL,
   rotulo_cores = NULL,
   cores = c("ocean", "cinza"),
@@ -22,19 +23,21 @@ grafico_dispersao(
 )
 }
 \arguments{
-\item{resultado}{o que relacionar_variaveis() devolveu, com \code{correlacao = "pearson"} ou \code{"spearman"}}
+\item{resultado}{o que relacionar_variaveis() devolveu, com \code{correlacao = "pearson"} ou \code{"spearman"}, ou o que modelar_curva() devolveu}
 
-\item{rotulo_x}{texto do eixo x; sem ele, vai o de relacionar_variaveis()}
+\item{rotulo_x}{texto do eixo x; sem ele, vai o da análise}
 
-\item{rotulo_y}{texto do eixo y; sem ele, vai o de relacionar_variaveis()}
+\item{rotulo_y}{texto do eixo y; sem ele, vai o da análise}
 
 \item{titulo}{título da figura (padrão: sem título)}
 
 \item{explicacao}{TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo}
 
-\item{mostrar_tendencia}{TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações}
+\item{mostrar_tendencia}{TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações. Nas curvas, desenha a curva ajustada}
 
-\item{mostrar_coeficiente}{TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n}
+\item{mostrar_coeficiente}{TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n}
+
+\item{mostrar_faixa}{só nas curvas: TRUE (padrão) desenha o intervalo de confiança da curva}
 
 \item{colorir_por}{uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor}
 
@@ -42,7 +45,7 @@ grafico_dispersao(
 
 \item{cores}{"ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas}
 
-\item{casas}{casas decimais do coeficiente (padrão 2)}
+\item{casas}{casas decimais do coeficiente ou, na curva de Von Bertalanffy, do Linf e do t0 (padrão 2)}
 
 \item{tamanho_texto}{tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham}
 
@@ -57,6 +60,8 @@ Devolve um gráfico do ggplot2; ajustes extras entram com +.
 A figura principal da correlação: cada ponto é uma observação, com uma medida em cada eixo; no canto, o coeficiente com o intervalo de confiança, o p e o número de observações. A linha tracejada só guia o olhar, e não é o resultado de uma regressão: reta no Pearson, que mede a relação em linha reta, e curva suave (loess) no Spearman, que aceita a relação curva. A explicação no topo cita só as partes que aparecem.
 }
 \details{
+Com o resultado de \code{\link[=modelar_curva]{modelar_curva()}}, desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
+
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }
 \examples{

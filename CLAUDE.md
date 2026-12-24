@@ -27,6 +27,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
+    clara_curvas.R              modelar_curva(): potência e Von Bertalanffy
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -50,6 +51,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     kruskal_wallis.R            medianas com 3 grupos (CPUE por petrecho)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
+    curvas_da_pesca.R           potência e Von Bertalanffy (ruffe e haemulon)
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
@@ -193,6 +195,7 @@ completa, para quem abre o repositório.
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
+| Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência (reta dos logaritmos) e Von Bertalanffy (`nls()`), v0.28.0 |
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
@@ -312,6 +315,20 @@ Regras que saem desse desenho:
   V1: `grafico_reta()` desenha uma regressão, com resposta e faixa, e o
   Spearman não tem reta. `grafico_qq()` serve só ao Pearson; `grafico_residuos()`
   recusa as duas.
+- Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
+  novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
+  obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma
+  função assim. A potência vai pela reta dos logaritmos, e não por `nls()`: o
+  erro do peso cresce com o comprimento, e é assim que a área publica o b;
+  `referencia = 3` testa a isometria e só com 3 as frases falam em isométrico.
+  Von Bertalanffy vai por `nls()`, com o início por 100 tentativas de k, IC de
+  perfil e, se ele não fecha, o aproximado (`$coeficientes$ic_por`). Sem ajuste,
+  `explicar_curva_sem_ajuste()` diz o que falta nos dados. Classe `clara_curva`,
+  análises `curva_potencia` e `curva_von_bertalanffy`, receitas em
+  `R/clara_curvas.R`; uma curva nova acrescenta uma entrada em cada lista. A
+  figura é `grafico_dispersao()`; `medir_efeito()` recusa. Dentro das receitas
+  da figura, nada se chama `curva` nem `idade`: são nomes que o aluno dá ao
+  resultado.
 - Descrição (24/12/2026, v0.27.0): `descrever_variaveis()`, a segunda das cinco
   funções novas permitidas até a V1. `medida = "media"`, `"mediana"` ou
   `"frequencias"` é escrita na chamada; a ClaRa avisa quando a assimetria passa

@@ -1,3 +1,12 @@
+# clara 0.28.0
+
+- Função nova `modelar_curva()`: que curva descreve a relação? (sessão 6 do plano da V1). A curva é escrita na chamada:
+  - `curva = "potencia"`: y = a × x^b, o peso em função do comprimento, ajustada pela reta dos logaritmos. Com `referencia = 3`, testa se o crescimento é isométrico. Traz o fator de correção para estimar a média;
+  - `curva = "von_bertalanffy"`: o comprimento em função da idade, com Linf, k e t0, por `nls()`, com o ponto de partida achado sozinho e o intervalo de confiança pelo perfil de verossimilhança.
+- Quando a curva de Von Bertalanffy não se ajusta, a mensagem diz o que falta nos dados (idades mais velhas, idades jovens...), no lugar do erro em inglês do R.
+- `grafico_dispersao()` desenha também as curvas, com a faixa do intervalo de confiança (`mostrar_faixa`) e a equação no canto. `escrever_resultados()`, `exibir_teste()`, `exibir_resumo()`, `grafico_residuos()` e `grafico_qq()` servem às duas; `medir_efeito()` recusa, porque os parâmetros já dizem o tamanho do que se mediu.
+- Exemplo novo: `exemplos/curvas_da_pesca.R`.
+
 # clara 0.27.1
 
 - McNemar: a nota da tabela dos pares não começa mais por um nome de coluna em minúscula ("Nas linhas, histologia; nas colunas, pcr").

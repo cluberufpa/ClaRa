@@ -55,7 +55,9 @@ confiança, W e p;
 \item \strong{regressão}: os coeficientes (intercepto e inclinação), com o erro
 padrão, o intervalo de confiança, t e p;
 \item \strong{correlação}: n, o coeficiente (r ou ρ), o intervalo de confiança e p
-(com t e GL no Pearson).
+(com t e GL no Pearson);
+\item \strong{curvas}: os parâmetros, com o erro padrão e o intervalo de confiança
+e, na potência com \code{referencia}, o t e o p de b.
 }
 
 Como \code{\link[=escrever_resultados]{escrever_resultados()}}, é uma função só para todas as análises:

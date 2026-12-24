@@ -26,6 +26,8 @@ O p-valor diz se há evidência de diferença; o tamanho de efeito diz quanto el
 \item \strong{correlação}: r de Pearson e r², ou ρ de Spearman.
 }
 
+Nas curvas de \code{\link[=modelar_curva]{modelar_curva()}}, esta função não se aplica: os próprios parâmetros, com o intervalo de confiança, dizem o tamanho do que se mediu.
+
 A leitura segue a convenção de Cohen, uma referência estatística, não biológica.
 }
 \examples{

@@ -292,19 +292,22 @@ pressupostos <- valores |>
 #'
 #' A figura principal da correlação: cada ponto é uma observação, com uma medida em cada eixo; no canto, o coeficiente com o intervalo de confiança, o p e o número de observações. A linha tracejada só guia o olhar, e não é o resultado de uma regressão: reta no Pearson, que mede a relação em linha reta, e curva suave (loess) no Spearman, que aceita a relação curva. A explicação no topo cita só as partes que aparecem.
 #'
+#' Com o resultado de [modelar_curva()], desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
+#'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`
-#' @param rotulo_x texto do eixo x; sem ele, vai o de relacionar_variaveis()
-#' @param rotulo_y texto do eixo y; sem ele, vai o de relacionar_variaveis()
+#' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() devolveu
+#' @param rotulo_x texto do eixo x; sem ele, vai o da análise
+#' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
 #' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
-#' @param mostrar_tendencia TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações
-#' @param mostrar_coeficiente TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n
+#' @param mostrar_tendencia TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações. Nas curvas, desenha a curva ajustada
+#' @param mostrar_coeficiente TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n
+#' @param mostrar_faixa só nas curvas: TRUE (padrão) desenha o intervalo de confiança da curva
 #' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor
 #' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
-#' @param casas casas decimais do coeficiente (padrão 2)
+#' @param casas casas decimais do coeficiente ou, na curva de Von Bertalanffy, do Linf e do t0 (padrão 2)
 #' @param tamanho_texto tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -334,6 +337,7 @@ grafico_dispersao <- function(resultado,
                               explicacao          = TRUE,
                               mostrar_tendencia   = TRUE,
                               mostrar_coeficiente = TRUE,
+                              mostrar_faixa       = TRUE,
                               colorir_por         = NULL,
                               rotulo_cores        = NULL,
                               cores               = c("ocean", "cinza"),
@@ -345,10 +349,11 @@ grafico_dispersao <- function(resultado,
   # Guardamos o nome do resultado, como o aluno o chamou.
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
-  # Este gráfico desenha a correlação.
-  conferir_resultado(resultado, "clara_correlacao",
-                     paste("grafico_dispersao() desenha a correlação: relacionar_variaveis() com",
-                           "correlacao = \"pearson\" ou \"spearman\"."))
+  # Este gráfico desenha a correlação e as curvas de modelar_curva().
+  conferir_resultado(resultado, c("clara_correlacao", "clara_curva"),
+                     paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
+                           "correlacao = \"pearson\" ou \"spearman\", e as curvas de modelar_curva()."))
+  e_curva <- inherits(resultado, "clara_curva")
 
   # A coluna das cores, escrita com ou sem aspas; sem ela, uma cor só.
   coluna_cores <- if (missing(colorir_por) || is.null(substitute(colorir_por))) {
@@ -366,6 +371,7 @@ grafico_dispersao <- function(resultado,
   conferir_sim_ou_nao(explicacao,          "explicacao")
   conferir_sim_ou_nao(mostrar_tendencia,   "mostrar_tendencia")
   conferir_sim_ou_nao(mostrar_coeficiente, "mostrar_coeficiente")
+  conferir_sim_ou_nao(mostrar_faixa,       "mostrar_faixa")
   conferir_rotulo(rotulo_x, "rotulo_x")
   conferir_rotulo(rotulo_y, "rotulo_y")
   conferir_rotulo(rotulo_cores, "rotulo_cores")
@@ -376,9 +382,16 @@ grafico_dispersao <- function(resultado,
 
   # A curva suave do Spearman precisa de valores diferentes em x bastantes.
   nomes   <- resultado$nomes
-  pearson <- nomes$correlacao == "pearson"
+  # Nas curvas, o preditor vai ao eixo x e a resposta, ao y.
+  if (e_curva) {
+    nomes$variavel_x <- nomes$preditor
+    nomes$variavel_y <- nomes$resposta
+    nomes$rotulo_x   <- nomes$rotulo_preditor
+    nomes$rotulo_y   <- nomes$rotulo_resposta
+  }
+  pearson <- identical(nomes$correlacao, "pearson")
   valores_x <- resultado$dados[[nomes$variavel_x]]
-  if (!pearson && (dplyr::n_distinct(valores_x) < 10 || length(valores_x) > 5000)) {
+  if (!pearson && !e_curva && (dplyr::n_distinct(valores_x) < 10 || length(valores_x) > 5000)) {
     mostrar_tendencia <- FALSE
   }
 
@@ -387,13 +400,23 @@ grafico_dispersao <- function(resultado,
     "Pontos: observações",
     if (mostrar_tendencia) if (pearson) "; linha tracejada: tendência em linha reta" else
       "; linha tracejada: tendência suave (loess)", ".")
+  if (e_curva) {
+    texto_explicacao <- paste0(
+      "Pontos: observações",
+      if (mostrar_tendencia) "; linha: curva ajustada",
+      if (mostrar_tendencia && mostrar_faixa)
+        paste0("; faixa: intervalo de confiança de ", format(nomes$confianca * 100), "% da curva"),
+      ".")
+  }
 
   # O preparo: só os objetos que as camadas pedidas vão usar.
   t <- trechos_grafico_dispersao
   preparo <- c(
     if (!is.null(coluna_cores)) trecho_de_cores(vetor_cores),
     t$pontos,
-    if (mostrar_coeficiente) t$coeficiente,
+    if (e_curva && (mostrar_tendencia || mostrar_coeficiente)) trechos_curva_grafico[[nomes$curva]],
+    if (e_curva && mostrar_coeficiente) equacoes_curva_grafico[[nomes$curva]],
+    if (!e_curva && mostrar_coeficiente) t$coeficiente,
     t$eixos
   )
 
@@ -410,8 +433,10 @@ grafico_dispersao <- function(resultado,
   camadas <- c(
     t$base,
     if (is.null(coluna_cores)) t$pontos_uma_cor else t$pontos_coloridos,
-    if (mostrar_tendencia) if (pearson) t$tendencia_reta else t$tendencia_suave,
-    if (mostrar_coeficiente) t$texto_coeficiente,
+    if (!e_curva && mostrar_tendencia) if (pearson) t$tendencia_reta else t$tendencia_suave,
+    if (e_curva && mostrar_tendencia) c(if (mostrar_faixa) trechos_curva_grafico$faixa,
+                                        trechos_curva_grafico$linha),
+    if (mostrar_coeficiente) if (e_curva) trechos_curva_grafico$texto else t$texto_coeficiente,
     if (mostrar_coeficiente) t$escalas_com_folga else t$escalas,
     if (!is.null(coluna_cores)) trechos_grafico_reta$escala_cor,
     paste(c("  labs(", linhas_labs, "  )"), collapse = "\n"),
@@ -424,7 +449,9 @@ grafico_dispersao <- function(resultado,
 
   # Trocamos os marcadores pelos nomes e pelas escolhas desta figura.
   receita <- preencher_receita(receita, list(
+    NUMEROS_CURVA       = trecho_numeros_curva,
     RESULTADO           = nome_resultado,
+    CONFIANCA           = nomes$confianca,
     VARIAVEL_X          = nomes$variavel_x,
     VARIAVEL_Y          = nomes$variavel_y,
     GRUPOS              = coluna_cores,
@@ -457,7 +484,7 @@ grafico_dispersao <- function(resultado,
 trechos_grafico_dispersao <- list()
 
 trechos_grafico_dispersao$pontos <- "
-# As observações usadas na correlação.
+# As observações usadas na análise.
 pontos <- <<RESULTADO>>$dados"
 
 trechos_grafico_dispersao$coeficiente <- "

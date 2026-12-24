@@ -109,6 +109,7 @@ ordem_da_ajuda <- c(
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
   "relacionar_variaveis", "grafico_reta", "grafico_dispersao",
+  "modelar_curva",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
   "carregar_dados",
@@ -305,6 +306,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
     inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
+    inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
     inherits(resultado, "clara_proporcoes") ~ "grafico_proporcoes()",
     identical(resultado$nomes$analise, "descricao_medidas") ~ "grafico_boxplot()",
@@ -324,6 +326,10 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste0("descrever_variaveis() resume os dados e não faz teste: use exibir_resumo(), ",
                     "escrever_resultados() e ", figura_principal(resultado), ". Para testar uma ",
                     "diferença, use comparar_medias(), comparar_medianas() ou comparar_proporcoes()."),
+           nome_funcao == "medir_efeito" && inherits(resultado, "clara_curva") ~
+             paste("Numa curva, os próprios parâmetros, com o intervalo de confiança, dizem o",
+                   "tamanho do que se mediu: veja resultado$coeficientes e, para o R²,",
+                   "resultado$ajuste."),
            nome_funcao == "grafico_residuos" &&
              is.element(ou_entao(resultado$nomes$analise, ""),
                         c("teste_t_uma_amostra", "teste_t_pareado")) ~
@@ -356,7 +362,8 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),
            .default = paste("Ela serve aos resultados de comparar_medias(), comparar_medianas(),",
-                            "relacionar_variaveis(), prever_ocorrencia() e comparar_proporcoes().")
+                            "relacionar_variaveis(), modelar_curva(), prever_ocorrencia() e",
+                            "comparar_proporcoes().")
          ), call. = FALSE)
   }
   # Quando as colunas da tabela dependem do resultado, quem monta a receita é
