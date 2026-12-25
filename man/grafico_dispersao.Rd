@@ -45,7 +45,7 @@ grafico_dispersao(
 
 \item{cores}{"ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas}
 
-\item{casas}{casas decimais do coeficiente ou, na curva de Von Bertalanffy, do Linf e do t0 (padrão 2)}
+\item{casas}{casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos}
 
 \item{tamanho_texto}{tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham}
 

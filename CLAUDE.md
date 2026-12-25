@@ -27,7 +27,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
-    clara_curvas.R              modelar_curva(): potência e Von Bertalanffy
+    clara_curvas.R              modelar_curva(): as seis curvas
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -51,7 +51,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     kruskal_wallis.R            medianas com 3 grupos (CPUE por petrecho)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
-    curvas_da_pesca.R           potência e Von Bertalanffy (ruffe e haemulon)
+    curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
@@ -195,7 +195,7 @@ completa, para quem abre o repositório.
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
-| Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência (reta dos logaritmos) e Von Bertalanffy (`nls()`), v0.28.0 |
+| Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
@@ -329,6 +329,22 @@ Regras que saem desse desenho:
   figura é `grafico_dispersao()`; `medir_efeito()` recusa. Dentro das receitas
   da figura, nada se chama `curva` nem `idade`: são nomes que o aluno dá ao
   resultado.
+- Mais quatro curvas (25/12/2026, v0.29.0), sem função nova:
+  - `"exponencial"` vai pela reta do logaritmo da resposta, e não por `nls()`: o
+    que cresce em proporção varia em proporção, o ajuste sempre sai e a taxa b é
+    a que a área publica. As frases leem b como mudança em % e como tempo de
+    dobrar ou de cair à metade;
+  - `"polinomial"` pede `grau = 2` ou `3` escrito na chamada. `$teste` diz se o
+    termo de maior grau melhora a curva; com grau 2, `$vertice` traz o máximo ou
+    o mínimo (método delta), que só vai ao texto se o intervalo inteiro cai na
+    faixa medida (no cangulo, o mínimo fica na borda e não quer dizer nada);
+  - `"logaritmica"` vai por `lm()` em ln(x), lida como a mudança quando x dobra;
+  - `"logistica"` vai por `nls()`, com assíntota, r e ponto médio, o início por
+    1800 pares de r e ponto médio, e só descreve crescimento. O alerta lembra
+    sempre das medidas repetidas do mesmo indivíduo.
+  Os trechos `trecho_parametros_logaritmos`, `trecho_parametros_nls` e
+  `trecho_ajuste_lm` servem a mais de uma curva. Quando a curva desce, a equação
+  vai para o canto direito da figura.
 - Descrição (24/12/2026, v0.27.0): `descrever_variaveis()`, a segunda das cinco
   funções novas permitidas até a V1. `medida = "media"`, `"mediana"` ou
   `"frequencias"` é escrita na chamada; a ClaRa avisa quando a assimetria passa

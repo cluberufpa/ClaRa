@@ -21,7 +21,7 @@
 #    clara_medianas.R ........... comparar_medianas(), grafico_medianas()
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_correlacao.R ......... a correlação: correlacao =, grafico_dispersao()
-#    clara_curvas.R ............. modelar_curva(): potência e Von Bertalanffy
+#    clara_curvas.R ............. modelar_curva(): seis curvas com nome
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =

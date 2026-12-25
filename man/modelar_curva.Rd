@@ -9,6 +9,7 @@ modelar_curva(
   resposta,
   preditor,
   curva = NULL,
+  grau = NULL,
   referencia = NULL,
   rotulo_resposta = NULL,
   rotulo_preditor = NULL,
@@ -23,7 +24,9 @@ modelar_curva(
 
 \item{preditor}{a coluna numérica do eixo x (comprimento, idade...)}
 
-\item{curva}{"potencia" ou "von_bertalanffy"; obrigatória}
+\item{curva}{"potencia", "von_bertalanffy", "exponencial", "logaritmica", "polinomial" ou "logistica"; obrigatória}
+
+\item{grau}{só na polinomial, e obrigatório nela: 2 (uma dobra) ou 3 (duas dobras)}
 
 \item{referencia}{só na potência: o valor de b para comparar, como 3 (crescimento isométrico, com peso e comprimento). Sem ele (NULL, o padrão), b é estimado e não se testa nada}
 
@@ -38,15 +41,16 @@ modelar_curva(
 \value{
 Devolve uma lista. Cada parte se abre com $:
 \itemize{
-\item \code{resultado$coeficientes}: os parâmetros da curva (a e b; ou Linf, k e t0), com erro padrão e intervalo de confiança
-\item \code{resultado$teste}: só na potência com \code{referencia}, a comparação de b com ela (t, graus de liberdade e p)
-\item \code{resultado$ajuste}: n, R² e erro padrão dos resíduos. Na potência, os dois são da reta dos logaritmos, e vem também o fator de correção; na de Von Bertalanffy, o R² é um pseudo-R², a fração da variação que a curva explica
+\item \code{resultado$coeficientes}: os parâmetros da curva (como a e b, ou Linf, k e t0), com erro padrão e intervalo de confiança
+\item \code{resultado$teste}: na potência com \code{referencia}, a comparação de b com ela; na polinomial, o teste do termo de maior grau (t, graus de liberdade e p)
+\item \code{resultado$vertice}: só na polinomial de grau 2, o ponto de máximo ou de mínimo, com o intervalo de confiança aproximado (método delta) e se esse intervalo cai inteiro na faixa medida; só assim o vértice descreve os dados
+\item \code{resultado$ajuste}: n, R² e erro padrão dos resíduos. Na potência e na exponencial, os dois são da reta dos logaritmos, e vem também o fator de correção; na de Von Bertalanffy e na logística, o R² é um pseudo-R², a fração da variação que a curva explica
 \item \code{resultado$pressupostos}: os testes dos resíduos, com a leitura de cada um
 \item \code{resultado$extremos}: as observações com resíduo padronizado acima de 3, para conferir na planilha (vazia quando não há nenhuma)
 \item \code{resultado$faixa}: o menor e o maior valor de cada medida; fora dela, a curva é extrapolação
 \item \code{resultado$amostra}: observações no total, usadas e excluídas
 \item \code{resultado$dados}: as observações usadas, com \code{linha_da_base} (a posição de cada uma na tabela original)
-\item \code{resultado$modelo}: o modelo do R (lm nos logaritmos, ou nls), para quem quiser ir além
+\item \code{resultado$modelo}: o modelo do R (lm ou nls), para quem quiser ir além
 }
 }
 \description{
@@ -56,9 +60,15 @@ Ajusta uma curva com nome e com parâmetros que se interpretam, quando a relaç�
 \itemize{
 \item \code{curva = "potencia"}: y = a × x^b, a relação entre o peso e o comprimento dos peixes. O b diz como a forma muda com o tamanho; com \code{referencia = 3}, testa se o crescimento é isométrico (o peso acompanha o cubo do comprimento).
 \item \code{curva = "von_bertalanffy"}: L = Linf × (1 - exp(-k × (t - t0))), o comprimento em função da idade. Linf é o comprimento médio que os peixes teriam numa idade muito avançada; k, a rapidez com que se aproximam dele; t0, a idade em que a curva cruza o zero, um ajuste da curva e não uma idade de verdade.
+\item \code{curva = "exponencial"}: y = a × exp(b × x), o que cresce ou diminui sempre na mesma proporção, como uma população sem limite ou um resíduo que se degrada. O b é a taxa: com b positivo, a resposta dobra a cada ln(2) / b unidades do preditor; com b negativo, cai à metade.
+\item \code{curva = "logaritmica"}: y = a + b × ln(x), o que sobe depressa no começo e cada vez mais devagar, sem parar. Cada vez que o preditor dobra, a resposta muda em b × ln(2).
+\item \code{curva = "polinomial"}, com \code{grau = 2} ou \code{grau = 3}: y = a + b × x + c × x² (+ d × x³). Descreve a forma dentro da faixa medida, como uma dose com ponto ótimo, mas os coeficientes não têm significado biológico próprio. O teste diz se o termo de maior grau melhora a curva. Com grau 2, vem também o ponto de máximo ou de mínimo.
+\item \code{curva = "logistica"}: y = assíntota / (1 + exp(-r × (x - ponto médio))), o crescimento em forma de S, que começa perto de zero e para na assíntota. No ponto médio, a resposta é a metade da assíntota e cresce mais depressa; r é a taxa. Não confunda com a regressão logística de \code{\link[=prever_ocorrencia]{prever_ocorrencia()}}, em que a resposta é sim ou não.
 }
 
-\strong{Como cada uma é ajustada.} A potência é uma reta nos logaritmos, ln(y) = ln(a) + b × ln(x), porque os peixes grandes variam mais no peso do que os pequenos, na mesma proporção; o logaritmo iguala essa variação. A curva resultante estima a mediana da resposta; para a média, multiplique pelo fator de correção em \verb{$ajuste}. A de Von Bertalanffy não vira reta: vai por mínimos quadrados não lineares (\code{nls()}), com o ponto de partida achado por tentativas de k. O intervalo de confiança vem do perfil de verossimilhança, que não precisa ser simétrico; se ele não fecha, usa-se o aproximado, e as frases avisam.
+\strong{Como cada uma é ajustada.} A potência é uma reta nos logaritmos, ln(y) = ln(a) + b × ln(x), porque os peixes grandes variam mais no peso do que os pequenos, na mesma proporção; o logaritmo iguala essa variação. A curva resultante estima a mediana da resposta; para a média, multiplique pelo fator de correção em \verb{$ajuste}. A de Von Bertalanffy não vira reta: vai por mínimos quadrados não lineares (\code{nls()}), com o ponto de partida achado por tentativas de k. O intervalo de confiança vem do perfil de verossimilhança, que não precisa ser simétrico; se ele não fecha, usa-se o aproximado, e as frases avisam. A exponencial também é uma reta nos logaritmos, ln(y) = ln(a) + b × x, pela mesma razão da potência: o que cresce em proporção costuma variar em proporção. A logarítmica e a polinomial são ajustadas direto na unidade da resposta, com \code{lm()}; a logística, por \code{nls()}, como a de Von Bertalanffy.
+
+\strong{Cada linha é uma observação independente.} Várias medidas do mesmo peixe ao longo do tempo deixam os intervalos estreitos demais; ajuste a curva num peixe de cada vez, ou use um modelo para medidas repetidas.
 
 \strong{Quando a curva não se ajusta}, a mensagem diz o que os dados mostram: faltam idades mais velhas (os pontos ainda sobem quase em reta), faltam idades jovens, ou o comprimento diminui com a idade.
 }
@@ -83,6 +93,15 @@ carregar_dados("snapper_hg") |>
                 curva           = "von_bertalanffy",
                 rotulo_resposta = "Comprimento (cm)",
                 rotulo_preditor = "Idade (anos)")
+
+# Uma parábola: o grau vai escrito.
+carregar_dados("cangulo_crescimento") |>
+  modelar_curva(resposta        = peso_medio_g,
+                preditor        = comprimento_cm,
+                curva           = "polinomial",
+                grau            = 2,
+                rotulo_resposta = "Peso (g)",
+                rotulo_preditor = "Comprimento (cm)")
 
 }
 \references{

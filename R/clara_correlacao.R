@@ -307,7 +307,7 @@ pressupostos <- valores |>
 #' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor
 #' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
-#' @param casas casas decimais do coeficiente ou, na curva de Von Bertalanffy, do Linf e do t0 (padrão 2)
+#' @param casas casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos
 #' @param tamanho_texto tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -409,6 +409,9 @@ grafico_dispersao <- function(resultado,
       ".")
   }
 
+  # Numa curva que desce, o canto livre para a equação é o da direita.
+  desce <- e_curva && stats::cov(valores_x, resultado$dados[[nomes$variavel_y]]) < 0
+
   # O preparo: só os objetos que as camadas pedidas vão usar.
   t <- trechos_grafico_dispersao
   preparo <- c(
@@ -450,6 +453,8 @@ grafico_dispersao <- function(resultado,
   # Trocamos os marcadores pelos nomes e pelas escolhas desta figura.
   receita <- preencher_receita(receita, list(
     NUMEROS_CURVA       = trecho_numeros_curva,
+    LADO_DO_TEXTO       = if (desce) "max" else "min",
+    ALINHAR_TEXTO       = if (desce) 1 else 0,
     RESULTADO           = nome_resultado,
     CONFIANCA           = nomes$confianca,
     VARIAVEL_X          = nomes$variavel_x,

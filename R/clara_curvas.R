@@ -7,9 +7,9 @@
 #  funções para qualquer análise usam com ela e o relatório no console. A
 #  figura é a de grafico_dispersao(), em clara_correlacao.R.
 #
-#  Duas curvas por enquanto: a potência (peso e comprimento) e a de Von
-#  Bertalanffy (comprimento e idade). Uma curva nova acrescenta uma entrada
-#  em cada lista de receitas deste arquivo, sem mudar a função.
+#  Seis curvas: potência, Von Bertalanffy, exponencial, logarítmica,
+#  polinomial e logística. Uma curva nova acrescenta uma entrada em cada
+#  lista de receitas deste arquivo, sem mudar a função.
 # =============================================================================
 
 
@@ -26,15 +26,22 @@
 #'
 #' - `curva = "potencia"`: y = a × x^b, a relação entre o peso e o comprimento dos peixes. O b diz como a forma muda com o tamanho; com `referencia = 3`, testa se o crescimento é isométrico (o peso acompanha o cubo do comprimento).
 #' - `curva = "von_bertalanffy"`: L = Linf × (1 - exp(-k × (t - t0))), o comprimento em função da idade. Linf é o comprimento médio que os peixes teriam numa idade muito avançada; k, a rapidez com que se aproximam dele; t0, a idade em que a curva cruza o zero, um ajuste da curva e não uma idade de verdade.
+#' - `curva = "exponencial"`: y = a × exp(b × x), o que cresce ou diminui sempre na mesma proporção, como uma população sem limite ou um resíduo que se degrada. O b é a taxa: com b positivo, a resposta dobra a cada ln(2) / b unidades do preditor; com b negativo, cai à metade.
+#' - `curva = "logaritmica"`: y = a + b × ln(x), o que sobe depressa no começo e cada vez mais devagar, sem parar. Cada vez que o preditor dobra, a resposta muda em b × ln(2).
+#' - `curva = "polinomial"`, com `grau = 2` ou `grau = 3`: y = a + b × x + c × x² (+ d × x³). Descreve a forma dentro da faixa medida, como uma dose com ponto ótimo, mas os coeficientes não têm significado biológico próprio. O teste diz se o termo de maior grau melhora a curva. Com grau 2, vem também o ponto de máximo ou de mínimo.
+#' - `curva = "logistica"`: y = assíntota / (1 + exp(-r × (x - ponto médio))), o crescimento em forma de S, que começa perto de zero e para na assíntota. No ponto médio, a resposta é a metade da assíntota e cresce mais depressa; r é a taxa. Não confunda com a regressão logística de [prever_ocorrencia()], em que a resposta é sim ou não.
 #'
-#' **Como cada uma é ajustada.** A potência é uma reta nos logaritmos, ln(y) = ln(a) + b × ln(x), porque os peixes grandes variam mais no peso do que os pequenos, na mesma proporção; o logaritmo iguala essa variação. A curva resultante estima a mediana da resposta; para a média, multiplique pelo fator de correção em `$ajuste`. A de Von Bertalanffy não vira reta: vai por mínimos quadrados não lineares (`nls()`), com o ponto de partida achado por tentativas de k. O intervalo de confiança vem do perfil de verossimilhança, que não precisa ser simétrico; se ele não fecha, usa-se o aproximado, e as frases avisam.
+#' **Como cada uma é ajustada.** A potência é uma reta nos logaritmos, ln(y) = ln(a) + b × ln(x), porque os peixes grandes variam mais no peso do que os pequenos, na mesma proporção; o logaritmo iguala essa variação. A curva resultante estima a mediana da resposta; para a média, multiplique pelo fator de correção em `$ajuste`. A de Von Bertalanffy não vira reta: vai por mínimos quadrados não lineares (`nls()`), com o ponto de partida achado por tentativas de k. O intervalo de confiança vem do perfil de verossimilhança, que não precisa ser simétrico; se ele não fecha, usa-se o aproximado, e as frases avisam. A exponencial também é uma reta nos logaritmos, ln(y) = ln(a) + b × x, pela mesma razão da potência: o que cresce em proporção costuma variar em proporção. A logarítmica e a polinomial são ajustadas direto na unidade da resposta, com `lm()`; a logística, por `nls()`, como a de Von Bertalanffy.
+#'
+#' **Cada linha é uma observação independente.** Várias medidas do mesmo peixe ao longo do tempo deixam os intervalos estreitos demais; ajuste a curva num peixe de cada vez, ou use um modelo para medidas repetidas.
 #'
 #' **Quando a curva não se ajusta**, a mensagem diz o que os dados mostram: faltam idades mais velhas (os pontos ainda sobem quase em reta), faltam idades jovens, ou o comprimento diminui com a idade.
 #'
 #' @param dados a tabela, com uma linha por observação
 #' @param resposta a coluna numérica que a curva descreve (peso, comprimento...)
 #' @param preditor a coluna numérica do eixo x (comprimento, idade...)
-#' @param curva "potencia" ou "von_bertalanffy"; obrigatória
+#' @param curva "potencia", "von_bertalanffy", "exponencial", "logaritmica", "polinomial" ou "logistica"; obrigatória
+#' @param grau só na polinomial, e obrigatório nela: 2 (uma dobra) ou 3 (duas dobras)
 #' @param referencia só na potência: o valor de b para comparar, como 3 (crescimento isométrico, com peso e comprimento). Sem ele (NULL, o padrão), b é estimado e não se testa nada
 #' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna
 #' @param rotulo_preditor como chamar o preditor nos gráficos e nos textos (ex.: "Comprimento (cm)"); sem ele, vai o nome da coluna
@@ -43,15 +50,16 @@
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
 #'
-#' - `resultado$coeficientes`: os parâmetros da curva (a e b; ou Linf, k e t0), com erro padrão e intervalo de confiança
-#' - `resultado$teste`: só na potência com `referencia`, a comparação de b com ela (t, graus de liberdade e p)
-#' - `resultado$ajuste`: n, R² e erro padrão dos resíduos. Na potência, os dois são da reta dos logaritmos, e vem também o fator de correção; na de Von Bertalanffy, o R² é um pseudo-R², a fração da variação que a curva explica
+#' - `resultado$coeficientes`: os parâmetros da curva (como a e b, ou Linf, k e t0), com erro padrão e intervalo de confiança
+#' - `resultado$teste`: na potência com `referencia`, a comparação de b com ela; na polinomial, o teste do termo de maior grau (t, graus de liberdade e p)
+#' - `resultado$vertice`: só na polinomial de grau 2, o ponto de máximo ou de mínimo, com o intervalo de confiança aproximado (método delta) e se esse intervalo cai inteiro na faixa medida; só assim o vértice descreve os dados
+#' - `resultado$ajuste`: n, R² e erro padrão dos resíduos. Na potência e na exponencial, os dois são da reta dos logaritmos, e vem também o fator de correção; na de Von Bertalanffy e na logística, o R² é um pseudo-R², a fração da variação que a curva explica
 #' - `resultado$pressupostos`: os testes dos resíduos, com a leitura de cada um
 #' - `resultado$extremos`: as observações com resíduo padronizado acima de 3, para conferir na planilha (vazia quando não há nenhuma)
 #' - `resultado$faixa`: o menor e o maior valor de cada medida; fora dela, a curva é extrapolação
 #' - `resultado$amostra`: observações no total, usadas e excluídas
 #' - `resultado$dados`: as observações usadas, com `linha_da_base` (a posição de cada uma na tabela original)
-#' - `resultado$modelo`: o modelo do R (lm nos logaritmos, ou nls), para quem quiser ir além
+#' - `resultado$modelo`: o modelo do R (lm ou nls), para quem quiser ir além
 #'
 #' @references
 #' Froese, R. (2006). Cube law, condition factor and weight-length relationships: history, meta-analysis and recommendations. *Journal of Applied Ichthyology*, 22(4), 241-253.
@@ -80,12 +88,22 @@
 #'                 rotulo_resposta = "Comprimento (cm)",
 #'                 rotulo_preditor = "Idade (anos)")
 #'
+#' # Uma parábola: o grau vai escrito.
+#' carregar_dados("cangulo_crescimento") |>
+#'   modelar_curva(resposta        = peso_medio_g,
+#'                 preditor        = comprimento_cm,
+#'                 curva           = "polinomial",
+#'                 grau            = 2,
+#'                 rotulo_resposta = "Peso (g)",
+#'                 rotulo_preditor = "Comprimento (cm)")
+#'
 #' @concept Modelar curvas
 #' @export
 modelar_curva <- function(dados,
                           resposta,
                           preditor,
                           curva           = NULL,
+                          grau            = NULL,
                           referencia      = NULL,
                           rotulo_resposta = NULL,
                           rotulo_preditor = NULL,
@@ -105,13 +123,15 @@ modelar_curva <- function(dados,
 
   # A curva é sempre escrita; sem ela, dizemos quais existem.
   if (is.null(curva)) {
-    stop("Escreva qual curva ajustar: curva = \"potencia\" (peso e comprimento) ou ",
-         "curva = \"von_bertalanffy\" (comprimento e idade).", call. = FALSE)
+    stop("Escreva qual curva ajustar: curva = \"potencia\" (peso e comprimento), ",
+         "\"von_bertalanffy\" (comprimento e idade), \"exponencial\", \"logaritmica\", ",
+         "\"polinomial\" (com grau = 2 ou 3) ou \"logistica\" (crescimento em S).", call. = FALSE)
   }
   curva <- escolher_opcao(curva, names(receitas_curva), "curva")
 
   # Antes de calcular, conferimos se as colunas existem e servem para a curva.
-  conferir_colunas_curva(dados, coluna_resposta, coluna_preditor, curva)
+  conferir_grau_curva(grau, curva)
+  conferir_colunas_curva(dados, coluna_resposta, coluna_preditor, curva, grau)
   conferir_referencia_curva(referencia, curva)
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_preditor, "rotulo_preditor")
@@ -120,10 +140,15 @@ modelar_curva <- function(dados,
 
   # A receita da curva escolhida: o ajuste é de cada uma; o começo (as
   # observações) e o fim (os pressupostos) servem a todas.
+  tem_teste   <- !is.null(referencia) || curva == "polinomial"
+  tem_vertice <- curva == "polinomial" && grau == 2
   receita <- preencher_receita(receita_modelar_curva, list(
     AJUSTE      = receitas_curva[[curva]],
-    TESTE       = if (is.null(referencia)) "" else trecho_teste_referencia,
-    LISTA_TESTE = if (is.null(referencia)) "" else "teste        = teste,",
+    TESTE       = paste(c(if (!is.null(referencia)) trecho_teste_referencia,
+                          if (curva == "polinomial") trecho_teste_grau,
+                          if (tem_vertice) trecho_vertice), collapse = ""),
+    LISTA_TESTE = paste(c(if (tem_teste) "teste        = teste,",
+                          if (tem_vertice) "vertice      = vertice,"), collapse = "\n  "),
     PADRONIZADO = padronizados_curva[[curva]]
   ))
   # Sem o teste, a linha dele na lista fica vazia e sai.
@@ -134,6 +159,11 @@ modelar_curva <- function(dados,
     RESPOSTA   = coluna_resposta,
     PREDITOR   = coluna_preditor,
     REFERENCIA = referencia,
+    TERMOS     = termos_polinomio(coluna_preditor, grau),
+    PARAMETROS = paste0("\"", parametros_da_curva(curva, grau), "\"", collapse = ", "),
+    MAIOR_TERMO = if (!is.null(grau)) letters[grau + 1],
+    GRAU       = grau,
+    GRAU_ABAIXO = if (!is.null(grau)) c("reta", "parábola")[grau - 1],
     CONFIANCA  = confianca,
     ALFA       = 1 - confianca
   ))
@@ -155,9 +185,10 @@ modelar_curva <- function(dados,
   )
 
   # Uma curva que o R achou, mas que não descreve crescimento, também para aqui.
-  if (curva == "von_bertalanffy" && any(resultado$coeficientes$estimativa[1:2] <= 0)) {
+  if (is.element(curva, c("von_bertalanffy", "logistica")) &&
+      any(resultado$coeficientes$estimativa[1:2] <= 0)) {
     stop(explicar_curva_sem_ajuste(dados[[coluna_resposta]], dados[[coluna_preditor]],
-                                   curva, "Linf ou k negativo"), call. = FALSE)
+                                   curva, "parâmetro negativo"), call. = FALSE)
   }
 
   # Anotamos no resultado o que foi analisado; as outras funções vão precisar.
@@ -169,6 +200,7 @@ modelar_curva <- function(dados,
     rotulo_preditor = ou_entao(rotulo_preditor, coluna_preditor),
     confianca       = confianca,
     curva           = curva,
+    grau            = grau,
     referencia      = referencia,
     analise         = paste0("curva_", curva)
   )
@@ -181,7 +213,7 @@ modelar_curva <- function(dados,
 # Conferir antes de ajustar ----------------------------------------------------
 
 # Confere se as duas colunas existem e servem para a curva escolhida.
-conferir_colunas_curva <- function(dados, coluna_resposta, coluna_preditor, curva) {
+conferir_colunas_curva <- function(dados, coluna_resposta, coluna_preditor, curva, grau = NULL) {
   colunas <- c(coluna_resposta, coluna_preditor)
   colunas_que_faltam <- setdiff(colunas, names(dados))
   if (length(colunas_que_faltam) > 0) {
@@ -209,27 +241,85 @@ conferir_colunas_curva <- function(dados, coluna_resposta, coluna_preditor, curv
 
   # Cada curva pede um mínimo de valores diferentes do preditor: um a mais
   # que o número de parâmetros.
-  minimo <- c(potencia = 3, von_bertalanffy = 4)[[curva]]
-  sem_logaritmo <- sum(x <= 0 | y <= 0)
+  minimo <- c(potencia = 3, von_bertalanffy = 4, exponencial = 3, logaritmica = 3,
+              polinomial = ou_entao(grau, 2) + 2, logistica = 4)[[curva]]
+  observacoes <- max(5, minimo + 1)
+  # Quais colunas entram em logaritmo, e quantas linhas têm zero ou negativo.
+  com_logaritmo <- switch(curva,
+                          potencia    = c(coluna_resposta, coluna_preditor),
+                          exponencial = coluna_resposta,
+                          logaritmica = coluna_preditor,
+                          character())
+  sem_logaritmo <- sum((is.element(coluna_preditor, com_logaritmo) & x <= 0) |
+                         (is.element(coluna_resposta, com_logaritmo) & y <= 0))
   problema <- dplyr::case_when(
     any(is.infinite(c(x, y))) ~
       "Há um valor infinito numa das colunas. Confira a conta que a criou, no preparo.",
-    length(x) < 5 ~
-      "A curva precisa de pelo menos 5 observações com resposta e preditor.",
+    length(x) < observacoes ~
+      paste0("A curva precisa de pelo menos ", observacoes, " observações com resposta e preditor."),
     dplyr::n_distinct(x) < minimo ~
       paste0("O preditor tem só ", dplyr::n_distinct(x), " valor(es) diferente(s); esta curva ",
              "precisa de pelo menos ", minimo, "."),
     dplyr::n_distinct(y) < 2 ~
       "A resposta tem um valor só; sem variação nela, não há curva para ajustar.",
-    curva == "potencia" && sem_logaritmo > 0 ~
-      paste0("A curva de potência usa o logaritmo, que não existe para zero nem para número ",
+    sem_logaritmo > 0 ~
+      paste0("A ", nome_da_curva(curva), " usa o logaritmo, que não existe para zero nem para número ",
              "negativo: ", sem_logaritmo, " observação(ões) têm um valor assim em ",
-             coluna_resposta, " ou ", coluna_preditor, ". Confira na planilha; se for erro ou ",
-             "peso abaixo da precisão da balança, deixe de fora no preparo, com filter()."),
+             paste(com_logaritmo, collapse = " ou "), ". Confira na planilha; se for erro ou ",
+             "valor abaixo da precisão do aparelho, deixe de fora no preparo, com filter()."),
     .default = "nenhum"
   )
   if (problema != "nenhum") stop(problema, call. = FALSE)
 }
+
+# O grau só existe na polinomial, onde é sempre escrito: 2 ou 3.
+conferir_grau_curva <- function(grau, curva) {
+  if (curva != "polinomial") {
+    if (!is.null(grau)) {
+      stop("Só a curva polinomial usa grau; tire o argumento ou escreva curva = \"polinomial\".",
+           call. = FALSE)
+    }
+    return(invisible(NULL))
+  }
+  if (is.null(grau)) {
+    stop("Escreva o grau da curva polinomial: grau = 2 (uma dobra) ou grau = 3 (duas dobras).",
+         call. = FALSE)
+  }
+  if (!is.numeric(grau) || length(grau) != 1 || !is.element(grau, 2:3)) {
+    stop("grau aceita só 2 ou 3. Com grau 1, a curva é uma reta, em relacionar_variaveis(); acima ",
+         "de 3, ela segue o acaso da amostra, e não a relação.", call. = FALSE)
+  }
+}
+
+# Os termos do polinômio na fórmula do lm(): x + I(x^2) + I(x^3).
+termos_polinomio <- function(coluna, grau) {
+  if (is.null(grau)) return(NULL)
+  paste(c(coluna, paste0("I(", coluna, "^", 2:grau, ")")), collapse = " + ")
+}
+
+# O nome de cada curva no meio de uma frase.
+nome_da_curva <- function(curva, grau = NULL) {
+  nome <- c(potencia        = "curva de potência",
+            von_bertalanffy = "curva de Von Bertalanffy",
+            exponencial     = "curva exponencial",
+            logaritmica     = "curva logarítmica",
+            polinomial      = "curva polinomial",
+            logistica       = "curva logística")[[curva]]
+  if (is.null(grau)) nome else paste(nome, "de grau", grau)
+}
+
+# Os nomes dos parâmetros, na ordem em que o modelo os devolve.
+parametros_da_curva <- function(curva, grau = NULL) {
+  switch(curva,
+         von_bertalanffy = c("Linf", "k", "t0"),
+         logistica       = c("Assíntota", "r", "Ponto médio"),
+         polinomial      = letters[seq_len(grau + 1)],
+         c("a", "b"))
+}
+
+# As curvas ajustadas pela reta dos logaritmos da resposta, com o fator de
+# correção para a média.
+curvas_nos_logaritmos <- c("potencia", "exponencial")
 
 # A referência só existe na potência, e é um número.
 conferir_referencia_curva <- function(referencia, curva) {
@@ -247,6 +337,7 @@ conferir_referencia_curva <- function(referencia, curva) {
 # Von Bertalanffy, refaz as tentativas de k: o lugar do melhor k diz qual
 # parte da curva falta nos dados.
 explicar_curva_sem_ajuste <- function(y, x, curva, erro) {
+  if (curva == "logistica") return(explicar_logistica_sem_ajuste(y, x))
   if (curva != "von_bertalanffy") {
     return(paste0("O R não conseguiu ajustar a curva. A mensagem dele: ", erro))
   }
@@ -284,6 +375,47 @@ explicar_curva_sem_ajuste <- function(y, x, curva, erro) {
             "dispersão: faltam idades nas pontas, ou há valores muito fora do padrão?")
   )
   paste("A curva de Von Bertalanffy não se ajustou a estes dados:", motivo)
+}
+
+# Na logística, o lugar do melhor ponto médio, entre os experimentados, diz
+# qual parte do S falta nos dados.
+explicar_logistica_sem_ajuste <- function(y, x) {
+  completas <- !is.na(x) & !is.na(y)
+  y <- y[completas]
+  x <- x[completas]
+  amplitude <- diff(range(x))
+  soma <- function(p) {
+    forma <- 1 / (1 + exp(-exp(p[1]) * (x - p[2])))
+    sum((y - forma * sum(y * forma) / sum(forma^2))^2)
+  }
+  tentativas <- expand.grid(log_r       = seq(log(0.5 / amplitude), log(100 / amplitude), length.out = 30),
+                            ponto_medio = seq(min(x) - amplitude, max(x) + amplitude, length.out = 60))
+  somas  <- apply(tentativas, 1, soma)
+  melhor <- unlist(tentativas[which.min(somas), ])
+  # A partir da melhor tentativa, chega mais perto: só assim se vê se os
+  # pontos caem todos sobre a curva.
+  ajuste <- stats::optim(melhor, soma, control = list(reltol = 1e-15, maxit = 2000,
+                                                      parscale = c(1, amplitude)))
+
+  motivo <- dplyr::case_when(
+    stats::cov(x, y) < 0 ~
+      paste("a resposta diminui quando o preditor aumenta, e esta curva só descreve",
+            "crescimento. Confira se a resposta e o preditor não estão trocados."),
+    ajuste$value < 1e-8 * sum((y - mean(y))^2) ~
+      paste("os pontos caem exatamente sobre uma curva, sem variação nenhuma. Confira se os",
+            "valores não foram calculados por uma fórmula, em vez de medidos."),
+    melhor[2] >= max(x) ~
+      paste("os pontos ainda sobem cada vez mais depressa, sem sinal de que o crescimento diminui.",
+            "Sem valores maiores do preditor, os dados não dizem qual é a assíntota. Inclua-os ou",
+            "descreva só esta faixa com curva = \"exponencial\"."),
+    melhor[2] <= min(x) ~
+      paste("no menor valor do preditor, o crescimento já estava diminuindo: falta o começo do S.",
+            "Inclua valores menores ou, com comprimento e idade, use curva = \"von_bertalanffy\"."),
+    .default =
+      paste("os pontos não definem os três parâmetros (assíntota, r e ponto médio) ao mesmo tempo.",
+            "Olhe a dispersão: faltam valores do preditor, ou há medidas muito fora do padrão?")
+  )
+  paste("A curva logística não se ajustou a estes dados:", motivo)
 }
 
 
@@ -369,11 +501,8 @@ list(
 # O ajuste de cada curva. Uma curva nova entra aqui.
 receitas_curva <- list()
 
-receitas_curva$potencia <- "
-# 2. A curva y = a × x^b vira uma reta nos logaritmos: ln(y) = ln(a) + b × ln(x).
-#    No logaritmo, os peixes grandes e os pequenos variam na mesma medida.
-modelo <- lm(log(<<RESPOSTA>>) ~ log(<<PREDITOR>>), data = dados_analise)
-
+# Os parâmetros e o ajuste das curvas que viram reta no logaritmo da resposta.
+trecho_parametros_logaritmos <- "
 # 3. Os parâmetros, com o intervalo de confiança. O intercepto da reta é
 #    ln(a); exp() devolve o a, com os limites dele.
 da_reta <- coef(summary(modelo))
@@ -397,6 +526,55 @@ ajuste <- tibble(
   gl_residuos    = df.residual(modelo),
   fator_correcao = exp(erro_padrao^2 / 2)
 )"
+
+# Os parâmetros e o ajuste das curvas do nls().
+trecho_parametros_nls <- "
+da_curva <- coef(summary(modelo))
+limites  <- try(suppressMessages(confint(modelo, level = <<CONFIANCA>>)), silent = TRUE)
+perfil   <- is.numeric(limites) && !anyNA(limites)
+if (!perfil) {
+  margem  <- qt(1 - <<ALFA>> / 2, df.residual(modelo)) * da_curva[, 2]
+  limites <- cbind(da_curva[, 1] - margem, da_curva[, 1] + margem)
+}
+
+coeficientes <- tibble(
+  parametro  = c(<<PARAMETROS>>),
+  estimativa = unname(da_curva[, 1]),
+  ep         = unname(da_curva[, 2]),
+  ic_inf     = unname(limites[, 1]),
+  ic_sup     = unname(limites[, 2]),
+  ic_por     = if_else(perfil, \"perfil\", \"aproximado\")
+)
+
+# 4. O ajuste: o pseudo-R² é a fração da variação da resposta que a curva
+#    explica; o erro padrão dos resíduos é o tamanho típico do erro dela, na
+#    unidade da resposta.
+variacao_total <- sum((dados_analise$<<RESPOSTA>> - mean(dados_analise$<<RESPOSTA>>))^2)
+ajuste <- tibble(
+  n           = nrow(dados_analise),
+  r2          = 1 - deviance(modelo) / variacao_total,
+  erro_padrao = sigma(modelo),
+  gl_residuos = df.residual(modelo)
+)"
+
+# O ajuste das curvas que o lm() faz na unidade da resposta.
+trecho_ajuste_lm <- "
+# 4. O ajuste: o R² é a fração da variação da resposta que a curva explica; o
+#    erro padrão dos resíduos é o tamanho típico do erro dela, na unidade da
+#    resposta.
+ajuste <- tibble(
+  n           = nrow(dados_analise),
+  r2          = summary(modelo)$r.squared,
+  erro_padrao = summary(modelo)$sigma,
+  gl_residuos = df.residual(modelo)
+)"
+
+receitas_curva$potencia <- "
+# 2. A curva y = a × x^b vira uma reta nos logaritmos: ln(y) = ln(a) + b × ln(x).
+#    No logaritmo, os peixes grandes e os pequenos variam na mesma medida.
+modelo <- lm(log(<<RESPOSTA>>) ~ log(<<PREDITOR>>), data = dados_analise)
+" |>
+  paste0(trecho_parametros_logaritmos)
 
 receitas_curva$von_bertalanffy <- "
 # 2. O ponto de partida. A curva é L = linf × (1 - exp(-k × (t - t0))). Com um
@@ -422,33 +600,122 @@ inicio     <- list(
 #    mais largo de um lado; se ele não fecha, usamos o aproximado (± t × EP).
 modelo <- nls(<<RESPOSTA>> ~ linf * (1 - exp(-k * (<<PREDITOR>> - t0))),
               data = dados_analise, start = inicio)
+" |>
+  paste0(trecho_parametros_nls)
 
-da_curva <- coef(summary(modelo))
-limites  <- try(suppressMessages(confint(modelo, level = <<CONFIANCA>>)), silent = TRUE)
-perfil   <- is.numeric(limites) && !anyNA(limites)
-if (!perfil) {
-  margem  <- qt(1 - <<ALFA>> / 2, df.residual(modelo)) * da_curva[, 2]
-  limites <- cbind(da_curva[, 1] - margem, da_curva[, 1] + margem)
-}
+receitas_curva$exponencial <- "
+# 2. A curva y = a × exp(b × x) vira uma reta no logaritmo da resposta:
+#    ln(y) = ln(a) + b × x. O que cresce em proporção costuma variar em
+#    proporção, e o logaritmo iguala essa variação.
+modelo <- lm(log(<<RESPOSTA>>) ~ <<PREDITOR>>, data = dados_analise)
+" |>
+  paste0(trecho_parametros_logaritmos)
+
+receitas_curva$logaritmica <- "
+# 2. A curva y = a + b × ln(x) é uma reta em ln(x), na unidade da resposta.
+modelo <- lm(<<RESPOSTA>> ~ log(<<PREDITOR>>), data = dados_analise)
+
+# 3. Os parâmetros, com o intervalo de confiança. O a é a resposta em x = 1.
+da_reta <- coef(summary(modelo))
+limites <- confint(modelo, level = <<CONFIANCA>>)
 
 coeficientes <- tibble(
-  parametro  = c(\"Linf\", \"k\", \"t0\"),
+  parametro  = c(\"a\", \"b\"),
+  estimativa = unname(da_reta[, 1]),
+  ep         = unname(da_reta[, 2]),
+  ic_inf     = unname(limites[, 1]),
+  ic_sup     = unname(limites[, 2])
+)
+" |>
+  paste0(trecho_ajuste_lm)
+
+receitas_curva$polinomial <- "
+# 2. A curva de grau <<GRAU>>: o preditor e as potências dele, por mínimos
+#    quadrados. I() diz ao R que o ^ é a conta, e não um símbolo da fórmula.
+modelo <- lm(<<RESPOSTA>> ~ <<TERMOS>>, data = dados_analise)
+
+# 3. Os parâmetros, com o intervalo de confiança, do termo constante ao de
+#    maior grau.
+da_curva <- coef(summary(modelo))
+limites  <- confint(modelo, level = <<CONFIANCA>>)
+
+coeficientes <- tibble(
+  parametro  = c(<<PARAMETROS>>),
   estimativa = unname(da_curva[, 1]),
   ep         = unname(da_curva[, 2]),
   ic_inf     = unname(limites[, 1]),
-  ic_sup     = unname(limites[, 2]),
-  ic_por     = if_else(perfil, \"perfil\", \"aproximado\")
+  ic_sup     = unname(limites[, 2])
+)
+" |>
+  paste0(trecho_ajuste_lm)
+
+receitas_curva$logistica <- "
+# 2. O ponto de partida. A curva é y = assintota / (1 + exp(-r × (x - ponto_medio))).
+#    Com r e o ponto médio fixos, a melhor assíntota sai de uma conta direta:
+#    experimentamos 1800 pares deles e começamos pelo que deixa a menor soma
+#    dos resíduos ao quadrado.
+x_menor    <- min(dados_analise$<<PREDITOR>>)
+x_maior    <- max(dados_analise$<<PREDITOR>>)
+amplitude  <- x_maior - x_menor
+tentativas <- expand.grid(
+  r           = exp(seq(log(0.5 / amplitude), log(100 / amplitude), length.out = 30)),
+  ponto_medio = seq(x_menor - amplitude, x_maior + amplitude, length.out = 60)
+)
+forma_do_s <- function(r, ponto_medio) {
+  1 / (1 + exp(-r * (dados_analise$<<PREDITOR>> - ponto_medio)))
+}
+melhor_assintota <- function(forma) sum(dados_analise$<<RESPOSTA>> * forma) / sum(forma^2)
+somas <- mapply(function(r, ponto_medio) {
+  forma <- forma_do_s(r, ponto_medio)
+  sum((dados_analise$<<RESPOSTA>> - melhor_assintota(forma) * forma)^2)
+}, tentativas$r, tentativas$ponto_medio)
+melhor <- tentativas[which.min(somas), ]
+inicio <- list(
+  assintota   = melhor_assintota(forma_do_s(melhor$r, melhor$ponto_medio)),
+  r           = melhor$r,
+  ponto_medio = melhor$ponto_medio
 )
 
-# 4. O ajuste: o pseudo-R² é a fração da variação da resposta que a curva
-#    explica; o erro padrão dos resíduos é o tamanho típico do erro dela, na
-#    unidade da resposta.
-variacao_total <- sum((dados_analise$<<RESPOSTA>> - mean(dados_analise$<<RESPOSTA>>))^2)
-ajuste <- tibble(
-  n           = nrow(dados_analise),
-  r2          = 1 - deviance(modelo) / variacao_total,
-  erro_padrao = sigma(modelo),
-  gl_residuos = df.residual(modelo)
+# 3. A curva, por mínimos quadrados não lineares, e os parâmetros dela. O
+#    intervalo de confiança vem do perfil de verossimilhança, que pode ser
+#    mais largo de um lado; se ele não fecha, usamos o aproximado (± t × EP).
+modelo <- nls(<<RESPOSTA>> ~ assintota / (1 + exp(-r * (<<PREDITOR>> - ponto_medio))),
+              data = dados_analise, start = inicio)
+" |>
+  paste0(trecho_parametros_nls)
+
+# O teste da polinomial: o termo de maior grau melhora a curva?
+trecho_teste_grau <- "
+# O teste: o termo de grau <<GRAU>> melhora a curva? Sem ele, ela seria uma
+# <<GRAU_ABAIXO>>.
+teste <- coeficientes |>
+  filter(parametro == \"<<MAIOR_TERMO>>\") |>
+  transmute(
+    parametro,
+    estimativa,
+    t  = estimativa / ep,
+    gl = ajuste$gl_residuos,
+    p  = 2 * pt(abs(t), gl, lower.tail = FALSE)
+  )"
+
+# O ponto de máximo ou de mínimo da parábola.
+trecho_vertice <- "
+
+# O vértice da parábola: onde ela para de subir ou de descer. O intervalo é
+# aproximado (método delta: quanto o vértice muda quando b e c mudam). Só
+# descreve os dados se o intervalo inteiro cai na faixa medida (na_faixa).
+b_c        <- coef(modelo)[2:3]
+derivadas  <- c(-1 / (2 * b_c[2]), b_c[1] / (2 * b_c[2]^2))
+ep_vertice <- sqrt(sum(derivadas * (vcov(modelo)[2:3, 2:3] %*% derivadas)))
+margem     <- qt(1 - <<ALFA>> / 2, df.residual(modelo)) * ep_vertice
+vertice <- tibble(
+  tipo     = if_else(b_c[2] < 0, \"máximo\", \"mínimo\"),
+  preditor = unname(-b_c[1] / (2 * b_c[2])),
+  resposta = unname(coef(modelo)[1] - b_c[1]^2 / (4 * b_c[2])),
+  ep       = ep_vertice,
+  ic_inf   = preditor - margem,
+  ic_sup   = preditor + margem,
+  na_faixa = ic_inf > faixa$minimo[1] & ic_sup < faixa$maximo[1]
 )"
 
 # O teste de b contra a referência: entra só quando o aluno a escreve.
@@ -471,7 +738,11 @@ teste <- coeficientes |>
 # nls(), é o resíduo dividido pelo erro padrão dos resíduos.
 padronizados_curva <- list(
   potencia        = "rstandard(modelo)",
-  von_bertalanffy = "residuals(modelo) / sigma(modelo)"
+  von_bertalanffy = "residuals(modelo) / sigma(modelo)",
+  exponencial     = "rstandard(modelo)",
+  logaritmica     = "rstandard(modelo)",
+  polinomial      = "rstandard(modelo)",
+  logistica       = "residuals(modelo) / sigma(modelo)"
 )
 
 
@@ -509,6 +780,39 @@ linha_da_curva <- tibble(<<VARIAVEL_X>> = valores_x,
                          lwr = fit - margem,
                          upr = fit + margem)"
 
+# A exponencial também é uma reta dos logaritmos: o mesmo trecho serve.
+trechos_curva_grafico$exponencial <- trechos_curva_grafico$potencia
+
+trechos_curva_grafico$logaritmica <- "
+# A curva numa grade de 200 valores do preditor, do menor ao maior observado,
+# com os limites do intervalo de confiança.
+grade <- tibble(<<VARIAVEL_X>> = seq(min(pontos$<<VARIAVEL_X>>), max(pontos$<<VARIAVEL_X>>),
+                                     length.out = 200))
+linha_da_curva <- bind_cols(grade, as_tibble(predict(<<RESULTADO>>$modelo,
+                                                     newdata  = grade,
+                                                     interval = \"confidence\",
+                                                     level    = <<CONFIANCA>>)))"
+trechos_curva_grafico$polinomial <- trechos_curva_grafico$logaritmica
+
+trechos_curva_grafico$logistica <- "
+# A curva numa grade de 200 valores do preditor, do menor ao maior observado. Os
+# limites vêm do método delta: quanto a curva muda quando cada parâmetro muda
+# um pouco (as derivadas), pesado pela incerteza dos três (vcov).
+assintota   <- <<RESULTADO>>$coeficientes$estimativa[1]
+taxa_r      <- <<RESULTADO>>$coeficientes$estimativa[2]
+ponto_medio <- <<RESULTADO>>$coeficientes$estimativa[3]
+valores_x   <- seq(min(pontos$<<VARIAVEL_X>>), max(pontos$<<VARIAVEL_X>>), length.out = 200)
+forma       <- 1 / (1 + exp(-taxa_r * (valores_x - ponto_medio)))
+derivadas   <- cbind(forma,
+                     assintota * (valores_x - ponto_medio) * forma * (1 - forma),
+                     -assintota * taxa_r * forma * (1 - forma))
+ep_curva <- sqrt(rowSums(tcrossprod(derivadas, vcov(<<RESULTADO>>$modelo)) * derivadas))
+margem   <- qt(1 - (1 - <<CONFIANCA>>) / 2, <<RESULTADO>>$ajuste$gl_residuos) * ep_curva
+linha_da_curva <- tibble(<<VARIAVEL_X>> = valores_x,
+                         fit = assintota * forma,
+                         lwr = fit - margem,
+                         upr = fit + margem)"
+
 # Dois jeitos de escrever números na figura e nas frases.
 trecho_numeros_curva <- "
 com_virgula <- function(x, casas = 2) {
@@ -533,6 +837,40 @@ texto_curva <- paste0(\"y = \", com_4_algarismos(parametros[1]), \" × x^\",
 texto_curva <- paste0(\"y = \", com_virgula(linf, <<CASAS>>), \" × [1 - exp(-\", com_4_algarismos(k),
                       \" × (x \", if_else(t0 < 0, \"+ \", \"- \"), com_virgula(abs(t0), <<CASAS>>), \"))]\\n\",
                       \"pseudo-R² = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3),
+                      \"; n = \", nrow(pontos))",
+  exponencial = "
+# A equação e o R² (da reta dos logaritmos), escritos com vírgula decimal.
+<<NUMEROS_CURVA>>
+parametros  <- <<RESULTADO>>$coeficientes$estimativa
+texto_curva <- paste0(\"y = \", com_4_algarismos(parametros[1]), \" × exp(\",
+                      com_4_algarismos(parametros[2]), \" × x)\\n\",
+                      \"R² (ln) = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3),
+                      \"; n = \", nrow(pontos))",
+  logaritmica = "
+# A equação e o R², escritos com vírgula decimal.
+<<NUMEROS_CURVA>>
+parametros  <- <<RESULTADO>>$coeficientes$estimativa
+texto_curva <- paste0(\"y = \", com_virgula(parametros[1], <<CASAS>>),
+                      if_else(parametros[2] < 0, \" - \", \" + \"),
+                      com_virgula(abs(parametros[2]), <<CASAS>>), \" × ln(x)\\n\",
+                      \"R² = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3),
+                      \"; n = \", nrow(pontos))",
+  polinomial = "
+# A equação e o R², escritos com vírgula decimal. Cada termo leva o seu sinal.
+<<NUMEROS_CURVA>>
+parametros  <- <<RESULTADO>>$coeficientes$estimativa
+termos      <- paste0(if_else(parametros[-1] < 0, \" - \", \" + \"),
+                      com_4_algarismos(abs(parametros[-1])),
+                      c(\"x\", \"x²\", \"x³\")[seq_along(parametros[-1])])
+texto_curva <- paste0(\"y = \", com_4_algarismos(parametros[1]), paste(termos, collapse = \"\"), \"\\n\",
+                      \"R² = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3),
+                      \"; n = \", nrow(pontos))",
+  logistica = "
+# A equação e o pseudo-R², escritos com vírgula decimal.
+<<NUMEROS_CURVA>>
+texto_curva <- paste0(\"y = \", com_virgula(assintota, <<CASAS>>), \" / [1 + exp(-\", com_4_algarismos(taxa_r),
+                      \" × (x \", if_else(ponto_medio < 0, \"+ \", \"- \"), com_virgula(abs(ponto_medio), <<CASAS>>), \"))]\\n\",
+                      \"pseudo-R² = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3),
                       \"; n = \", nrow(pontos))"
 )
 
@@ -542,8 +880,8 @@ trechos_curva_grafico$faixa <- "  geom_ribbon(data = linha_da_curva, aes(y = fit
 trechos_curva_grafico$linha <- "  geom_line(data = linha_da_curva, aes(y = fit), colour = \"#0F3B5F\", linewidth = 1)"
 trechos_curva_grafico$texto <- "  annotate(
     \"text\", label = texto_curva,
-    x = min(pontos$<<VARIAVEL_X>>), y = Inf,
-    hjust = 0, vjust = 1.2, lineheight = 1.1,
+    x = <<LADO_DO_TEXTO>>(pontos$<<VARIAVEL_X>>), y = Inf,
+    hjust = <<ALINHAR_TEXTO>>, vjust = 1.2, lineheight = 1.1,
     size = <<TAMANHO_COEFICIENTE>>, colour = \"#0F3B5F\"<<FAMILIA_TEXTO>>
   )"
 
@@ -562,9 +900,10 @@ marcadores_curva <- function(resultado) {
     QUATRO_ALGARISMOS = trecho_4_algarismos,
     REFERENCIA       = referencia,
     REFERENCIA_TEXTO = if (!is.null(referencia)) gsub(".", ",", format(referencia), fixed = TRUE),
-    ESCALA_AJUSTADOS = switch(resultado$nomes$curva,
-                              potencia = "Valores ajustados (logaritmo da resposta)",
-                              "Valores ajustados (pela curva)")
+    GRAU             = resultado$nomes$grau,
+    GRAU_ABAIXO      = if (!is.null(resultado$nomes$grau)) c("reta", "parábola")[resultado$nomes$grau - 1],
+    ESCALA_AJUSTADOS = if (is.element(resultado$nomes$curva, curvas_nos_logaritmos))
+      "Valores ajustados (logaritmo da resposta)" else "Valores ajustados (pela curva)"
   )
 }
 
@@ -770,6 +1109,17 @@ texto_legenda_figura <- paste0(
   ))
 }
 
+# Os alertas dos resíduos nas curvas ajustadas na unidade da resposta.
+trecho_alerta_dos_residuos <- "p_variancia < alfa ~
+    paste(\"A variância dos resíduos mudou ao longo da curva (Breusch-Pagan). Os parâmetros continuam\",
+          \"úteis, mas os intervalos são aproximados; confira o funil no gráfico dos resíduos.\"),
+  p_normal < alfa & amostra$usadas >= 30 ~
+    paste(\"Os resíduos se afastaram da normalidade, mas com 30 ou mais observações a curva é pouco\",
+          \"sensível a esse desvio. Confira no gráfico Q-Q se não há valores extremos.\"),
+  p_normal < alfa ~
+    paste(\"Os resíduos se afastaram da normalidade, e a amostra é pequena. Avalie o tamanho do\",
+          \"desvio no gráfico Q-Q.\"),"
+
 receitas_textos$curva_von_bertalanffy <- preencher_receita(receita_textos_curva, list(
   DA_CURVA = "
 linf <- coeficientes[1, ]
@@ -809,15 +1159,7 @@ texto_alerta <- case_when(
     paste0(\"O *t*0 ficou muito incerto (\", ic_t0, \"): a menor idade da amostra é \",
            com_virgula(faixa$minimo[1], <<CASAS>>), \", e o começo da curva é extrapolação. Faltam \",
            \"indivíduos jovens, e a incerteza do *t*0 passa também para o *k*.\"),
-  p_variancia < alfa ~
-    paste(\"A variância dos resíduos mudou ao longo da curva (Breusch-Pagan). Os parâmetros continuam\",
-          \"úteis, mas os intervalos são aproximados; confira o funil no gráfico dos resíduos.\"),
-  p_normal < alfa & amostra$usadas >= 30 ~
-    paste(\"Os resíduos se afastaram da normalidade, mas com 30 ou mais observações a curva é pouco\",
-          \"sensível a esse desvio. Confira no gráfico Q-Q se não há valores extremos.\"),
-  p_normal < alfa ~
-    paste(\"Os resíduos se afastaram da normalidade, e a amostra é pequena. Avalie o tamanho do\",
-          \"desvio no gráfico Q-Q.\"),
+  <<ALERTA_DOS_RESIDUOS>>
   .default =
     paste(\"Os testes não detectaram desvios, mas o gráfico dos resíduos continua necessário. A curva\",
           \"descreve o crescimento médio da amostra, e não o de cada indivíduo.\")
@@ -840,7 +1182,275 @@ texto_legenda_figura <- paste0(
   \"linha, a curva de Von Bertalanffy; a faixa sombreada, o intervalo de confiança de <<NIVEL>>% da \",
   \"curva (pseudo-R² = \", com_virgula(ajuste$r2, 3), \"; *n* = \", amostra$usadas, \").\"
 )",
+  ALERTA_DOS_RESIDUOS = trecho_alerta_dos_residuos,
+  NUMEROS_CURVA       = trecho_numeros_curva
+))
+
+# A exponencial: a taxa b, lida como a mudança em proporção a cada unidade do
+# preditor e como o tempo de dobrar ou de cair à metade.
+receitas_textos$curva_exponencial <- preencher_receita(receita_textos_curva, list(
+  DA_CURVA = "
+a <- coeficientes$estimativa[1]
+b <- coeficientes[2, ]
+sobe     <- b$estimativa > 0
+com_zero <- b$ic_inf <= 0 & b$ic_sup >= 0
+b_com_ic <- paste0(com_4_algarismos(b$estimativa), \" (IC <<NIVEL>>%: \", com_4_algarismos(b$ic_inf),
+                   \" a \", com_4_algarismos(b$ic_sup), \")\")
+# Quanto a resposta muda, em %, a cada unidade do preditor; e quantas unidades
+# ela leva para dobrar (b positivo) ou para cair à metade (b negativo).
+mudanca  <- 100 * (exp(b$estimativa) - 1)
+dobro    <- log(2) / abs(b$estimativa)
+dobro_ic <- sort(log(2) / abs(c(b$ic_inf, b$ic_sup)))
+texto_teste <- paste0(
+  \"Na curva exponencial, a taxa *b* foi \", b_com_ic,
+  if_else(com_zero,
+          \", e o intervalo inclui o zero: os dados não mostram se <<ROTULO_RESPOSTA>> cresce ou diminui.\",
+          paste0(\": a cada unidade a mais de <<ROTULO_PREDITOR>>, <<ROTULO_RESPOSTA>> \",
+                 if_else(sobe, \"aumenta \", \"diminui \"), com_4_algarismos(abs(mudanca)), \"%. Nesse ritmo, \",
+                 if_else(sobe, \"dobra\", \"cai à metade\"), \" a cada \", com_4_algarismos(dobro),
+                 \" unidades do preditor (IC <<NIVEL>>%: \", com_4_algarismos(dobro_ic[1]), \" a \",
+                 com_4_algarismos(dobro_ic[2]), \").\"))
+)
+texto_equacao <- paste0(
+  \"A curva ajustada foi <<ROTULO_RESPOSTA>> = \", com_4_algarismos(a), \" × exp(\",
+  com_4_algarismos(b$estimativa), \" × <<ROTULO_PREDITOR>>).\"
+)
+texto_ajuste <- paste0(
+  \"Na reta dos logaritmos, em que a curva foi ajustada, o modelo explicou \",
+  com_virgula(100 * ajuste$r2, 1), \"% da variação (R² = \", com_virgula(ajuste$r2, 3), \"). \",
+  \"A curva estima a mediana de <<ROTULO_RESPOSTA>>; para estimar a média, multiplica-se pelo \",
+  \"fator de correção \", com_virgula(ajuste$fator_correcao, 3), \".\"
+)",
+  ALERTA = "
+texto_alerta <- case_when(
+  com_zero ~
+    paste(\"O intervalo da taxa *b* inclui o zero: com estes dados, uma curva exponencial não descreve\",
+          \"a relação melhor do que um valor constante.\"),
+  p_variancia < alfa ~
+    paste(\"Mesmo no logaritmo, a variância dos resíduos mudou ao longo da curva (Breusch-Pagan): a\",
+          \"variação pode não ser proporcional à resposta. Os intervalos são aproximados; confira o\",
+          \"funil no gráfico dos resíduos.\"),
+  p_normal < alfa & amostra$usadas >= 30 ~
+    paste(\"Os resíduos se afastaram da normalidade, mas com 30 ou mais observações a curva é pouco\",
+          \"sensível a esse desvio. Confira no gráfico Q-Q se não há valores extremos.\"),
+  p_normal < alfa ~
+    paste(\"Os resíduos se afastaram da normalidade, e a amostra é pequena. Avalie o tamanho do\",
+          \"desvio no gráfico Q-Q.\"),
+  .default =
+    paste(\"Os testes não detectaram desvios, mas confira o gráfico dos resíduos: uma curvatura nele diz\",
+          \"que a proporção não é constante. Nada cresce em exponencial para sempre: a curva vale só\",
+          \"para a faixa medida.\")
+)",
+  FECHO = "
+texto_sintese <- paste0(
+  \"Em \", amostra$usadas, \" observações, a curva exponencial descreveu <<ROTULO_RESPOSTA>> em função de \",
+  \"<<ROTULO_PREDITOR>>, com taxa *b* = \", b_com_ic, \".\"
+)
+texto_nota_tabela <- paste0(
+  \"Curva y = a × exp(b × x), ajustada pela reta do logaritmo natural da resposta. a: resposta em x = 0; \",
+  \"b: taxa por unidade do preditor. EP: erro padrão; IC: intervalo de confiança de <<NIVEL>>%.\"
+)
+texto_legenda_figura <- paste0(
+  \"Relação entre <<ROTULO_PREDITOR>> e <<ROTULO_RESPOSTA>>. Os pontos representam as observações; a \",
+  \"linha, a curva exponencial ajustada pela reta dos logaritmos; a faixa sombreada, o intervalo de \",
+  \"confiança de <<NIVEL>>% da curva (R² = \", com_virgula(ajuste$r2, 3), \" no logaritmo; *n* = \",
+  amostra$usadas, \").\"
+)",
   NUMEROS_CURVA = trecho_numeros_curva
+))
+
+# A logarítmica: o b, lido como a mudança da resposta quando o preditor dobra.
+receitas_textos$curva_logaritmica <- preencher_receita(receita_textos_curva, list(
+  DA_CURVA = "
+a <- coeficientes[1, ]
+b <- coeficientes[2, ]
+com_zero <- b$ic_inf <= 0 & b$ic_sup >= 0
+b_com_ic <- paste0(com_virgula(b$estimativa, <<CASAS>>), \" (IC <<NIVEL>>%: \", com_virgula(b$ic_inf, <<CASAS>>),
+                   \" a \", com_virgula(b$ic_sup, <<CASAS>>), \")\")
+# Quando x dobra, ln(x) aumenta ln(2): a resposta muda em b × ln(2).
+dobro    <- abs(b$estimativa) * log(2)
+dobro_ic <- sort(abs(c(b$ic_inf, b$ic_sup)) * log(2))
+texto_teste <- paste0(
+  \"Na curva logarítmica, o coeficiente *b* foi \", b_com_ic,
+  if_else(com_zero,
+          \", e o intervalo inclui o zero: os dados não mostram se <<ROTULO_RESPOSTA>> aumenta ou diminui.\",
+          paste0(\": cada vez que <<ROTULO_PREDITOR>> dobra, <<ROTULO_RESPOSTA>> \",
+                 if_else(b$estimativa > 0, \"aumenta \", \"diminui \"), com_virgula(dobro, <<CASAS>>),
+                 \" (IC <<NIVEL>>%: \", com_virgula(dobro_ic[1], <<CASAS>>), \" a \",
+                 com_virgula(dobro_ic[2], <<CASAS>>), \").\"))
+)
+texto_equacao <- paste0(
+  \"A curva ajustada foi <<ROTULO_RESPOSTA>> = \", com_virgula(a$estimativa, <<CASAS>>),
+  if_else(b$estimativa < 0, \" - \", \" + \"), com_virgula(abs(b$estimativa), <<CASAS>>),
+  \" × ln(<<ROTULO_PREDITOR>>).\"
+)
+texto_ajuste <- paste0(
+  \"A curva explicou \", com_virgula(100 * ajuste$r2, 1), \"% da variação de <<ROTULO_RESPOSTA>> (R² = \",
+  com_virgula(ajuste$r2, 3), \"), com erro padrão dos resíduos de \", com_virgula(ajuste$erro_padrao, <<CASAS>>),
+  \", na unidade da medida.\"
+)",
+  ALERTA = "
+texto_alerta <- case_when(
+  com_zero ~
+    paste(\"O intervalo do *b* inclui o zero: com estes dados, a curva não descreve a relação melhor do\",
+          \"que um valor constante.\"),
+  <<ALERTA_DOS_RESIDUOS>>
+  .default =
+    paste(\"Os testes não detectaram desvios, mas o gráfico dos resíduos continua necessário. A curva\",
+          \"logarítmica muda cada vez mais devagar, mas nunca para: ela não tem um valor máximo, e\",
+          \"por isso não estima o tamanho final de um peixe.\")
+)",
+  FECHO = "
+texto_sintese <- paste0(
+  \"Em \", amostra$usadas, \" observações, a curva logarítmica descreveu <<ROTULO_RESPOSTA>> em função de \",
+  \"<<ROTULO_PREDITOR>>, com *b* = \", b_com_ic, \".\"
+)
+texto_nota_tabela <- paste0(
+  \"Curva y = a + b × ln(x), com o logaritmo natural, por mínimos quadrados. a: resposta em x = 1; b × ln(2): \",
+  \"mudança da resposta quando x dobra. EP: erro padrão; IC: intervalo de confiança de <<NIVEL>>%.\"
+)
+texto_legenda_figura <- paste0(
+  \"Relação entre <<ROTULO_PREDITOR>> e <<ROTULO_RESPOSTA>>. Os pontos representam as observações; a \",
+  \"linha, a curva logarítmica; a faixa sombreada, o intervalo de confiança de <<NIVEL>>% da curva (R² = \",
+  com_virgula(ajuste$r2, 3), \"; *n* = \", amostra$usadas, \").\"
+)",
+  ALERTA_DOS_RESIDUOS = trecho_alerta_dos_residuos,
+  NUMEROS_CURVA       = trecho_numeros_curva
+))
+
+# A polinomial: o teste do termo de maior grau e, na parábola, o vértice.
+texto_vertice_da_parabola <- "
+# O vértice só entra no texto quando o intervalo dele cai na faixa medida.
+vertice       <- <<RESULTADO>>$vertice
+texto_vertice <- if_else(vertice$na_faixa, paste0(
+  \" A curva tem um \", vertice$tipo, \" em <<ROTULO_PREDITOR>> = \", com_4_algarismos(vertice$preditor),
+  \" (IC <<NIVEL>>%, aproximado: \", com_4_algarismos(vertice$ic_inf), \" a \", com_4_algarismos(vertice$ic_sup),
+  \"), onde <<ROTULO_RESPOSTA>> estimado é \", com_4_algarismos(vertice$resposta), \".\"), \"\")"
+
+receitas_textos$curva_polinomial <- function(resultado) {
+  preencher_receita(receita_textos_curva, list(
+    DA_CURVA = "
+teste   <- <<RESULTADO>>$teste
+melhora <- teste$p < alfa
+<<VERTICE>>
+texto_teste <- paste0(
+  \"Na curva polinomial de grau <<GRAU>>, o termo de maior grau \",
+  if_else(melhora, \"melhorou o ajuste em relação a uma <<GRAU_ABAIXO>>\",
+          \"não mostrou melhora em relação a uma <<GRAU_ABAIXO>>\"),
+  \" (*t*(\", teste$gl, \") = \", com_virgula(teste$t), \"; \", texto_p(teste$p), \").\", texto_vertice
+)
+parametros <- coeficientes$estimativa
+termos <- paste0(if_else(parametros[-1] < 0, \" - \", \" + \"), com_4_algarismos(abs(parametros[-1])),
+                 \" × \", c(\"x\", \"x²\", \"x³\")[seq_along(parametros[-1])])
+texto_equacao <- paste0(
+  \"A curva ajustada foi y = \", com_4_algarismos(parametros[1]), paste(termos, collapse = \"\"),
+  \", em que y é <<ROTULO_RESPOSTA>> e x é <<ROTULO_PREDITOR>>.\"
+)
+texto_ajuste <- paste0(
+  \"A curva explicou \", com_virgula(100 * ajuste$r2, 1), \"% da variação de <<ROTULO_RESPOSTA>> (R² = \",
+  com_virgula(ajuste$r2, 3), \"), com erro padrão dos resíduos de \", com_virgula(ajuste$erro_padrao, <<CASAS>>),
+  \", na unidade da medida.\"
+)",
+    VERTICE = if (is.null(resultado$vertice)) "texto_vertice <- \"\"" else texto_vertice_da_parabola,
+    ALERTA = "
+texto_alerta <- case_when(
+  !melhora ~
+    paste(\"O termo de maior grau não mostrou melhora: a curva mais simples, uma <<GRAU_ABAIXO>>, descreve\",
+          \"estes dados quase tão bem e é mais fácil de explicar.\"),
+  <<ALERTA_DOS_RESIDUOS>>
+  .default =
+    paste(\"Os testes não detectaram desvios, mas o gráfico dos resíduos continua necessário. Os\",
+          \"coeficientes de um polinômio não têm significado biológico próprio, e a curva pode subir ou\",
+          \"descer muito logo depois da faixa medida: não a use fora dela.\")
+)",
+    FECHO = "
+texto_sintese <- paste0(
+  \"Em \", amostra$usadas, \" observações, a curva polinomial de grau <<GRAU>> descreveu <<ROTULO_RESPOSTA>> em \",
+  \"função de <<ROTULO_PREDITOR>> (R² = \", com_virgula(ajuste$r2, 3), \"). O termo de maior grau \",
+  if_else(melhora, \"melhorou\", \"não melhorou\"), \" o ajuste (\", texto_p(teste$p), \").\", texto_vertice
+)
+texto_nota_tabela <- paste0(
+  \"Curva \", if_else(teste$parametro == \"c\", \"y = a + b × x + c × x²\", \"y = a + b × x + c × x² + d × x³\"),
+  \", por mínimos quadrados. EP: erro padrão; IC: intervalo de confiança de <<NIVEL>>%. O t e o p testam se o \",
+  \"termo de maior grau melhora a curva.\"
+)
+texto_legenda_figura <- paste0(
+  \"Relação entre <<ROTULO_PREDITOR>> e <<ROTULO_RESPOSTA>>. Os pontos representam as observações; a \",
+  \"linha, a curva polinomial de grau <<GRAU>>; a faixa sombreada, o intervalo de confiança de <<NIVEL>>% da \",
+  \"curva (R² = \", com_virgula(ajuste$r2, 3), \"; *n* = \", amostra$usadas, \").\"
+)",
+    ALERTA_DOS_RESIDUOS = trecho_alerta_dos_residuos,
+    NUMEROS_CURVA       = trecho_numeros_curva
+  ))
+}
+
+# A logística: a assíntota, o ponto médio e a taxa.
+receitas_textos$curva_logistica <- preencher_receita(receita_textos_curva, list(
+  DA_CURVA = "
+assintota   <- coeficientes[1, ]
+taxa_r      <- coeficientes[2, ]
+ponto_medio <- coeficientes[3, ]
+ic_assintota <- paste0(\"IC <<NIVEL>>%: \", com_virgula(assintota$ic_inf, <<CASAS>>), \" a \",
+                       com_virgula(assintota$ic_sup, <<CASAS>>))
+ic_taxa      <- paste0(\"IC <<NIVEL>>%: \", com_4_algarismos(taxa_r$ic_inf), \" a \", com_4_algarismos(taxa_r$ic_sup))
+ic_ponto     <- paste0(\"IC <<NIVEL>>%: \", com_virgula(ponto_medio$ic_inf, <<CASAS>>), \" a \",
+                       com_virgula(ponto_medio$ic_sup, <<CASAS>>))
+texto_teste <- paste0(
+  \"Pela curva logística, a assíntota foi \", com_virgula(assintota$estimativa, <<CASAS>>), \" (\", ic_assintota,
+  \"), a taxa *r* foi \", com_4_algarismos(taxa_r$estimativa), \" (\", ic_taxa, \") e o ponto médio foi \",
+  com_virgula(ponto_medio$estimativa, <<CASAS>>), \" (\", ic_ponto, \"). No ponto médio, <<ROTULO_RESPOSTA>> é a \",
+  \"metade da assíntota e cresce mais depressa.\"
+)
+texto_equacao <- paste0(
+  \"A curva ajustada foi <<ROTULO_RESPOSTA>> = \", com_virgula(assintota$estimativa, <<CASAS>>), \" / [1 + exp(-\",
+  com_4_algarismos(taxa_r$estimativa), \" × (<<ROTULO_PREDITOR>> \",
+  if_else(ponto_medio$estimativa < 0, \"+ \", \"- \"), com_virgula(abs(ponto_medio$estimativa), <<CASAS>>), \"))].\"
+)
+texto_ajuste <- paste0(
+  \"A curva explicou \", com_virgula(100 * ajuste$r2, 1), \"% da variação de <<ROTULO_RESPOSTA>> (pseudo-R² = \",
+  com_virgula(ajuste$r2, 3), \"), com erro padrão dos resíduos de \", com_virgula(ajuste$erro_padrao, <<CASAS>>),
+  \", na unidade da medida.\"
+)",
+  ALERTA = "
+maior_medido <- faixa$maximo[2]
+texto_alerta <- case_when(
+  assintota$ic_sup > 1.5 * maior_medido ~
+    paste0(\"A assíntota pode passar muito do maior valor medido (\", com_virgula(maior_medido, <<CASAS>>),
+           \"): faltam observações perto do fim do crescimento, e ela sai de uma extrapolação.\"),
+  any(coeficientes$ic_por == \"aproximado\") ~
+    paste(\"O intervalo de confiança mais exato (de perfil) não fechou para todos os parâmetros, sinal\",
+          \"de que os dados os definem mal; os intervalos são aproximados.\"),
+  ponto_medio$estimativa < faixa$minimo[1] | ponto_medio$estimativa > faixa$maximo[1] ~
+    paste(\"O ponto médio ficou fora da faixa medida: os dados só mostram uma parte do S, e a outra é\",
+          \"extrapolação. Inclua o que falta ou compare com outra curva.\"),
+  <<ALERTA_DOS_RESIDUOS>>
+  .default =
+    paste(\"Os testes não detectaram desvios, mas o gráfico dos resíduos continua necessário. A curva\",
+          \"supõe que a resposta começa perto de zero; se ela começa num valor maior, os resíduos do\",
+          \"começo se afastam.\")
+)
+texto_alerta <- paste(texto_alerta, \"Se o mesmo indivíduo foi medido várias vezes, as observações não são\",
+                      \"independentes, e os intervalos ficam estreitos demais.\")",
+  FECHO = "
+texto_sintese <- paste0(
+  \"Em \", amostra$usadas, \" observações, a curva logística estimou a assíntota de <<ROTULO_RESPOSTA>> em \",
+  com_virgula(assintota$estimativa, <<CASAS>>), \" (\", ic_assintota, \") e o ponto médio em <<ROTULO_PREDITOR>> = \",
+  com_virgula(ponto_medio$estimativa, <<CASAS>>), \" (\", ic_ponto, \"). A curva vale para a faixa medida, de \",
+  com_virgula(faixa$minimo[1], <<CASAS>>), \" a \", com_virgula(faixa$maximo[1], <<CASAS>>), \".\"
+)
+texto_nota_tabela <- paste0(
+  \"Curva y = assíntota / [1 + exp(-r × (x - ponto médio))], por mínimos quadrados não lineares. Assíntota: \",
+  \"valor em que o crescimento para; r: taxa; ponto médio: x em que y é a metade da assíntota. EP: erro \",
+  \"padrão; IC: intervalo de confiança de <<NIVEL>>%, \",
+  if_else(all(coeficientes$ic_por == \"perfil\"), \"pelo perfil de verossimilhança\", \"aproximado\"), \".\"
+)
+texto_legenda_figura <- paste0(
+  \"Relação entre <<ROTULO_PREDITOR>> e <<ROTULO_RESPOSTA>>. Os pontos representam as observações; a \",
+  \"linha, a curva logística; a faixa sombreada, o intervalo de confiança de <<NIVEL>>% da \",
+  \"curva (pseudo-R² = \", com_virgula(ajuste$r2, 3), \"; *n* = \", amostra$usadas, \").\"
+)",
+  ALERTA_DOS_RESIDUOS = trecho_alerta_dos_residuos,
+  NUMEROS_CURVA       = trecho_numeros_curva
 ))
 
 # Os diagnósticos: os resíduos do modelo ajustado (na potência, os da reta dos
@@ -908,18 +1518,70 @@ tabela |>
   <<TEMA>> <<NOTA>>", fixed = TRUE)
 }
 
-receitas_tabela_teste$curva_von_bertalanffy <- "<<NUMEROS>>
+# As curvas do nls(): a taxa (k ou r) é pequena e pede mais algarismos.
+tabela_dos_parametros_nls <- "<<NUMEROS>>
 <<QUATRO_ALGARISMOS>>
 
-# 2. A tabela dos parâmetros, com o erro padrão e o intervalo de confiança. O k
+# 2. A tabela dos parâmetros, com o erro padrão e o intervalo de confiança. O <<TAXA>>
 #    vai com quatro algarismos, porque é pequeno.
 tabela <- <<RESULTADO>>$coeficientes |>
   transmute(Parâmetro  = parametro,
-            Estimativa = if_else(parametro == \"k\", com_4_algarismos(estimativa), com_virgula(estimativa, <<CASAS>>)),
-            EP         = if_else(parametro == \"k\", com_4_algarismos(ep), com_virgula(ep, <<CASAS>>)),
-            `<<ROTULO_IC>>`   = if_else(parametro == \"k\",
+            Estimativa = if_else(parametro == \"<<TAXA>>\", com_4_algarismos(estimativa), com_virgula(estimativa, <<CASAS>>)),
+            EP         = if_else(parametro == \"<<TAXA>>\", com_4_algarismos(ep), com_virgula(ep, <<CASAS>>)),
+            `<<ROTULO_IC>>`   = if_else(parametro == \"<<TAXA>>\",
                                  paste(com_4_algarismos(ic_inf), \"a\", com_4_algarismos(ic_sup)),
                                  paste(com_virgula(ic_inf, <<CASAS>>), \"a\", com_virgula(ic_sup, <<CASAS>>))))
+
+# 3. A tabela no tema escolhido.
+tabela |>
+  <<TEMA>> <<NOTA>>"
+
+receitas_tabela_teste$curva_von_bertalanffy <- gsub("<<TAXA>>", "k", tabela_dos_parametros_nls, fixed = TRUE)
+receitas_tabela_teste$curva_logistica       <- gsub("<<TAXA>>", "r", tabela_dos_parametros_nls, fixed = TRUE)
+
+receitas_tabela_teste$curva_exponencial <- "<<NUMEROS>>
+<<QUATRO_ALGARISMOS>>
+
+# 2. A tabela dos parâmetros, com o erro padrão e o intervalo de confiança, em
+#    quatro algarismos: a taxa b costuma ser pequena.
+tabela <- <<RESULTADO>>$coeficientes |>
+  transmute(Parâmetro  = parametro,
+            Estimativa = com_4_algarismos(estimativa),
+            EP         = com_4_algarismos(ep),
+            `<<ROTULO_IC>>`   = paste(com_4_algarismos(ic_inf), \"a\", com_4_algarismos(ic_sup)))
+
+# 3. A tabela no tema escolhido.
+tabela |>
+  <<TEMA>> <<NOTA>>"
+
+receitas_tabela_teste$curva_logaritmica <- "<<NUMEROS>>
+
+# 2. A tabela dos parâmetros, com o erro padrão e o intervalo de confiança.
+tabela <- <<RESULTADO>>$coeficientes |>
+  transmute(Parâmetro  = parametro,
+            Estimativa = com_virgula(estimativa, <<CASAS>>),
+            EP         = com_virgula(ep, <<CASAS>>),
+            `<<ROTULO_IC>>`   = paste(com_virgula(ic_inf, <<CASAS>>), \"a\", com_virgula(ic_sup, <<CASAS>>)))
+
+# 3. A tabela no tema escolhido.
+tabela |>
+  <<TEMA>> <<NOTA>>"
+
+receitas_tabela_teste$curva_polinomial <- "<<NUMEROS>>
+<<QUATRO_ALGARISMOS>>
+
+# 2. A tabela dos parâmetros, em quatro algarismos: os dos termos maiores
+#    costumam ser pequenos. O t e o p ficam na última linha, a do termo de
+#    maior grau.
+teste  <- <<RESULTADO>>$teste
+tabela <- <<RESULTADO>>$coeficientes |>
+  transmute(Parâmetro  = parametro,
+            Termo      = c(\"constante\", \"x\", \"x²\", \"x³\")[seq_along(parametro)],
+            Estimativa = com_4_algarismos(estimativa),
+            EP         = com_4_algarismos(ep),
+            `<<ROTULO_IC>>`   = paste(com_4_algarismos(ic_inf), \"a\", com_4_algarismos(ic_sup)),
+            t          = com_virgula(if_else(parametro == teste$parametro, teste$t, NA)),
+            p          = texto_p(if_else(parametro == teste$parametro, teste$p, NA)))
 
 # 3. A tabela no tema escolhido.
 tabela |>
@@ -954,18 +1616,33 @@ tabela <- <<RESULTADO>>$ajuste |>
 tabela |>
   <<TEMA>> <<NOTA>>"
 
+receitas_tabela_resumo$curva_exponencial <- receitas_tabela_resumo$curva_potencia
+receitas_tabela_resumo$curva_logistica   <- receitas_tabela_resumo$curva_von_bertalanffy
+# Na unidade da resposta, por mínimos quadrados comuns: é o R², sem o pseudo.
+receitas_tabela_resumo$curva_logaritmica <- sub("`Pseudo-R²`                ", "`R²`                       ",
+                                                receitas_tabela_resumo$curva_von_bertalanffy, fixed = TRUE)
+receitas_tabela_resumo$curva_polinomial  <- receitas_tabela_resumo$curva_logaritmica
+
 
 # Exibição no console ----------------------------------------------------------
 
 #' @export
 print.clara_curva <- function(x, ...) {
-  potencia <- x$nomes$curva == "potencia"
+  # A equação geral e o jeito de ajustar, para cada curva.
+  equacao <- c(
+    potencia        = "y = a × x^b, pela reta dos logaritmos naturais",
+    von_bertalanffy = "L = Linf × [1 - exp(-k × (t - t0))], por mínimos quadrados não lineares",
+    exponencial     = "y = a × exp(b × x), pela reta do logaritmo natural da resposta",
+    logaritmica     = "y = a + b × ln(x), por mínimos quadrados",
+    polinomial      = paste0("y = a + b × x + c × x²", if (isTRUE(x$nomes$grau == 3)) " + d × x³",
+                             ", por mínimos quadrados"),
+    logistica       = "y = assíntota / [1 + exp(-r × (x - ponto médio))], por mínimos quadrados não lineares"
+  )[[x$nomes$curva]]
+  nos_logaritmos <- is.element(x$nomes$curva, curvas_nos_logaritmos)
 
   # Título, equação geral e tamanho da amostra.
-  cat("\nCurva de ", if (potencia) "potência" else "Von Bertalanffy", ": ", x$nomes$rotulo_resposta,
-      " em função de ", x$nomes$rotulo_preditor, "\n", sep = "")
-  cat(if (potencia) "y = a × x^b, pela reta dos logaritmos naturais" else
-    "L = Linf × [1 - exp(-k × (t - t0))], por mínimos quadrados não lineares", "\n", sep = "")
+  cat("\n", sub("^c", "C", nome_da_curva(x$nomes$curva, x$nomes$grau)), ": ", x$nomes$rotulo_resposta,
+      " em função de ", x$nomes$rotulo_preditor, "\n", equacao, "\n", sep = "")
   cat(x$amostra$usadas, "observações")
   if (x$amostra$excluidas > 0) {
     cat(" (", x$amostra$excluidas, " de ", x$amostra$total,
@@ -973,10 +1650,21 @@ print.clara_curva <- function(x, ...) {
   }
   cat("\n")
 
-  # Os parâmetros e, na potência, a comparação de b com a referência.
+  # Os parâmetros; na potência, a comparação de b com a referência; na
+  # polinomial, o teste do termo de maior grau e o vértice da parábola.
   cat("\n# Parâmetros\n")
   print(x$coeficientes)
-  if (!is.null(x$teste)) {
+  if (x$nomes$curva == "polinomial") {
+    cat("\n# Teste: o termo de grau ", x$nomes$grau, " melhora a curva?\n", sep = "")
+    print(x$teste)
+    cat("t = ", formatar_numero(x$teste$t), "; ", formatar_p(x$teste$p, no_texto = TRUE), ": ",
+        if (x$teste$p < 1 - x$nomes$confianca) "há" else "não há", " evidência de melhora.\n", sep = "")
+    if (!is.null(x$vertice)) {
+      cat("\n# Vértice da parábola\n")
+      print(x$vertice)
+      if (!x$vertice$na_faixa) cat("O intervalo do vértice sai da faixa medida: ele não descreve os dados.\n")
+    }
+  } else if (!is.null(x$teste)) {
     cat("\n# Teste: b difere de ", format(x$teste$referencia, decimal.mark = ","), "?\n", sep = "")
     print(x$teste)
     cat("b = ", formatar_numero(x$teste$estimativa, 3), "; ", formatar_p(x$teste$p, no_texto = TRUE), ": ",
@@ -985,9 +1673,10 @@ print.clara_curva <- function(x, ...) {
 
   # O ajuste, os pressupostos e as observações para conferir.
   cat("\n# Ajuste\n")
-  cat(if (potencia) "R² (nos logaritmos) = " else "Pseudo-R² = ", formatar_numero(x$ajuste$r2, 3),
+  cat(if (nos_logaritmos) "R² (nos logaritmos) = " else if (inherits(x$modelo, "nls")) "Pseudo-R² = " else
+    "R² = ", formatar_numero(x$ajuste$r2, 3),
       "; erro padrão dos resíduos = ", formatar_numero(x$ajuste$erro_padrao, 3),
-      if (potencia) paste0("; fator de correção para a média = ",
+      if (nos_logaritmos) paste0("; fator de correção para a média = ",
                            formatar_numero(x$ajuste$fator_correcao, 3)), "\n", sep = "")
   cat("\n# Pressupostos\n")
   print(x$pressupostos)
@@ -1001,6 +1690,7 @@ print.clara_curva <- function(x, ...) {
 
   # Um lembrete das partes que podem ser abertas com $.
   cat("\nPartes do resultado: $coeficientes ", if (!is.null(x$teste)) "$teste ",
+      if (!is.null(x$vertice)) "$vertice ",
       "$ajuste $pressupostos $extremos $faixa $amostra $dados $modelo\n", sep = "")
 
   invisible(x)

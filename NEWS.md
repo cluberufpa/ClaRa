@@ -1,3 +1,13 @@
+# clara 0.29.0
+
+- `modelar_curva()` ganhou quatro curvas (sessão 7 do plano da V1):
+  - `curva = "exponencial"`: y = a × exp(b × x), pela reta do logaritmo da resposta. As frases dizem quanto a resposta muda, em %, a cada unidade do preditor, e em quanto tempo ela dobra ou cai à metade;
+  - `curva = "logaritmica"`: y = a + b × ln(x), lida como a mudança da resposta cada vez que o preditor dobra;
+  - `curva = "polinomial"`, com `grau = 2` ou `grau = 3` sempre escrito: `$teste` diz se o termo de maior grau melhora a curva e, com grau 2, `$vertice` traz o ponto de máximo ou de mínimo;
+  - `curva = "logistica"`: o crescimento em S, com a assíntota, a taxa r e o ponto médio. Quando não se ajusta, a mensagem diz que parte do S falta nos dados.
+- `grafico_dispersao()`: numa curva que desce, a equação vai para o canto direito, que fica livre.
+- `exemplos/curvas_da_pesca.R` agora mostra as seis curvas.
+
 # clara 0.28.0
 
 - Função nova `modelar_curva()`: que curva descreve a relação? (sessão 6 do plano da V1). A curva é escrita na chamada:
