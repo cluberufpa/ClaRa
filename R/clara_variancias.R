@@ -1016,9 +1016,9 @@ boxplot_das_variancias <- function(resultado, nome_resultado, rotulo_resposta, r
     linetype = \"dashed\", linewidth = 0.8, colour = \"#E76F51\"
   ) +
   annotate(
-    \"text\", x = 0.5, y = barras$media + <<DP_REFERENCIA>>,
-    label = \"média ± DP de referência (<<TEXTO_REFERENCIA>>)\",
-    hjust = -0.02, vjust = -0.6, size = <<TAMANHO_ROTULO>>, colour = \"#E76F51\"<<FAMILIA_TEXTO>>
+    \"text\", x = Inf, y = barras$media + <<DP_REFERENCIA>>,
+    label = \"DP de referência (<<TEXTO_REFERENCIA>>)\",
+    hjust = 1.02, vjust = -0.6, size = <<TAMANHO_ROTULO>>, colour = \"#E76F51\"<<FAMILIA_TEXTO>>
   ) +",
     EIXO_X          = if (com_grupos) "\"<<ROTULO_GRUPOS>>\"" else "NULL"
   ))
