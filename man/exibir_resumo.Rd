@@ -46,6 +46,8 @@ e o intervalo de confiança da média;
 central dos dados (do 1º ao 3º quartil);
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 padrão dos resíduos e o teste F);
+\item \strong{retas por grupo}: uma linha por grupo, com n, o intercepto, a
+inclinação com o intervalo e a letra, e o R²;
 \item \strong{correlação}: uma linha por variável, com média ± desvio padrão
 (Pearson) ou mediana e quartis (Spearman);
 \item \strong{descrição}: uma linha por variável e grupo, com a medida escolhida em

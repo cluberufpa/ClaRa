@@ -5,8 +5,9 @@
 #  Tudo da pergunta "uma variável acompanha a outra?": a análise
 #  (relacionar_variaveis(), uma regressão linear simples), a figura principal
 #  (grafico_reta()), as receitas que as funções para qualquer análise usam
-#  com a regressão e o relatório no console. A correlação (correlacao =), da
-#  mesma função, mora em clara_correlacao.R.
+#  com a regressão e o relatório no console. A correlação (correlacao =) e as
+#  retas por grupo (grupos =), da mesma função, moram em clara_correlacao.R e
+#  em clara_retas.R.
 # =============================================================================
 
 
@@ -23,6 +24,14 @@
 #'
 #' Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em média, a cada unidade do preditor (a inclinação), e quanto da variação da resposta a reta explica (o R²). Use quando as duas medidas são numéricas e a dispersão mostra uma relação que se parece com uma reta.
 #'
+#' **Com `grupos = `**, cada grupo ganha a sua reta, e a pergunta passa a ser: a relação muda de um grupo para outro? São duas perguntas, em ordem. As inclinações diferem? É o teste da interação entre o preditor e os grupos. Se não diferem, as alturas das retas diferem? `resultado$conclusao` guarda a resposta:
+#'
+#' - `"inclinacoes_diferentes"`: a resposta muda mais depressa em uns grupos do que em outros. As inclinações são comparadas duas a duas, com o ajuste de Tukey;
+#' - `"paralelas"`: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com [comparar_medias()] e `covariavel = `;
+#' - `"uma_reta"`: não há evidência de diferença nem na inclinação nem na altura. Uma reta só, sem `grupos`, descreve todos.
+#'
+#' A ANCOVA parte da outra ponta: **supõe** retas paralelas e pergunta se as médias dos grupos diferem com a covariável no mesmo valor. Aqui, o paralelismo é a própria pergunta. O modelo guardado é sempre o que se pediu, com uma reta por grupo; a inclinação comum e a reta única ficam ao lado, para as outras duas leituras.
+#'
 #' **Sem resposta nem preditor**, com `variavel_x = `, `variavel_y = ` e `correlacao = `, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
 #'
 #' - `correlacao = "pearson"`: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
@@ -38,8 +47,10 @@
 #' @param dados a tabela, com uma linha por observação
 #' @param resposta a coluna numérica que se quer explicar (peso, altura...)
 #' @param preditor a coluna numérica que acompanha a resposta (comprimento, idade...)
+#' @param grupos a coluna com os grupos (sexo, espécie, local), para ajustar uma reta em cada um e comparar as retas; sem ela (NULL, o padrão), uma reta só, a de todas as observações
 #' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.
 #' @param rotulo_preditor como chamar o preditor nos gráficos e nos textos (ex.: "Comprimento (cm)"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los
+#' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Sexo"); sem ele, vai o nome da coluna
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param avaliar_autocorrelacao TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento
 #' @param variavel_x,variavel_y as duas colunas numéricas da correlação, no lugar de resposta e preditor; a primeira vai ao eixo x da figura. Trocá-las de lugar não muda o coeficiente
@@ -57,6 +68,15 @@
 #' - `resultado$amostra`: observações no total, usadas e excluídas
 #' - `resultado$dados`: as observações usadas, com `linha_da_base` (a posição de cada uma na tabela original)
 #' - `resultado$modelo`: o modelo do R (lm), para quem quiser ir além
+#'
+#' Com `grupos`, no lugar de `$coeficientes` vêm:
+#'
+#' - `resultado$retas`: a reta de cada grupo, com n, intercepto, inclinação (erro padrão, intervalo, t e p), R², a faixa do preditor e a letra das comparações
+#' - `resultado$teste`: o teste das inclinações e, se elas não diferem, o das alturas
+#' - `resultado$conclusao`: qual das três leituras vale
+#' - `resultado$pares`: as inclinações duas a duas (Tukey)
+#' - `resultado$inclinacao_comum` e `resultado$alturas_paralelas`: as retas paralelas
+#' - `resultado$reta_unica`: a reta de todas as observações juntas
 #'
 #' Na correlação, as partes são outras:
 #'
@@ -80,6 +100,13 @@
 #' resultado
 #' resultado$coeficientes
 #'
+#' # Uma reta por grupo: o diâmetro acompanha o comprimento do mesmo jeito
+#' # nos dois sexos do abalone?
+#' carregar_dados("abalone_adultos") |>
+#'   relacionar_variaveis(resposta = diametro_mm,
+#'                        preditor = comprimento_mm,
+#'                        grupos   = sexo)
+#'
 #' # Correlação: a captura de solhas acompanha o oxigênio do fundo?
 #' carregar_dados("solha_baltico_2008_t4") |>
 #'   relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l,
@@ -91,8 +118,10 @@
 relacionar_variaveis <- function(dados,
                                  resposta               = NULL,
                                  preditor               = NULL,
+                                 grupos                 = NULL,
                                  rotulo_resposta        = NULL,
                                  rotulo_preditor        = NULL,
+                                 rotulo_grupos          = NULL,
                                  confianca              = 0.95,
                                  avaliar_autocorrelacao = FALSE,
                                  variavel_x             = NULL,
@@ -106,9 +135,10 @@ relacionar_variaveis <- function(dados,
   # Guardamos o nome da tabela que o aluno usou (peixes, por exemplo).
   nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
 
-  # Guardamos os nomes das duas colunas, como o aluno as escreveu.
+  # Guardamos os nomes das colunas, como o aluno as escreveu.
   coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
   coluna_preditor <- coluna_opcional(rlang::enquo(preditor))
+  coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
   coluna_x        <- coluna_opcional(rlang::enquo(variavel_x))
   coluna_y        <- coluna_opcional(rlang::enquo(variavel_y))
 
@@ -117,8 +147,10 @@ relacionar_variaveis <- function(dados,
     da_regressao <- c(
       if (!is.null(coluna_resposta)) "resposta",
       if (!is.null(coluna_preditor)) "preditor",
+      if (!is.null(coluna_grupos)) "grupos",
       if (!is.null(rotulo_resposta)) "rotulo_resposta",
       if (!is.null(rotulo_preditor)) "rotulo_preditor",
+      if (!is.null(rotulo_grupos)) "rotulo_grupos",
       if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao"
     )
     if (length(da_regressao)) {
@@ -151,6 +183,13 @@ relacionar_variaveis <- function(dados,
   conferir_colunas_reta(dados, coluna_resposta, coluna_preditor)
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_preditor, "rotulo_preditor")
+  conferir_rotulo(rotulo_grupos, "rotulo_grupos")
+  com_grupos <- !is.null(coluna_grupos)
+  if (com_grupos) {
+    conferir_grupos_reta(dados, coluna_resposta, coluna_preditor, coluna_grupos)
+  } else if (!is.null(rotulo_grupos)) {
+    stop("rotulo_grupos só vale com grupos =, a coluna que separa as retas.", call. = FALSE)
+  }
   conferir_sim_ou_nao(avaliar_autocorrelacao, "avaliar_autocorrelacao")
 
   # O teste de independência entra na receita só quando o aluno pede.
@@ -161,13 +200,15 @@ relacionar_variaveis <- function(dados,
 
   # Trocamos os marcadores da receita pelos nomes desta análise. O trecho da
   # independência entra primeiro, porque também tem marcadores.
-  receita <- preencher_receita(receita_regressao, list(
+  receita <- if (com_grupos) receita_retas else receita_regressao
+  receita <- preencher_receita(receita, list(
     INDEPENDENCIA = trecho_independencia
   ))
   receita <- preencher_receita(receita, list(
     DADOS     = nome_dados,
     RESPOSTA  = coluna_resposta,
     PREDITOR  = coluna_preditor,
+    GRUPOS    = coluna_grupos,
     CONFIANCA = confianca,
     ALFA      = 1 - confianca
   ))
@@ -176,7 +217,7 @@ relacionar_variaveis <- function(dados,
   resultado <- executar_receita(
     receita        = receita,
     objetos        = rlang::set_names(list(dados), nome_dados),
-    pacotes        = c("car", "dplyr", "broom"),
+    pacotes        = if (com_grupos) pacotes_retas else c("car", "dplyr", "broom"),
     mostrar_codigo = mostrar_codigo
   )
 
@@ -186,15 +227,17 @@ relacionar_variaveis <- function(dados,
     dados                  = nome_dados,
     resposta               = coluna_resposta,
     preditor               = coluna_preditor,
+    grupos                 = coluna_grupos,
     rotulo_resposta        = ou_entao(rotulo_resposta, coluna_resposta),
     rotulo_preditor        = ou_entao(rotulo_preditor, coluna_preditor),
+    rotulo_grupos          = ou_entao(rotulo_grupos, coluna_grupos),
     confianca              = confianca,
     avaliar_autocorrelacao = avaliar_autocorrelacao,
-    analise                = "regressao"
+    analise                = if (com_grupos) "regressao_grupos" else "regressao"
   )
 
   # Damos ao resultado uma etiqueta, para o console saber como exibi-lo.
-  structure(resultado, class = "clara_regressao")
+  structure(resultado, class = c(if (com_grupos) "clara_retas", "clara_regressao"))
 }
 
 
@@ -332,6 +375,8 @@ pressupostos <- pressupostos |>
 #'
 #' Com `colorir_por`, os pontos ganham uma cor por grupo (sexo, local, população), só para a leitura da figura: a reta continua uma só, a de todos os pontos juntos.
 #'
+#' Quando a análise foi feita com `grupos`, a figura desenha uma reta por grupo, na faixa do preditor em que ele foi medido, e a legenda traz a equação e o R² de cada uma.
+#'
 #' @param resultado o que relacionar_variaveis() devolveu
 #' @param rotulo_resposta texto do eixo y; sem ele, vai o de relacionar_variaveis()
 #' @param rotulo_preditor texto do eixo x; sem ele, vai o de relacionar_variaveis()
@@ -339,10 +384,10 @@ pressupostos <- pressupostos |>
 #' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
 #' @param mostrar_faixa TRUE (padrão) desenha o intervalo de confiança da reta
 #' @param mostrar_equacao TRUE (padrão) escreve a equação da reta e o R² no canto
-#' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor
-#' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
+#' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor. Não se usa nas retas por grupo, em que a cor já é a do grupo
+#' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por ou o rótulo dos grupos
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
-#' @param casas casas decimais dos coeficientes na equação (padrão 2)
+#' @param casas casas decimais dos coeficientes na equação (padrão 2); uma inclinação pequena ganha as casas que mostram dois algarismos dela
 #' @param tamanho_texto tamanho base do texto (padrão 12); a equação e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -412,6 +457,13 @@ grafico_reta <- function(resultado,
   }
   vetor_cores <- escolher_cores(cores)
 
+  # Com uma reta por grupo, a cor é a do grupo.
+  por_grupo <- inherits(resultado, "clara_retas")
+  if (por_grupo && !is.null(coluna_cores)) {
+    stop("Com uma reta por grupo, a cor já é a do grupo (", resultado$nomes$grupos,
+         "): retire colorir_por.", call. = FALSE)
+  }
+
   # Sem rótulo informado aqui, valem os que a análise guardou.
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_preditor <- ou_entao(rotulo_preditor, resultado$nomes$rotulo_preditor)
@@ -419,15 +471,22 @@ grafico_reta <- function(resultado,
   # A explicação do topo cita só as partes que aparecem na figura.
   nivel  <- format(resultado$nomes$confianca * 100)
   partes <- c("pontos: observações",
-              "linha: reta ajustada",
-              if (mostrar_faixa) paste0("faixa: intervalo de confiança de ", nivel, "% da reta"))
+              if (por_grupo) "linhas: a reta de cada grupo" else "linha: reta ajustada",
+              if (mostrar_faixa) paste0(if (por_grupo) "faixas" else "faixa",
+                                        ": intervalo de confiança de ", nivel, "% da reta"))
   texto_explicacao <- paste0(paste(partes, collapse = "; "), ".")
   texto_explicacao <- paste0(toupper(substr(texto_explicacao, 1, 1)),
                              substring(texto_explicacao, 2))
 
   # O preparo: só os objetos que as camadas pedidas vão usar.
   t <- trechos_grafico_reta
-  preparo <- c(
+  r <- trechos_grafico_retas_grupo
+  preparo <- if (por_grupo) c(
+    trecho_de_cores(vetor_cores),
+    t$pontos,
+    r$retas,
+    if (mostrar_equacao) r$legenda_equacao else r$legenda_nomes
+  ) else c(
     if (!is.null(coluna_cores)) trecho_de_cores(vetor_cores),
     t$pontos,
     if (mostrar_faixa) t$reta_com_faixa else t$reta_sem_faixa,
@@ -438,20 +497,31 @@ grafico_reta <- function(resultado,
   linhas_labs <- c(
     if (!is.null(titulo)) "    title    = \"<<TITULO>>\",",
     if (explicacao) "    subtitle = \"<<EXPLICACAO>>\",",
-    if (!is.null(coluna_cores)) "    colour   = \"<<ROTULO_CORES>>\",",
+    if (por_grupo || !is.null(coluna_cores)) "    colour   = \"<<ROTULO_CORES>>\",",
     "    x        = \"<<ROTULO_PREDITOR>>\",",
     "    y        = \"<<ROTULO_RESPOSTA>>\""
   )
 
   # As camadas pedidas, na ordem em que se empilham, ligadas por +.
-  camadas <- c(
+  textos_da_figura <- paste(c("  labs(", linhas_labs, "  )"), collapse = "\n")
+  camadas <- if (por_grupo) c(
+    r$base,
+    if (mostrar_faixa) r$faixa,
+    r$pontos,
+    r$linha,
+    r$escala_cor,
+    if (mostrar_faixa) r$escala_faixa,
+    textos_da_figura,
+    t$tema,
+    r$tema
+  ) else c(
     t$base,
     if (mostrar_faixa) t$faixa,
     if (is.null(coluna_cores)) t$pontos_uma_cor else t$pontos_coloridos,
     t$linha,
     if (mostrar_equacao) t$texto_equacao,
     if (!is.null(coluna_cores)) t$escala_cor,
-    paste(c("  labs(", linhas_labs, "  )"), collapse = "\n"),
+    textos_da_figura,
     t$tema
   )
   receita <- paste(c(trimws(preparo),
@@ -464,15 +534,18 @@ grafico_reta <- function(resultado,
     RESULTADO          = nome_resultado,
     RESPOSTA           = resultado$nomes$resposta,
     PREDITOR           = resultado$nomes$preditor,
-    GRUPOS             = coluna_cores,
+    GRUPOS             = if (por_grupo) resultado$nomes$grupos else coluna_cores,
     CORES_POR          = coluna_cores,
     ROTULO_RESPOSTA    = rotulo_resposta,
     ROTULO_PREDITOR    = rotulo_preditor,
-    ROTULO_CORES       = ou_entao(rotulo_cores, ou_entao(coluna_cores, "")),
+    ROTULO_CORES       = ou_entao(rotulo_cores, ou_entao(resultado$nomes$rotulo_grupos,
+                                                         ou_entao(coluna_cores, ""))),
+    COLUNAS_LEGENDA    = if (por_grupo && nrow(resultado$retas) > 4) 2 else 1,
     TITULO             = ou_entao(titulo, ""),
     EXPLICACAO         = texto_explicacao,
     CONFIANCA          = resultado$nomes$confianca,
     CASAS              = casas,
+    CASAS_INCLINACAO   = casas_da_inclinacao(resultado, casas),
     TAMANHO            = tamanho_texto,
     FAMILIA_TEXTO      = dplyr::case_when(fonte == "serif" ~ ", family = \"serif\"",
                                           .default         = ""),
@@ -530,7 +603,7 @@ intercepto  <- <<RESULTADO>>$coeficientes$estimativa[1]
 inclinacao  <- <<RESULTADO>>$coeficientes$estimativa[2]
 sinal       <- if_else(inclinacao < 0, \" - \", \" + \")
 texto_reta  <- paste0(\"y = \", com_virgula(intercepto, <<CASAS>>), sinal,
-                      com_virgula(abs(inclinacao), <<CASAS>>), \"x\\n\",
+                      com_virgula(abs(inclinacao), <<CASAS_INCLINACAO>>), \"x\\n\",
                       \"R² = \", com_virgula(<<RESULTADO>>$ajuste$r2, 3))"
 
 # Camadas da figura, uma por trecho.
@@ -656,15 +729,15 @@ evidencia <- case_when(
 texto_teste <- case_when(
   inclinacao$p < alfa ~
     paste0(\"Pela regressão linear simples, <<ROTULO_RESPOSTA>> \", sentido, \", em média, \",
-           com_virgula(abs(inclinacao$estimativa), <<CASAS>>), \" a cada unidade de \",
-           \"<<ROTULO_PREDITOR>> (IC <<NIVEL>>%: \", com_virgula(inclinacao$ic_inf, <<CASAS>>),
-           \" a \", com_virgula(inclinacao$ic_sup, <<CASAS>>), \"; *t*(\", ajuste$gl_residuos,
+           com_virgula(abs(inclinacao$estimativa), <<CASAS_INCLINACAO>>), \" a cada unidade de \",
+           \"<<ROTULO_PREDITOR>> (IC <<NIVEL>>%: \", com_virgula(inclinacao$ic_inf, <<CASAS_INCLINACAO>>),
+           \" a \", com_virgula(inclinacao$ic_sup, <<CASAS_INCLINACAO>>), \"; *t*(\", ajuste$gl_residuos,
            \") = \", com_virgula(inclinacao$t), \"; \", texto_p(inclinacao$p), \").\"),
   .default =
     paste0(\"Pela regressão linear simples, não houve evidência de relação linear entre \",
            \"<<ROTULO_PREDITOR>> e <<ROTULO_RESPOSTA>> (inclinação = \",
-           com_virgula(inclinacao$estimativa, <<CASAS>>), \"; IC <<NIVEL>>%: \",
-           com_virgula(inclinacao$ic_inf, <<CASAS>>), \" a \", com_virgula(inclinacao$ic_sup, <<CASAS>>),
+           com_virgula(inclinacao$estimativa, <<CASAS_INCLINACAO>>), \"; IC <<NIVEL>>%: \",
+           com_virgula(inclinacao$ic_inf, <<CASAS_INCLINACAO>>), \" a \", com_virgula(inclinacao$ic_sup, <<CASAS_INCLINACAO>>),
            \"; *t*(\", ajuste$gl_residuos, \") = \", com_virgula(inclinacao$t), \"; \",
            texto_p(inclinacao$p), \").\")
 )
@@ -673,7 +746,7 @@ texto_teste <- case_when(
 sinal <- if_else(inclinacao$estimativa < 0, \" - \", \" + \")
 texto_equacao <- paste0(
   \"A reta ajustada foi <<ROTULO_RESPOSTA>> = \", com_virgula(intercepto$estimativa, <<CASAS>>),
-  sinal, com_virgula(abs(inclinacao$estimativa), <<CASAS>>), \" × <<ROTULO_PREDITOR>>.\"
+  sinal, com_virgula(abs(inclinacao$estimativa), <<CASAS_INCLINACAO>>), \" × <<ROTULO_PREDITOR>>.\"
 )
 
 # 6. Tamanho de efeito: o R² e o r, com a leitura de Cohen para r.
@@ -765,7 +838,7 @@ texto_poder <- case_when(
 # 11. Síntese: o resultado principal numa frase só.
 texto_sintese <- str_glue(
   \"Na amostra de {amostra$usadas} observações, {evidencia} entre <<ROTULO_PREDITOR>> \",
-  \"e <<ROTULO_RESPOSTA>> (inclinação = {com_virgula(inclinacao$estimativa, <<CASAS>>)}; \",
+  \"e <<ROTULO_RESPOSTA>> (inclinação = {com_virgula(inclinacao$estimativa, <<CASAS_INCLINACAO>>)}; \",
   \"{texto_p(inclinacao$p)}; R² = {com_virgula(ajuste$r2, 3)}). A interpretação deve \",
   \"considerar os pressupostos, a faixa observada de <<ROTULO_PREDITOR>> e o delineamento.\"
 )
@@ -833,9 +906,9 @@ receitas_tabela_teste$regressao <- "<<NUMEROS>>
 #    padrão, o intervalo de confiança, t e p.
 tabela <- <<RESULTADO>>$coeficientes |>
   transmute(Termo         = c(\"Intercepto\", \"<<ROTULO_PREDITOR>>\"),
-            Estimativa    = com_virgula(estimativa, <<CASAS>>),
-            EP            = com_virgula(ep, <<CASAS>>),
-            `<<ROTULO_IC>>`      = paste(com_virgula(ic_inf, <<CASAS>>), \"a\", com_virgula(ic_sup, <<CASAS>>)),
+            Estimativa    = com_virgula(estimativa, <<CASAS_INCLINACAO>>),
+            EP            = com_virgula(ep, <<CASAS_INCLINACAO>>),
+            `<<ROTULO_IC>>`      = paste(com_virgula(ic_inf, <<CASAS_INCLINACAO>>), \"a\", com_virgula(ic_sup, <<CASAS_INCLINACAO>>)),
             t             = com_virgula(t),
             p             = texto_p(p))
 

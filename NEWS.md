@@ -1,3 +1,13 @@
+# clara 0.30.0
+
+- `relacionar_variaveis(resposta = , preditor = , grupos = )`: uma reta por grupo (sessão 8 do plano da V1), sem função nova. O resultado responde, em ordem:
+  - as inclinações diferem? É o F da interação, em `$teste`, com as inclinações duas a duas pelo Tukey em `$pares` e as letras em `$retas`;
+  - se não diferem, as alturas das retas diferem? Se sim, as retas são paralelas; se não, uma reta só basta.
+- As frases dizem qual das três situações apareceu e o próximo passo: com retas paralelas, a ANCOVA (`comparar_medias(covariavel = )`), que as supõe; com inclinações diferentes, elas explicam por que a ANCOVA não cabe.
+- `grafico_reta()` desenha cada reta só na faixa em que o grupo foi medido, com a equação e o R² na legenda. `medir_efeito()` traz o R² e o η² parcial.
+- Uma inclinação pequena não sai mais como 0,00: ela ganha as casas de que precisa (0,0032), também na regressão com uma reta só.
+- Exemplo novo: `exemplos/retas_por_grupo.R`.
+
 # clara 0.29.0
 
 - `modelar_curva()` ganhou quatro curvas (sessão 7 do plano da V1):

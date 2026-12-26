@@ -23,6 +23,7 @@ O p-valor diz se há evidência de diferença; o tamanho de efeito diz quanto el
 \item \strong{teste t}: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 \item \strong{medianas}: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 \item \strong{regressão}: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
+\item \strong{retas por grupo}: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 \item \strong{correlação}: r de Pearson e r², ou ρ de Spearman.
 }
 

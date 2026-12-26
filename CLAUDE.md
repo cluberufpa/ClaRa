@@ -26,6 +26,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
+    clara_retas.R               uma reta por grupo (grupos = )
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
@@ -105,6 +106,7 @@ Rscript -e 'source("exemplos/anova_bagres.R", echo = TRUE)'
 Rscript -e 'source("exemplos/kruskal_wallis.R", echo = TRUE)'
 Rscript -e 'source("exemplos/mann_whitney.R", echo = TRUE)'
 Rscript -e 'source("exemplos/regressao_barbo.R", echo = TRUE)'
+Rscript -e 'source("exemplos/retas_por_grupo.R", echo = TRUE)'
 Rscript -e 'source("exemplos/logistica_cabezon.R", echo = TRUE)'
 Rscript -e 'source("exemplos/qui_quadrado_espadarte.R", echo = TRUE)'
 ```
@@ -195,6 +197,7 @@ completa, para quem abre o repositório.
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
+| A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
@@ -315,6 +318,16 @@ Regras que saem desse desenho:
   V1: `grafico_reta()` desenha uma regressão, com resposta e faixa, e o
   Spearman não tem reta. `grafico_qq()` serve só ao Pearson; `grafico_residuos()`
   recusa as duas.
+- Retas por grupo (25/12/2026, v0.30.0): argumento `grupos = ` de
+  `relacionar_variaveis()`, análise `regressao_grupos`, classe
+  `c("clara_retas", "clara_regressao")`, receitas em `R/clara_retas.R`. Duas
+  perguntas, em ordem: as inclinações diferem (F da interação)? Só se não, as
+  alturas diferem (retas paralelas contra uma reta só)? `$conclusao` vale
+  `"inclinacoes_diferentes"`, `"paralelas"` ou `"uma_reta"`. O modelo guardado
+  é sempre o que o aluno pediu, com uma reta por grupo; a inclinação comum e a
+  reta única vão ao lado, e as frases apontam o próximo passo (a ANCOVA, que
+  supõe retas paralelas, ou a regressão simples). Uma inclinação pequena ganha
+  casas (`casas_da_inclinacao()`), também na regressão simples.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma
@@ -1091,10 +1104,6 @@ abaixo no analise.R; o R aparece apenas sob demanda, com `mostrar_codigo = TRUE`
   `escrever_resultados()` diz "a ração B diferiu do controle (A)". Com dois
   grupos, `comparacao` não muda o teste e `controle` define o sentido da
   diferença (tratamento menos controle);
-- regressão com uma reta por grupo (`relacionar_variaveis(..., grupos = sexo)`):
-  outro modelo, com interação, e decisões próprias (como testar se as
-  retas diferem); até lá, a Trilha usa o molde antigo quando a tela pede
-  retas por grupo;
 - gráficos de influência da regressão (Cook, alavancagem,
   escala-localização), cada um com o seu nome; hoje a influência sai em
   `resultado$influencia` e nos textos;

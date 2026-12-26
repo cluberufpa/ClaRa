@@ -8,8 +8,10 @@ relacionar_variaveis(
   dados,
   resposta = NULL,
   preditor = NULL,
+  grupos = NULL,
   rotulo_resposta = NULL,
   rotulo_preditor = NULL,
+  rotulo_grupos = NULL,
   confianca = 0.95,
   avaliar_autocorrelacao = FALSE,
   variavel_x = NULL,
@@ -28,9 +30,13 @@ relacionar_variaveis(
 
 \item{preditor}{a coluna numérica que acompanha a resposta (comprimento, idade...)}
 
+\item{grupos}{a coluna com os grupos (sexo, espécie, local), para ajustar uma reta em cada um e comparar as retas; sem ela (NULL, o padrão), uma reta só, a de todas as observações}
+
 \item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna.}
 
 \item{rotulo_preditor}{como chamar o preditor nos gráficos e nos textos (ex.: "Comprimento (cm)"); sem ele, vai o nome da coluna. Os rótulos ficam guardados no resultado: as funções que vêm depois já os usam, sem precisar repeti-los}
+
+\item{rotulo_grupos}{como chamar os grupos nos gráficos e nos textos (ex.: "Sexo"); sem ele, vai o nome da coluna}
 
 \item{confianca}{nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca}
 
@@ -58,6 +64,16 @@ Devolve uma lista. Cada parte se abre com $:
 \item \code{resultado$modelo}: o modelo do R (lm), para quem quiser ir além
 }
 
+Com \code{grupos}, no lugar de \verb{$coeficientes} vêm:
+\itemize{
+\item \code{resultado$retas}: a reta de cada grupo, com n, intercepto, inclinação (erro padrão, intervalo, t e p), R², a faixa do preditor e a letra das comparações
+\item \code{resultado$teste}: o teste das inclinações e, se elas não diferem, o das alturas
+\item \code{resultado$conclusao}: qual das três leituras vale
+\item \code{resultado$pares}: as inclinações duas a duas (Tukey)
+\item \code{resultado$inclinacao_comum} e \code{resultado$alturas_paralelas}: as retas paralelas
+\item \code{resultado$reta_unica}: a reta de todas as observações juntas
+}
+
 Na correlação, as partes são outras:
 \itemize{
 \item \code{resultado$teste}: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
@@ -71,6 +87,15 @@ Na correlação, as partes são outras:
 Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em média, a cada unidade do preditor (a inclinação), e quanto da variação da resposta a reta explica (o R²). Use quando as duas medidas são numéricas e a dispersão mostra uma relação que se parece com uma reta.
 }
 \details{
+\strong{Com \verb{grupos = }}, cada grupo ganha a sua reta, e a pergunta passa a ser: a relação muda de um grupo para outro? São duas perguntas, em ordem. As inclinações diferem? É o teste da interação entre o preditor e os grupos. Se não diferem, as alturas das retas diferem? \code{resultado$conclusao} guarda a resposta:
+\itemize{
+\item \code{"inclinacoes_diferentes"}: a resposta muda mais depressa em uns grupos do que em outros. As inclinações são comparadas duas a duas, com o ajuste de Tukey;
+\item \code{"paralelas"}: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com \code{\link[=comparar_medias]{comparar_medias()}} e \verb{covariavel = };
+\item \code{"uma_reta"}: não há evidência de diferença nem na inclinação nem na altura. Uma reta só, sem \code{grupos}, descreve todos.
+}
+
+A ANCOVA parte da outra ponta: \strong{supõe} retas paralelas e pergunta se as médias dos grupos diferem com a covariável no mesmo valor. Aqui, o paralelismo é a própria pergunta. O modelo guardado é sempre o que se pediu, com uma reta por grupo; a inclinação comum e a reta única ficam ao lado, para as outras duas leituras.
+
 \strong{Sem resposta nem preditor}, com \verb{variavel_x = }, \verb{variavel_y = } e \verb{correlacao = }, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
 \itemize{
 \item \code{correlacao = "pearson"}: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
@@ -95,6 +120,13 @@ resultado <- mtcars |>
 
 resultado
 resultado$coeficientes
+
+# Uma reta por grupo: o diâmetro acompanha o comprimento do mesmo jeito
+# nos dois sexos do abalone?
+carregar_dados("abalone_adultos") |>
+  relacionar_variaveis(resposta = diametro_mm,
+                       preditor = comprimento_mm,
+                       grupos   = sexo)
 
 # Correlação: a captura de solhas acompanha o oxigênio do fundo?
 carregar_dados("solha_baltico_2008_t4") |>

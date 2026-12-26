@@ -25,7 +25,8 @@ sem ele, vai o da análise}
 (regressão); sem ele, vai o da análise}
 
 \item{casas}{casas decimais dos coeficientes (regressão; padrão 2); use a
-precisão da medição}
+precisão da medição. Uma inclinação pequena ganha as casas que mostram
+dois algarismos dela}
 
 \item{nota}{o texto da nota de rodapé, como \code{textos$nota_tabela} na
 regressão; sem ela (NULL, o padrão), a tabela sai sem nota}
@@ -54,6 +55,8 @@ GL e p;
 confiança, W e p;
 \item \strong{regressão}: os coeficientes (intercepto e inclinação), com o erro
 padrão, o intervalo de confiança, t e p;
+\item \strong{retas por grupo}: o F, os GL e o p das inclinações e, se elas não
+diferem, das alturas;
 \item \strong{correlação}: n, o coeficiente (r ou ρ), o intervalo de confiança e p
 (com t e GL no Pearson);
 \item \strong{curvas}: os parâmetros, com o erro padrão e o intervalo de confiança

@@ -26,6 +26,7 @@
 #' - **teste t**: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
+#' - **retas por grupo**: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
 #'
 #' Nas curvas de [modelar_curva()], esta função não se aplica: os próprios parâmetros, com o intervalo de confiança, dizem o tamanho do que se mediu.
@@ -93,7 +94,7 @@ receitas_efeito <- list()
 #' @param rotulo_resposta como chamar a resposta no texto (ex.: "Peso (g)"); sem ele, vai o da análise
 #' @param rotulo_grupos como chamar os grupos no texto (ex.: "Tipo de Ração"); sem ele, vai o da análise
 #' @param rotulo_preditor como chamar o preditor no texto (regressão; ex.: "Comprimento (cm)"); sem ele, vai o da análise
-#' @param casas casas decimais da média ± DP no destaque (ANOVA) ou dos coeficientes (regressão); use a precisão da medição
+#' @param casas casas decimais da média ± DP no destaque (ANOVA) ou dos coeficientes (regressão); use a precisão da medição. Uma inclinação pequena ganha as casas que mostram dois algarismos dela
 #' @param destacar o grupo em destaque na ANOVA: "maior" (a maior média), "menor" (a menor: conversão alimentar, mortalidade) ou o nome do grupo de referência (ex.: "Controle"), comparado com os demais
 #' @param haste a haste da figura de grafico_medias(), para a legenda: "ic" (padrão), "ep" ou "dp"
 #' @param tabela_anova a referência da tabela da ANOVA no Quarto (ex.: "@tbl-anova"), citada logo depois do F; sem ela (NULL, o padrão), a frase sai sem citação
@@ -109,7 +110,9 @@ receitas_efeito <- list()
 #'   regressão, no lugar das comparações e do destaque, vêm
 #'   `textos$equacao` (a reta com os rótulos) e `textos$influencia` (as
 #'   observações que merecem conferência); a nota é a da tabela dos
-#'   coeficientes e a legenda, a de [grafico_reta()]. Em
+#'   coeficientes e a legenda, a de [grafico_reta()]. Com uma reta por grupo,
+#'   vêm também `textos$comparacoes`, `textos$proximo_passo` e
+#'   `textos$nota_teste`, a nota da tabela de [exibir_teste()]. Em
 #'   [descrever_variaveis()], que não testa nada, vêm `textos$amostra`,
 #'   `textos$descricao`, `textos$alerta`, `textos$sintese`, a nota da tabela
 #'   e a legenda da figura. Em [modelar_curva()], vêm também `textos$equacao`,
@@ -183,6 +186,7 @@ escrever_resultados <- function(resultado,
     ALFA              = 1 - resultado$nomes$confianca,
     NIVEL             = resultado$nomes$confianca * 100,
     CASAS             = casas,
+    CASAS_INCLINACAO  = casas_da_inclinacao(resultado, casas),
     DESTACAR          = destacar,
     HASTE             = haste,
     TABELA_ANOVA      = if (is.null(tabela_anova)) "" else tabela_anova,
@@ -360,6 +364,8 @@ receitas_qq       <- list()
 #'   confiança, W e p;
 #' - **regressão**: os coeficientes (intercepto e inclinação), com o erro
 #'   padrão, o intervalo de confiança, t e p;
+#' - **retas por grupo**: o F, os GL e o p das inclinações e, se elas não
+#'   diferem, das alturas;
 #' - **correlação**: n, o coeficiente (r ou ρ), o intervalo de confiança e p
 #'   (com t e GL no Pearson);
 #' - **curvas**: os parâmetros, com o erro padrão e o intervalo de confiança
@@ -375,7 +381,8 @@ receitas_qq       <- list()
 #' @param rotulo_preditor como chamar o preditor na linha da inclinação
 #'   (regressão); sem ele, vai o da análise
 #' @param casas casas decimais dos coeficientes (regressão; padrão 2); use a
-#'   precisão da medição
+#'   precisão da medição. Uma inclinação pequena ganha as casas que mostram
+#'   dois algarismos dela
 #' @param nota o texto da nota de rodapé, como `textos$nota_tabela` na
 #'   regressão; sem ela (NULL, o padrão), a tabela sai sem nota
 #' @param tema "ocean" (padrão, relatório Word) ou "cinza" (Viewer)
@@ -444,6 +451,7 @@ exibir_teste <- function(resultado,
     ROTULO_GRUPOS  = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_PREDITOR = ou_entao(rotulo_preditor, resultado$nomes$rotulo_preditor),
     CASAS          = casas,
+    CASAS_INCLINACAO = casas_da_inclinacao(resultado, casas),
     # A diferença entre proporções e a correlação têm sempre o intervalo dos
     # dois lados.
     ROTULO_IC      = rotulo_ic(resultado$nomes$confianca,
@@ -480,6 +488,8 @@ exibir_teste <- function(resultado,
 #'   central dos dados (do 1º ao 3º quartil);
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 #'   padrão dos resíduos e o teste F);
+#' - **retas por grupo**: uma linha por grupo, com n, o intercepto, a
+#'   inclinação com o intervalo e a letra, e o R²;
 #' - **correlação**: uma linha por variável, com média ± desvio padrão
 #'   (Pearson) ou mediana e quartis (Spearman);
 #' - **descrição**: uma linha por variável e grupo, com a medida escolhida em
@@ -554,7 +564,8 @@ exibir_resumo <- function(resultado,
     GRUPOS        = resultado$nomes$grupos,
     ROTULO_GRUPOS = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_IC     = rotulo_ic(resultado$nomes$confianca),
-    CASAS         = casas
+    CASAS         = casas,
+    CASAS_INCLINACAO = casas_da_inclinacao(resultado, casas)
   ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota

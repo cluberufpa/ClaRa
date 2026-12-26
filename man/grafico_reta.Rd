@@ -36,13 +36,13 @@ grafico_reta(
 
 \item{mostrar_equacao}{TRUE (padrão) escreve a equação da reta e o R² no canto}
 
-\item{colorir_por}{uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor}
+\item{colorir_por}{uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor. Não se usa nas retas por grupo, em que a cor já é a do grupo}
 
-\item{rotulo_cores}{o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por}
+\item{rotulo_cores}{o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por ou o rótulo dos grupos}
 
 \item{cores}{"ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas}
 
-\item{casas}{casas decimais dos coeficientes na equação (padrão 2)}
+\item{casas}{casas decimais dos coeficientes na equação (padrão 2); uma inclinação pequena ganha as casas que mostram dois algarismos dela}
 
 \item{tamanho_texto}{tamanho base do texto (padrão 12); a equação e a explicação acompanham}
 
@@ -58,6 +58,8 @@ A figura principal da regressão. Por padrão: cada ponto é uma observação; a
 }
 \details{
 Com \code{colorir_por}, os pontos ganham uma cor por grupo (sexo, local, população), só para a leitura da figura: a reta continua uma só, a de todos os pontos juntos.
+
+Quando a análise foi feita com \code{grupos}, a figura desenha uma reta por grupo, na faixa do preditor em que ele foi medido, e a legenda traz a equação e o R² de cada uma.
 }
 \examples{
 # Consumo de combustível e peso de carros (mtcars, do R).

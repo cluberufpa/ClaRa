@@ -25,7 +25,7 @@ escrever_resultados(
 
 \item{rotulo_preditor}{como chamar o preditor no texto (regressão; ex.: "Comprimento (cm)"); sem ele, vai o da análise}
 
-\item{casas}{casas decimais da média ± DP no destaque (ANOVA) ou dos coeficientes (regressão); use a precisão da medição}
+\item{casas}{casas decimais da média ± DP no destaque (ANOVA) ou dos coeficientes (regressão); use a precisão da medição. Uma inclinação pequena ganha as casas que mostram dois algarismos dela}
 
 \item{destacar}{o grupo em destaque na ANOVA: "maior" (a maior média), "menor" (a menor: conversão alimentar, mortalidade) ou o nome do grupo de referência (ex.: "Controle"), comparado com os demais}
 
@@ -46,7 +46,9 @@ se aplica), \code{textos$sintese} e, na ANOVA, \code{textos$comparacoes},
 regressão, no lugar das comparações e do destaque, vêm
 \code{textos$equacao} (a reta com os rótulos) e \code{textos$influencia} (as
 observações que merecem conferência); a nota é a da tabela dos
-coeficientes e a legenda, a de \code{\link[=grafico_reta]{grafico_reta()}}. Em
+coeficientes e a legenda, a de \code{\link[=grafico_reta]{grafico_reta()}}. Com uma reta por grupo,
+vêm também \code{textos$comparacoes}, \code{textos$proximo_passo} e
+\code{textos$nota_teste}, a nota da tabela de \code{\link[=exibir_teste]{exibir_teste()}}. Em
 \code{\link[=descrever_variaveis]{descrever_variaveis()}}, que não testa nada, vêm \code{textos$amostra},
 \code{textos$descricao}, \code{textos$alerta}, \code{textos$sintese}, a nota da tabela
 e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm também \code{textos$equacao},
