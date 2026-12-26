@@ -566,6 +566,7 @@ texto_nota_anova <- if_else(
       "Comparação entre as condições de <<ROTULO_GRUPOS>>",
     "representam as médias dos grupos; os \",\n  \"pontos representam as observações individuais." =
       "representam as médias; os \",\n  \"pontos, as observações, e as linhas ligam as medidas do mesmo indivíduo.",
+    "Os valores inscritos nas barras" = "Os valores ao lado das barras",
     "\"os desvios padrão dos grupos\""  = "\"os desvios padrão das condições\"",
     "Grupos que compartilham pelo menos uma letra" = "Condições que compartilham pelo menos uma letra",
     "  nota_tabela  = texto_nota_tabela," =
