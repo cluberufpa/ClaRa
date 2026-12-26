@@ -27,6 +27,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_medianas_friedman.R   o Friedman (individuo = )
     clara_medias_repetidas.R    as medidas repetidas (individuo = )
+    clara_medias_subamostras.R  as subamostras (unidade = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
@@ -197,7 +198,7 @@ completa, para quem abre o repositório.
 | Pergunta | Análise | Gráficos | Testes por trás |
 |---|---|---|---|
 | Como são os dados, antes do teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum (v0.27.0) |
-| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); medidas repetidas (`individuo`, v0.31.0) |
+| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); subamostras (`unidade`, v0.32.0); medidas repetidas (`individuo`, v0.31.0) |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
@@ -350,6 +351,21 @@ Regras que saem desse desenho:
     medianas podem empatar; o efeito é o W de Kendall. Wilcoxon par a par
     refaria os postos em cada par e poderia contradizer o teste global;
   - a figura liga as medidas do indivíduo, sem espalhar os pontos.
+- Subamostras (26/12/2026, v0.32.0): o argumento `unidade = ` de
+  `comparar_medias()` (análise `subamostras`), sem função nova, em
+  `R/clara_medias_subamostras.R`. Cada unidade está num grupo só. Decisões:
+  - a conclusão é da ANOVA das médias por unidade; o modelo misto (`nlme::lme`,
+    REML) confere, em `$caminhos`. No desenho equilibrado os dois dão o mesmo F,
+    a não ser quando a variância entre unidades é estimada em zero. Em simulações
+    com 3 ou 4 unidades por grupo, as médias ficaram perto de 5% de erro tipo I;
+    com subamostras muito desiguais (1 a 20), o misto chegou a 10%;
+  - se as conclusões se opõem, o alerta manda relatar os dois, sem escolher o de
+    menor p;
+  - a ANOVA das subamostras aparece em `$caminhos` e em
+    `textos$pseudorreplicacao`, marcada como erro; não vai para o Word;
+  - o Tukey, o η² e os resíduos são os das médias por unidade; a correlação
+    intraclasse tem IC pelo F (exato no equilibrado) e vai em `medir_efeito()`;
+  - não há Welch com `unidade`: resumir uma média por unidade e tirar o argumento.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

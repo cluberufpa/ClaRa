@@ -1,3 +1,14 @@
+# clara 0.32.0
+
+- ANOVA com subamostras (sessão 10 do plano da V1), sem função nova: em `comparar_medias()`, o argumento `unidade = ` diz qual é a unidade independente (tanque, rio, praia) quando cada uma tem várias subamostras. `rotulo_unidade = ` dá o nome dela nas figuras e nas frases.
+  - O teste é a ANOVA das médias por unidade, com Tukey: cada unidade vale um voto.
+  - `$caminhos` põe lado a lado a conclusão (médias por unidade), a conferência (modelo misto, `nlme::lme()`) e o erro (cada subamostra como réplica, a pseudorreplicação). As frases dizem por que os números diferem e, se o modelo misto levar à conclusão contrária, mandam relatar os dois.
+  - `$variancias` e `$cci` dizem quanto da variação está entre as unidades, com o intervalo da correlação intraclasse. Uma variância entre unidades estimada em zero sai como zero, e a frase lembra que a réplica continua a ser a unidade.
+  - `grafico_medias()` mostra as subamostras de cada unidade em coluna, com a média da unidade por cima; `grafico_boxplot()` desenha uma caixa por unidade, num painel por grupo.
+  - Unidade em mais de um grupo, grupo com uma unidade só e dados sem subamostras dão erro, com o que fazer.
+- O pacote passa a usar o `nlme`, que já vem com o R.
+- Exemplo novo: `exemplos/subamostras.R`.
+
 # clara 0.31.0
 
 - Medidas repetidas e Friedman (sessão 9 do plano da V1), sem função nova: o argumento `individuo = ` diz quem foi medido em três ou mais condições.

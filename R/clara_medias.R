@@ -38,6 +38,8 @@
 #'
 #' Com **individuo**, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
 #'
+#' Com **unidade**, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
+#'
 #' Sem grupos, comparar_medias() responde a duas outras perguntas:
 #'
 #' - com **referencia**: a média da resposta difere de um valor de referência (uma norma, um valor da literatura, a meta da produção)? É o teste t de uma amostra;
@@ -65,6 +67,8 @@
 #' @param rotulo_depois como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna
 #' @param individuo a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida
 #' @param esfericidade nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige
+#' @param unidade a coluna que diz qual é a unidade independente (tanque, rio, praia), quando cada uma tem várias subamostras, uma por linha. Cada unidade pertence a um grupo só, e o código não se repete de um grupo para outro
+#' @param rotulo_unidade como chamar a unidade nos gráficos e nos textos (ex.: "Rio"); sem ele, vai o nome da coluna
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -110,6 +114,14 @@
 #' - `resultado$teste`: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
 #' - `resultado$pares`: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
 #' - `resultado$incompletos`: quem saiu por não ter todas as medidas
+#'
+#' Com unidade (subamostras), o n do resumo conta as unidades, e a média, o DP e o IC são os das médias por unidade; e também:
+#'
+#' - `resultado$anova`, `resultado$pares` e `resultado$modelo`: a ANOVA das médias por unidade e o Tukey
+#' - `resultado$caminhos`: lado a lado, o F e o p das médias por unidade (a conclusão), do modelo misto (a conferência) e da ANOVA que conta cada subamostra como réplica (errada)
+#' - `resultado$variancias` e `resultado$cci`: a variância entre as unidades e entre as subamostras, e a correlação intraclasse, com IC
+#' - `resultado$unidades`: a média e o número de subamostras de cada unidade
+#' - `resultado$misto`: o modelo nlme::lme()
 #'
 #' @examples
 #' # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -196,6 +208,16 @@
 #'                   rotulo_resposta = "Velocidade (mm/s)",
 #'                   rotulo_grupos   = "Ruído visual")
 #'
+#' # Subamostras: cinco amostras do fundo do rio em cada local de coleta.
+#' # A réplica é o local, e não a amostra.
+#' subset(enobieta_baci, campanha == "2017-11") |>
+#'   comparar_medias(resposta        = riqueza_taxons,
+#'                   grupos          = condicao,
+#'                   unidade         = local_id,
+#'                   rotulo_resposta = "Riqueza de táxons",
+#'                   rotulo_grupos   = "Condição",
+#'                   rotulo_unidade  = "Local")
+#'
 #' # O código R que rodou por baixo.
 #' PlantGrowth |>
 #'   comparar_medias(resposta       = weight,
@@ -224,6 +246,8 @@ comparar_medias <- function(dados,
                             rotulo_depois     = NULL,
                             individuo         = NULL,
                             esfericidade      = NULL,
+                            unidade           = NULL,
+                            rotulo_unidade    = NULL,
                             mostrar_codigo    = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (plantas, por exemplo).
@@ -235,11 +259,15 @@ comparar_medias <- function(dados,
   coluna_antes    <- coluna_opcional(rlang::enquo(antes))
   coluna_depois   <- coluna_opcional(rlang::enquo(depois))
   coluna_individuo <- coluna_opcional(rlang::enquo(individuo))
+  coluna_unidade   <- coluna_opcional(rlang::enquo(unidade))
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
 
   # A esfericidade só existe nas medidas repetidas.
   if (!is.null(esfericidade) && is.null(coluna_individuo)) {
     stop("esfericidade só vale nas medidas repetidas, com individuo =.", call. = FALSE)
+  }
+  if (!is.null(rotulo_unidade) && is.null(coluna_unidade)) {
+    stop("rotulo_unidade só vale com unidade =, a coluna da unidade independente.", call. = FALSE)
   }
 
   # Sem grupos: com referencia, o teste t de uma amostra; com antes e
@@ -253,7 +281,8 @@ comparar_medias <- function(dados,
       if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
       if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
       if (!is.null(rotulo_covariavel)) "rotulo_covariavel",
-      if (!is.null(coluna_individuo)) "individuo"
+      if (!is.null(coluna_individuo)) "individuo",
+      if (!is.null(coluna_unidade)) "unidade"
     )
     return(comparar_medias_sem_grupos(
       dados, nome_dados, coluna_resposta, coluna_grupos, referencia,
@@ -283,11 +312,29 @@ comparar_medias <- function(dados,
       if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
       if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
       if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
-      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+      if (!is.null(rotulo_covariavel)) "rotulo_covariavel",
+      if (!is.null(coluna_unidade)) "unidade"
     )
     return(comparar_medias_repetidas(
       dados, nome_dados, coluna_resposta, coluna_grupos, coluna_individuo,
       rotulo_resposta, rotulo_grupos, confianca, esfericidade, alternativa, outros,
+      mostrar_codigo))
+  }
+
+  # Com a unidade, cada linha é uma subamostra: a ANOVA é a das médias por
+  # unidade (em clara_medias_subamostras.R).
+  if (!is.null(coluna_unidade)) {
+    outros <- c(
+      if (!is.null(variancias_iguais)) "variancias_iguais",
+      if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
+      if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
+      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
+      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
+      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+    )
+    return(comparar_medias_subamostras(
+      dados, nome_dados, coluna_resposta, coluna_grupos, coluna_unidade,
+      rotulo_resposta, rotulo_grupos, rotulo_unidade, confianca, alternativa, outros,
       mostrar_codigo))
   }
 
@@ -873,15 +920,18 @@ grafico_medias <- function(resultado,
 
   # A explicação do topo cita só as partes que aparecem na figura.
   ligar  <- mostrar_pontos && !is.null(resultado$nomes$individuo)
-  partes <- c(if (mostrar_pontos) "pontos: observações",
+  # Com subamostras, os pontos pequenos são elas, e os grandes, a média da unidade.
+  aninhar <- mostrar_pontos && !is.null(resultado$nomes$unidade)
+  partes <- c(if (mostrar_pontos && !aninhar) "pontos: observações",
+              if (aninhar) "pontos grandes: média de cada unidade; pequenos: subamostras",
               if (ligar) "linhas: o mesmo indivíduo",
               "losango: média",
               if (mostrar_media_dp) "rótulo: média ± DP",
               paste("hastes:", limites[3]))
   texto_explicacao <- paste0(paste(partes, collapse = "; "), ".",
                              if (mostrar_letras) "\\nLetras iguais: sem diferença significativa.")
-  # Com as linhas dos indivíduos, a explicação é maior e ocupa mais uma linha.
-  if (ligar) texto_explicacao <- sub("; hastes", ";\\nhastes", texto_explicacao, fixed = TRUE)
+  # Com as linhas dos indivíduos ou as unidades, a explicação é maior e ocupa mais uma linha.
+  if (ligar || aninhar) texto_explicacao <- sub("; hastes", ";\\nhastes", texto_explicacao, fixed = TRUE)
   texto_explicacao <- paste0(toupper(substr(texto_explicacao, 1, 1)),
                              substring(texto_explicacao, 2))
 
@@ -889,7 +939,7 @@ grafico_medias <- function(resultado,
   t <- trechos_grafico_medias
   preparo <- c(
     if (mostrar_barras || mostrar_pontos) trecho_de_cores(vetor_cores),
-    if (mostrar_pontos) t$pontos,
+    if (mostrar_pontos) if (aninhar) t$pontos_unidades else t$pontos,
     t$medias,
     if (mostrar_media_dp) t$media_dp,
     if (mostrar_letras && mostrar_pontos) t$altura_com_pontos,
@@ -909,7 +959,8 @@ grafico_medias <- function(resultado,
     t$base,
     if (mostrar_barras) t$barras,
     if (ligar) trecho_linhas_individuos,
-    if (mostrar_pontos) if (ligar) sem_espalhar(t$pontos_camada) else t$pontos_camada,
+    if (aninhar) t$camada_unidades,
+    if (mostrar_pontos && !aninhar) if (ligar) sem_espalhar(t$pontos_camada) else t$pontos_camada,
     t$haste,
     t$media,
     if (mostrar_media_dp) t$rotulo,
@@ -932,6 +983,7 @@ grafico_medias <- function(resultado,
     RESPOSTA           = resultado$nomes$resposta,
     GRUPOS             = resultado$nomes$grupos,
     INDIVIDUO          = ou_entao(resultado$nomes$individuo, ""),
+    UNIDADE            = ou_entao(resultado$nomes$unidade, ""),
     ROTULO_RESPOSTA    = rotulo_resposta,
     ROTULO_GRUPOS      = rotulo_grupos,
     TITULO             = ou_entao(titulo, ""),
@@ -944,10 +996,11 @@ grafico_medias <- function(resultado,
     Y_ROTULO           = dplyr::case_when(dentro_barra ~ paste("media *", altura_rotulo),
                                           .default     = "media"),
     LARGURA            = largura_barras,
-    NUDGE_ROTULO       = dplyr::case_when(deitado      ~ 0.06,
+    NUDGE_ROTULO       = dplyr::case_when(deitado & aninhar ~ largura_barras / 2 + 0.04,
+                                          deitado      ~ 0.06,
                                           # Com as linhas dos indivíduos, os pontos ficam em coluna no
                                           # meio da barra: o rótulo vai para o lado dela.
-                                          dentro_barra & ligar ~ largura_barras / 2 + 0.08,
+                                          dentro_barra & (ligar | aninhar) ~ largura_barras / 2 + 0.08,
                                           dentro_barra ~ 0,
                                           .default     = 0.2),
     HJUST              = dplyr::case_when(deitado ~ 0, .default = 0.5),
@@ -1133,19 +1186,23 @@ grafico_boxplot <- function(resultado,
          "cada observação, ligada à do mesmo indivíduo.", call. = FALSE)
   }
 
+  # Com subamostras, uma caixa por unidade, num painel por grupo.
+  com_unidades <- !is.null(resultado$nomes$unidade)
+
   # Trocamos os marcadores pelos nomes desta análise.
-  receita <- preencher_receita(receita_grafico_boxplot, list(
+  receita <- preencher_receita(if (com_unidades) receita_boxplot_unidades else receita_grafico_boxplot, list(
     RESULTADO       = nome_resultado,
     RESPOSTA        = resultado$nomes$resposta,
     GRUPOS          = resultado$nomes$grupos,
     ROTULO_RESPOSTA = rotulo_resposta,
     ROTULO_GRUPOS   = rotulo_grupos,
     TITULO          = if (is.null(titulo)) "NULL" else encodeString(titulo, quote = "\""),
-    EXPLICACAO      = if (explicacao) explicacao_do_boxplot else "NULL",
+    EXPLICACAO      = if (!explicacao) "NULL" else if (com_unidades)
+      explicacao_do_boxplot_unidades else explicacao_do_boxplot,
     TAMANHO         = tamanho_texto,
     TAMANHO_EXPLICACAO = round(10 * tamanho_texto / 12, 1),
     FAMILIA_TEMA    = if (fonte == "serif") ", base_family = \"serif\"" else ""
-  ))
+  ) |> c(marcadores_unidade(resultado)))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   executar_receita(
@@ -1248,6 +1305,7 @@ grafico_pares <- function(resultado,
     analise == "anova"                ~ "Tukey",
     analise == "anova_blocos"         ~ "Tukey",
     analise == "anova_welch"          ~ "Games-Howell",
+    analise == "subamostras"          ~ "Tukey, médias por unidade",
     analise == "medidas_repetidas"    ~ "t pareado, ajuste de Bonferroni",
     isTRUE(resultado$nomes$variancias_iguais) ~ "teste t de Student",
     .default                          = "teste t de Welch"
@@ -2296,6 +2354,11 @@ print.clara_medias <- function(x, ...) {
   }
   if (identical(x$nomes$analise, "medidas_repetidas")) {
     imprimir_medidas_repetidas(x)
+    return(invisible(x))
+  }
+
+  if (identical(x$nomes$analise, "subamostras")) {
+    imprimir_subamostras(x)
     return(invisible(x))
   }
 

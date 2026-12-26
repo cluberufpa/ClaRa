@@ -18,6 +18,7 @@
 #    clara_descricao.R .......... descrever_variaveis(): medidas e frequências
 #    clara_medias.R ............. comparar_medias(), grafico_medias(),
 #                                 grafico_boxplot(), grafico_pares()
+#    clara_medias_subamostras.R . as subamostras: unidade =
 #    clara_medianas.R ........... comparar_medianas(), grafico_medianas()
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_retas.R .............. uma reta por grupo: grupos =
@@ -59,6 +60,7 @@
 #' @importFrom emmeans emmeans
 #' @importFrom flextable flextable
 #' @importFrom multcompView multcompLetters
+#' @importFrom nlme lme
 #' @importFrom pwr pwr.anova.test
 #' @importFrom stringr str_wrap
 #' @importFrom tidyr pivot_wider

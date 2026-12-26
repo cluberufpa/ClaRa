@@ -48,6 +48,7 @@ vírgula, pronta para o relatório Word (tema Ocean) ou para o Viewer
 \item \strong{ANOVA}: fonte de variação, GL, SQ, QM, F e p;
 \item \strong{ANOVA de Welch}: fonte, GL (o dos resíduos com a correção de
 Welch, com decimais), F e p;
+\item \strong{ANOVA com subamostras}: a ANOVA das médias por unidade;
 \item \strong{teste t}: a diferença entre as médias, o intervalo de confiança, t,
 GL e p;
 \item \strong{Kruskal-Wallis}: H, GL e p;

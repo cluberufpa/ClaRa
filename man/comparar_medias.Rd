@@ -25,6 +25,8 @@ comparar_medias(
   rotulo_depois = NULL,
   individuo = NULL,
   esfericidade = NULL,
+  unidade = NULL,
+  rotulo_unidade = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -68,6 +70,10 @@ comparar_medias(
 \item{individuo}{a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida}
 
 \item{esfericidade}{nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige}
+
+\item{unidade}{a coluna que diz qual é a unidade independente (tanque, rio, praia), quando cada uma tem várias subamostras, uma por linha. Cada unidade pertence a um grupo só, e o código não se repete de um grupo para outro}
+
+\item{rotulo_unidade}{como chamar a unidade nos gráficos e nos textos (ex.: "Rio"); sem ele, vai o nome da coluna}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
@@ -123,6 +129,15 @@ Com individuo (medidas repetidas):
 \item \code{resultado$pares}: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
 \item \code{resultado$incompletos}: quem saiu por não ter todas as medidas
 }
+
+Com unidade (subamostras), o n do resumo conta as unidades, e a média, o DP e o IC são os das médias por unidade; e também:
+\itemize{
+\item \code{resultado$anova}, \code{resultado$pares} e \code{resultado$modelo}: a ANOVA das médias por unidade e o Tukey
+\item \code{resultado$caminhos}: lado a lado, o F e o p das médias por unidade (a conclusão), do modelo misto (a conferência) e da ANOVA que conta cada subamostra como réplica (errada)
+\item \code{resultado$variancias} e \code{resultado$cci}: a variância entre as unidades e entre as subamostras, e a correlação intraclasse, com IC
+\item \code{resultado$unidades}: a média e o número de subamostras de cada unidade
+\item \code{resultado$misto}: o modelo nlme::lme()
+}
 }
 \description{
 A ClaRa escolhe o teste pelo número de grupos com dados:
@@ -146,6 +161,8 @@ Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois trata
 Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
 
 Com \strong{individuo}, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
+
+Com \strong{unidade}, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
 
 Sem grupos, comparar_medias() responde a duas outras perguntas:
 \itemize{
@@ -239,6 +256,16 @@ esgana_gata_ruido |>
                   individuo       = id_peixe,
                   rotulo_resposta = "Velocidade (mm/s)",
                   rotulo_grupos   = "Ruído visual")
+
+# Subamostras: cinco amostras do fundo do rio em cada local de coleta.
+# A réplica é o local, e não a amostra.
+subset(enobieta_baci, campanha == "2017-11") |>
+  comparar_medias(resposta        = riqueza_taxons,
+                  grupos          = condicao,
+                  unidade         = local_id,
+                  rotulo_resposta = "Riqueza de táxons",
+                  rotulo_grupos   = "Condição",
+                  rotulo_unidade  = "Local")
 
 # O código R que rodou por baixo.
 PlantGrowth |>
