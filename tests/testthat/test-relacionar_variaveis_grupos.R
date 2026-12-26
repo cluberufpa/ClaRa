@@ -69,6 +69,7 @@ test_that("as frases dizem a conclusão e a relação com a ANCOVA", {
   expect_match(textos[[1]]$teste, "as inclinações das retas diferiram", fixed = TRUE)
   expect_match(textos[[1]]$proximo_passo, "não cabe resumi-la numa diferença só", fixed = TRUE)
   expect_match(textos[[2]]$teste, "retas paralelas descrevem os grupos", fixed = TRUE)
+  expect_match(textos[[2]]$teste, "a de Chinstrap, 9,92 acima da mais baixa, a de Adelie.", fixed = TRUE)
   expect_match(textos[[2]]$proximo_passo, "ANCOVA), que supõe retas paralelas", fixed = TRUE)
   expect_match(textos[[2]]$poder, "não prova que as inclinações sejam iguais")
   expect_match(textos[[3]]$teste, "uma reta só descreve os grupos", fixed = TRUE)

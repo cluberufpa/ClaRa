@@ -452,9 +452,9 @@ texto_teste <- case_when(
            inclinacao_ic(comum$estimativa, comum$ic_inf, comum$ic_sup),
            \", a mesma inclinação em todos eles. As alturas das retas diferiram (\", texto_f[2],
            \"): com <<ROTULO_PREDITOR>> no mesmo valor, a reta mais alta foi a de \",
-           mais_alta$<<GRUPOS>>, \" e a mais baixa, a de \", mais_baixa$<<GRUPOS>>,
-           \", a \", com_virgula(mais_alta$intercepto - mais_baixa$intercepto, <<CASAS>>),
-           \" de distância.\"),
+           mais_alta$<<GRUPOS>>, \", \",
+           com_virgula(mais_alta$intercepto - mais_baixa$intercepto, <<CASAS>>),
+           \" acima da mais baixa, a de \", mais_baixa$<<GRUPOS>>, \".\"),
   .default =
     paste0(\"Não houve evidência de que a inclinação da reta (\", texto_f[1],
            \") nem a sua altura (\", texto_f[2], \") mudem com <<ROTULO_GRUPOS>>: uma reta só \",
@@ -550,11 +550,11 @@ texto_alerta <- case_when(
            \"<<ROTULO_GRUPOS>>; compare com cautela.\"),
   any(p_de(\"Durbin-Watson\") < alfa) ~
     paste0(\"Os resíduos mostraram dependência na ordem das linhas (Durbin-Watson). \",
-           \"Observações vizinhas parecidas tornam os intervalos e o p otimistas; confira \",
+           \"Observações vizinhas parecidas tornam os intervalos e o *p* otimistas; confira \",
            \"o delineamento antes de concluir.\"),
   p_de(\"Breusch-Pagan\") < alfa ~
     paste0(\"A variância dos resíduos mudou ao longo das retas (Breusch-Pagan). Os intervalos \",
-           \"e o p podem ficar otimistas; confira o funil no gráfico dos resíduos e \",
+           \"e o *p* podem ficar otimistas; confira o funil no gráfico dos resíduos e \",
            \"considere uma transformação, como o logaritmo das duas medidas.\"),
   p_de(\"Levene\") < alfa ~
     paste0(\"A variância dos resíduos diferiu entre os grupos (Levene), e o modelo supõe uma \",
