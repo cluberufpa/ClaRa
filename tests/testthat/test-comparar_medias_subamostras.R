@@ -87,6 +87,7 @@ test_that("as frases dizem quem é a réplica e onde está a pseudorreplicação
   expect_match(textos$correlacao, "59% da variação")
   expect_match(textos$poder, "e não mais subamostras")
   expect_match(textos$nota_anova, "(Local): 8 unidades e 40 subamostras", fixed = TRUE)
+  expect_no_match(textos$nota_anova, "*", fixed = TRUE)
 })
 
 test_that("quando os dois caminhos discordam, o alerta manda relatar os dois", {

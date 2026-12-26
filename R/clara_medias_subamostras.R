@@ -520,9 +520,11 @@ texto_alerta <- paste0(
       "\"Com {amostra$unidades} unidades independentes em {nrow(resumo)} grupos, {evidencia} \"",
     "# 11. Todas as frases" =
       paste0("# 10b. A nota da tabela da ANOVA, com a conferência pelo modelo misto.\n",
+             "#      A tabela não lê o itálico do Markdown: a nota vai sem os asteriscos.\n",
+             "misto_sem_italico <- gsub(\"*\", \"\", f_do_caminho(2), fixed = TRUE)\n",
              "texto_nota_anova <- str_glue(\n",
              "  \"ANOVA das médias por unidade (<<ROTULO_UNIDADE>>): {amostra$unidades} unidades e \",\n",
-             "  \"{amostra$usadas} subamostras. Pelo modelo misto, {f_do_caminho(2)}.\"\n",
+             "  \"{amostra$usadas} subamostras. Pelo modelo misto, {misto_sem_italico}.\"\n",
              ")\n\n# 11. Todas as frases"),
     "  efeito       = texto_efeito," =
       paste0("  misto        = texto_misto,\n",
