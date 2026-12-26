@@ -43,7 +43,8 @@ a mesma letra não diferem entre si. A tabela depende da pergunta:
 \item \strong{médias} (ANOVA, ANOVA de Welch, teste t): n, média ± desvio padrão
 e o intervalo de confiança da média;
 \item \strong{medianas} (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
-central dos dados (do 1º ao 3º quartil);
+central dos dados (do 1º ao 3º quartil); no Friedman, também o posto
+médio, que leva a letra;
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 padrão dos resíduos e o teste F);
 \item \strong{retas por grupo}: uma linha por grupo, com n, o intercepto, a

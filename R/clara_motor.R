@@ -358,6 +358,10 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
            identical(resultado$nomes$analise, "wilcoxon_pareado") ~
              paste("O Wilcoxon pareado não supõe resíduos normais: o pressuposto é a simetria",
                    "das diferenças, que resultado$pressupostos mede, e grafico_medianas() mostra os pares."),
+           identical(resultado$nomes$analise, "friedman") ~
+             paste("O Friedman compara a ordem das condições dentro de cada indivíduo e não supõe",
+                   "resíduos normais; o que conferir está em resultado$pressupostos, e",
+                   "grafico_medianas() mostra as medidas de cada um."),
            is.element(nome_funcao, c("grafico_residuos", "grafico_qq")) ~
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),

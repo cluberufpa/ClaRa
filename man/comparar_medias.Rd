@@ -23,6 +23,8 @@ comparar_medias(
   depois = NULL,
   rotulo_antes = NULL,
   rotulo_depois = NULL,
+  individuo = NULL,
+  esfericidade = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -62,6 +64,10 @@ comparar_medias(
 \item{rotulo_antes}{como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna}
 
 \item{rotulo_depois}{como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna}
+
+\item{individuo}{a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida}
+
+\item{esfericidade}{nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
@@ -109,6 +115,14 @@ Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e 
 \itemize{
 \item \code{resultado$teste}: a média das diferenças (depois menos antes), IC, t, gl e p
 }
+
+Com individuo (medidas repetidas):
+\itemize{
+\item \code{resultado$anova}: a tabela da ANOVA, com a linha dos indivíduos
+\item \code{resultado$teste}: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
+\item \code{resultado$pares}: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
+\item \code{resultado$incompletos}: quem saiu por não ter todas as medidas
+}
 }
 \description{
 A ClaRa escolhe o teste pelo número de grupos com dados:
@@ -130,6 +144,8 @@ Num experimento com controle local, os grupos são os tratamentos, e o argumento
 Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
 
 Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
+
+Com \strong{individuo}, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
 
 Sem grupos, comparar_medias() responde a duas outras perguntas:
 \itemize{
@@ -215,6 +231,14 @@ tilapias |>
                   rotulo_resposta = "Peso (g)",
                   rotulo_antes    = "Início",
                   rotulo_depois   = "Fim")
+
+# Medidas repetidas: a velocidade do mesmo peixe em quatro ruídos visuais.
+esgana_gata_ruido |>
+  comparar_medias(resposta        = velocidade_mm_s,
+                  grupos          = ruido_visual,
+                  individuo       = id_peixe,
+                  rotulo_resposta = "Velocidade (mm/s)",
+                  rotulo_grupos   = "Ruído visual")
 
 # O código R que rodou por baixo.
 PlantGrowth |>

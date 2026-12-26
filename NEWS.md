@@ -1,3 +1,17 @@
+# clara 0.31.0
+
+- Medidas repetidas e Friedman (sessão 9 do plano da V1), sem função nova: o argumento `individuo = ` diz quem foi medido em três ou mais condições.
+- `comparar_medias(resposta = , grupos = , individuo = )` faz a ANOVA de medidas repetidas:
+  - `esfericidade = FALSE` (o padrão) corrige os graus de liberdade por Greenhouse-Geisser; `TRUE` supõe esfericidade. O teste de Mauchly entra nos pressupostos;
+  - os pares vêm do teste t pareado com ajuste de Bonferroni, no p e no intervalo: cada par usa as suas próprias diferenças e não depende da esfericidade;
+  - `medir_efeito()` traz o η² parcial e o η² generalizado.
+- `comparar_medianas(resposta = , grupos = , individuo = )` faz o teste de Friedman, que serve também a blocos:
+  - os pares comparam os postos médios (Dunn para medidas repetidas), com `ajuste_p`; a letra vai no posto médio;
+  - `medir_efeito()` traz o W de Kendall.
+- Nas duas, quem não tem todas as medidas sai inteiro, é contado em `$amostra` e nomeado em `$incompletos` e nas frases.
+- `grafico_medias()` e `grafico_medianas()` ligam por uma linha as medidas do mesmo indivíduo.
+- Exemplo novo: `exemplos/medidas_repetidas.R`.
+
 # clara 0.30.0
 
 - `relacionar_variaveis(resposta = , preditor = , grupos = )`: uma reta por grupo (sessão 8 do plano da V1), sem função nova. O resultado responde, em ordem:

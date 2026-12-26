@@ -36,6 +36,8 @@
 #'
 #' Com uma **covariavel** (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
 #'
+#' Com **individuo**, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
+#'
 #' Sem grupos, comparar_medias() responde a duas outras perguntas:
 #'
 #' - com **referencia**: a média da resposta difere de um valor de referência (uma norma, um valor da literatura, a meta da produção)? É o teste t de uma amostra;
@@ -61,6 +63,8 @@
 #' @param depois a coluna da segunda medida de cada indivíduo, no teste t pareado (ex.: peso_final). A diferença de cada par é depois menos antes
 #' @param rotulo_antes como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna
 #' @param rotulo_depois como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna
+#' @param individuo a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida
+#' @param esfericidade nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -99,6 +103,13 @@
 #' Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e uma para a diferença, sem letras; os dados ganham a coluna diferenca, e:
 #'
 #' - `resultado$teste`: a média das diferenças (depois menos antes), IC, t, gl e p
+#'
+#' Com individuo (medidas repetidas):
+#'
+#' - `resultado$anova`: a tabela da ANOVA, com a linha dos indivíduos
+#' - `resultado$teste`: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
+#' - `resultado$pares`: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
+#' - `resultado$incompletos`: quem saiu por não ter todas as medidas
 #'
 #' @examples
 #' # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).
@@ -177,6 +188,14 @@
 #'                   rotulo_antes    = "Início",
 #'                   rotulo_depois   = "Fim")
 #'
+#' # Medidas repetidas: a velocidade do mesmo peixe em quatro ruídos visuais.
+#' esgana_gata_ruido |>
+#'   comparar_medias(resposta        = velocidade_mm_s,
+#'                   grupos          = ruido_visual,
+#'                   individuo       = id_peixe,
+#'                   rotulo_resposta = "Velocidade (mm/s)",
+#'                   rotulo_grupos   = "Ruído visual")
+#'
 #' # O código R que rodou por baixo.
 #' PlantGrowth |>
 #'   comparar_medias(resposta       = weight,
@@ -203,6 +222,8 @@ comparar_medias <- function(dados,
                             depois            = NULL,
                             rotulo_antes      = NULL,
                             rotulo_depois     = NULL,
+                            individuo         = NULL,
+                            esfericidade      = NULL,
                             mostrar_codigo    = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (plantas, por exemplo).
@@ -213,7 +234,13 @@ comparar_medias <- function(dados,
   coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
   coluna_antes    <- coluna_opcional(rlang::enquo(antes))
   coluna_depois   <- coluna_opcional(rlang::enquo(depois))
+  coluna_individuo <- coluna_opcional(rlang::enquo(individuo))
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+
+  # A esfericidade só existe nas medidas repetidas.
+  if (!is.null(esfericidade) && is.null(coluna_individuo)) {
+    stop("esfericidade só vale nas medidas repetidas, com individuo =.", call. = FALSE)
+  }
 
   # Sem grupos: com referencia, o teste t de uma amostra; com antes e
   # depois, o pareado (em clara_medias_t.R).
@@ -225,7 +252,8 @@ comparar_medias <- function(dados,
       if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
       if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
       if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
-      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+      if (!is.null(rotulo_covariavel)) "rotulo_covariavel",
+      if (!is.null(coluna_individuo)) "individuo"
     )
     return(comparar_medias_sem_grupos(
       dados, nome_dados, coluna_resposta, coluna_grupos, referencia,
@@ -245,6 +273,23 @@ comparar_medias <- function(dados,
   # Antes de calcular, conferimos se as colunas existem e servem para comparar.
   conferir_colunas(dados, coluna_resposta, coluna_grupos)
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
+
+  # Com o indivíduo, a mesma unidade foi medida em todos os grupos: medidas
+  # repetidas (em clara_medias_repetidas.R).
+  if (!is.null(coluna_individuo)) {
+    outros <- c(
+      if (!is.null(variancias_iguais)) "variancias_iguais",
+      if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
+      if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
+      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
+      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
+      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+    )
+    return(comparar_medias_repetidas(
+      dados, nome_dados, coluna_resposta, coluna_grupos, coluna_individuo,
+      rotulo_resposta, rotulo_grupos, confianca, esfericidade, alternativa, outros,
+      mostrar_codigo))
+  }
 
   # O controle local do experimento: blocos (DBC) ou linhas e colunas (DQL).
   # Sem nenhum deles, o delineamento é o inteiramente casualizado (DIC).
@@ -707,7 +752,7 @@ pacotes_medias <- list(
 #' @param mostrar_pontos TRUE (padrão) desenha cada observação
 #' @param mostrar_media_dp TRUE (padrão) escreve "média ± DP" ao lado do losango
 #' @param casas casas decimais do rótulo média ± DP (padrão 2)
-#' @param angulo_rotulo ângulo do rótulo média ± DP, em graus. Sem ele: 0 (deitado, ao lado do losango) até 6 grupos e -90 com mais: em pé, dentro da barra, no meio da altura dela, lido de cima para baixo, sem invadir a coluna vizinha (90 lê de baixo para cima). Com mais de 8 grupos, a função avisa e sugere mostrar as médias numa tabela.
+#' @param angulo_rotulo ângulo do rótulo média ± DP, em graus. Sem ele: 0 (deitado, ao lado do losango) até 6 grupos e -90 com mais: em pé, dentro da barra, no meio da altura dela, lido de cima para baixo, sem invadir a coluna vizinha (90 lê de baixo para cima). Nas medidas repetidas, em pé, ele fica ao lado da barra, fora da coluna dos pontos. Com mais de 8 grupos, a função avisa e sugere mostrar as médias numa tabela.
 #' @param altura_rotulo altura do rótulo em pé dentro da coluna, como fração da altura dela: 0.5 (padrão) no meio, 0.2 perto da base, 0.8 perto do topo (com haste longa, valores altos encostam nela) Sem barras, fica deitado: em pé, sairia cortado embaixo. Com muitos grupos e sem barras, prefira mostrar_media_dp = FALSE
 #' @param mostrar_letras TRUE (padrão) escreve as letras das comparações
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
@@ -827,12 +872,16 @@ grafico_medias <- function(resultado,
   )[[haste]]
 
   # A explicação do topo cita só as partes que aparecem na figura.
+  ligar  <- mostrar_pontos && !is.null(resultado$nomes$individuo)
   partes <- c(if (mostrar_pontos) "pontos: observações",
+              if (ligar) "linhas: o mesmo indivíduo",
               "losango: média",
               if (mostrar_media_dp) "rótulo: média ± DP",
               paste("hastes:", limites[3]))
   texto_explicacao <- paste0(paste(partes, collapse = "; "), ".",
                              if (mostrar_letras) "\\nLetras iguais: sem diferença significativa.")
+  # Com as linhas dos indivíduos, a explicação é maior e ocupa mais uma linha.
+  if (ligar) texto_explicacao <- sub("; hastes", ";\\nhastes", texto_explicacao, fixed = TRUE)
   texto_explicacao <- paste0(toupper(substr(texto_explicacao, 1, 1)),
                              substring(texto_explicacao, 2))
 
@@ -859,7 +908,8 @@ grafico_medias <- function(resultado,
   camadas <- c(
     t$base,
     if (mostrar_barras) t$barras,
-    if (mostrar_pontos) t$pontos_camada,
+    if (ligar) trecho_linhas_individuos,
+    if (mostrar_pontos) if (ligar) sem_espalhar(t$pontos_camada) else t$pontos_camada,
     t$haste,
     t$media,
     if (mostrar_media_dp) t$rotulo,
@@ -881,6 +931,7 @@ grafico_medias <- function(resultado,
     RESULTADO          = nome_resultado,
     RESPOSTA           = resultado$nomes$resposta,
     GRUPOS             = resultado$nomes$grupos,
+    INDIVIDUO          = ou_entao(resultado$nomes$individuo, ""),
     ROTULO_RESPOSTA    = rotulo_resposta,
     ROTULO_GRUPOS      = rotulo_grupos,
     TITULO             = ou_entao(titulo, ""),
@@ -894,6 +945,9 @@ grafico_medias <- function(resultado,
                                           .default     = "media"),
     LARGURA            = largura_barras,
     NUDGE_ROTULO       = dplyr::case_when(deitado      ~ 0.06,
+                                          # Com as linhas dos indivíduos, os pontos ficam em coluna no
+                                          # meio da barra: o rótulo vai para o lado dela.
+                                          dentro_barra & ligar ~ largura_barras / 2 + 0.08,
                                           dentro_barra ~ 0,
                                           .default     = 0.2),
     HJUST              = dplyr::case_when(deitado ~ 0, .default = 0.5),
@@ -1177,7 +1231,7 @@ grafico_pares <- function(resultado,
   # Este gráfico mostra diferenças entre médias, com IC.
   conferir_resultado(resultado, "clara_medias",
                      paste0("grafico_pares() mostra a diferença entre as médias de cada par.",
-                            if (identical(resultado$nomes$analise, "kruskal_wallis"))
+                            if (is.element(ou_entao(resultado$nomes$analise, ""), c("kruskal", "friedman")))
                               " As comparações de Dunn estão em resultado$pares."))
 
   # Sem grupos, não há pares de grupos: a diferença está em resultado$teste.
@@ -1194,7 +1248,8 @@ grafico_pares <- function(resultado,
     analise == "anova"                ~ "Tukey",
     analise == "anova_blocos"         ~ "Tukey",
     analise == "anova_welch"          ~ "Games-Howell",
-    resultado$nomes$variancias_iguais ~ "teste t de Student",
+    analise == "medidas_repetidas"    ~ "t pareado, ajuste de Bonferroni",
+    isTRUE(resultado$nomes$variancias_iguais) ~ "teste t de Student",
     .default                          = "teste t de Welch"
   )
   # No unilateral, o IC é aberto de um lado, e a figura tem receita própria:
@@ -2237,6 +2292,10 @@ print.clara_medias <- function(x, ...) {
   # Sem grupos (uma amostra ou pares), o relatório é outro.
   if (is.element(ou_entao(x$nomes$analise, ""), analises_sem_grupos)) {
     imprimir_medias_sem_grupos(x)
+    return(invisible(x))
+  }
+  if (identical(x$nomes$analise, "medidas_repetidas")) {
+    imprimir_medidas_repetidas(x)
     return(invisible(x))
   }
 

@@ -29,6 +29,8 @@
 #'
 #' Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressuposto e letras.
 #'
+#' Com `individuo =`, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo (ou parcelas do mesmo bloco), três ou mais: é o teste de **Friedman**. Ele ordena as condições dentro de cada indivíduo e compara os postos médios; os pares vêm do Dunn para medidas repetidas. Quem não tem todas as medidas sai da análise.
+#'
 #' Sem grupos, com `antes =` e `depois =`, a pergunta é outra: os valores mudaram entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos na mesma unidade)? É o **Wilcoxon pareado** (dos postos sinalizados): ordena as diferenças de cada par (depois menos antes) pelo tamanho, sem o sinal, e confere se elas tendem a um lado do zero. Não supõe distribuição normal, mas supõe diferenças simétricas; o coeficiente de assimetria das diferenças entra no lugar do Fligner-Killeen. Os pares com as duas medidas iguais não entram nos postos.
 #'
 #' @param dados a tabela, com uma linha por observação (no pareado, uma linha por indivíduo, com as duas medidas)
@@ -41,6 +43,7 @@
 #' @param ajuste_p o ajuste do p nas comparações de Dunn, com três ou mais grupos: "holm" (padrão; controla o erro como Bonferroni, com mais poder), "bonferroni" (o mais conservador) ou "bh" (Benjamini-Hochberg, que controla a proporção de falsas descobertas, menos conservador). Com dois grupos não há pares a ajustar
 #' @param antes,depois no Wilcoxon pareado, no lugar de resposta e grupos: as colunas com as duas medidas de cada indivíduo. A diferença é depois menos antes; com alternativa = "maior", a hipótese é que os valores em depois tendem a ser maiores que em antes
 #' @param rotulo_antes,rotulo_depois no Wilcoxon pareado, como chamar as duas medidas nos gráficos e nos textos (ex.: "Antes", "Depois"); sem eles, vão os nomes das colunas
+#' @param individuo a coluna que diz quem é o indivíduo (avaliador, peixe, tanque) ou o bloco, no teste de Friedman: a mesma unidade medida em três ou mais condições, com uma linha por medida
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -58,6 +61,8 @@
 #' Com dois grupos (Mann-Whitney), resultado$teste traz também o deslocamento: a mediana das diferenças entre uma observação de cada grupo (estimativa de Hodges-Lehmann), com o seu intervalo de confiança.
 #'
 #' No Wilcoxon pareado, resultado$resumo traz uma linha para cada medida e uma para a diferença; resultado$teste, o deslocamento (estimativa de Hodges-Lehmann das diferenças), o seu intervalo, V e p; resultado$pressupostos, o coeficiente de assimetria das diferenças; resultado$amostra conta também os pares com as duas medidas iguais (iguais), que ficam fora dos postos.
+#'
+#' No Friedman, resultado$resumo traz também o posto médio de cada condição, que é o que as letras comparam; resultado$pares, as comparações dos postos médios; resultado$pressupostos, o número de indivíduos e os empates; resultado$incompletos, quem saiu por não ter todas as medidas.
 #'
 #' @examples
 #' # Insetos contados em parcelas com seis inseticidas (InsectSprays, do R).
@@ -90,6 +95,19 @@
 #'                     rotulo_antes    = "Antes",
 #'                     rotulo_depois   = "Depois")
 #'
+#' # Friedman: os mesmos avaliadores deram nota ao aroma de três filés. A
+#' # planilha tem uma coluna por filé; empilhamos antes.
+#' aromas <- tilapia_sensorial |>
+#'   tidyr::pivot_longer(cols      = c(aroma_controle, aroma_lippia, aroma_ocimum),
+#'                       names_to  = "file",
+#'                       values_to = "aroma")
+#' aromas |>
+#'   comparar_medianas(resposta        = aroma,
+#'                     grupos          = file,
+#'                     individuo       = id_avaliador,
+#'                     rotulo_resposta = "Nota do aroma",
+#'                     rotulo_grupos   = "Filé")
+#'
 #' @concept Comparar medianas
 #' @export
 comparar_medianas <- function(dados,
@@ -104,6 +122,7 @@ comparar_medianas <- function(dados,
                               depois          = NULL,
                               rotulo_antes    = NULL,
                               rotulo_depois   = NULL,
+                              individuo       = NULL,
                               mostrar_codigo  = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (tilapias, por exemplo).
@@ -114,6 +133,7 @@ comparar_medianas <- function(dados,
   coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
   coluna_antes    <- coluna_opcional(rlang::enquo(antes))
   coluna_depois   <- coluna_opcional(rlang::enquo(depois))
+  coluna_individuo <- coluna_opcional(rlang::enquo(individuo))
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
 
   # Sem grupos, com antes e depois: o Wilcoxon pareado (em
@@ -121,7 +141,8 @@ comparar_medianas <- function(dados,
   if (!is.null(coluna_antes) || !is.null(coluna_depois)) {
     outros <- c(
       if (!is.null(rotulo_grupos)) "rotulo_grupos",
-      if (!identical(ajuste_p, c("holm", "bonferroni", "bh"))) "ajuste_p"
+      if (!identical(ajuste_p, c("holm", "bonferroni", "bh"))) "ajuste_p",
+      if (!is.null(coluna_individuo)) "individuo"
     )
     return(comparar_medianas_pareadas(
       dados, nome_dados, coluna_resposta, coluna_grupos, coluna_antes, coluna_depois,
@@ -140,6 +161,14 @@ comparar_medianas <- function(dados,
   # Antes de calcular, conferimos se as colunas existem e servem para comparar.
   conferir_colunas(dados, coluna_resposta, coluna_grupos)
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
+
+  # Com o indivíduo, a mesma unidade foi medida em todos os grupos: o teste
+  # de Friedman (em clara_medianas_friedman.R).
+  if (!is.null(coluna_individuo)) {
+    return(comparar_medianas_friedman(
+      dados, nome_dados, coluna_resposta, coluna_grupos, coluna_individuo,
+      rotulo_resposta, rotulo_grupos, confianca, alternativa, ajuste_p, mostrar_codigo))
+  }
 
   # Contamos os grupos que têm resposta: dois pedem o Mann-Whitney; mais, o
   # Kruskal-Wallis.
@@ -456,11 +485,15 @@ grafico_medianas <- function(resultado,
   }
 
   # A explicação do topo cita só as partes que aparecem na figura.
+  ligar  <- mostrar_pontos && !is.null(resultado$nomes$individuo)
   partes <- c(if (mostrar_pontos) "pontos: observações",
+              if (ligar) "linhas: o mesmo indivíduo",
               "losango: mediana",
               "hastes: do 1º ao 3º quartil (metade central dos dados)")
   texto_explicacao <- paste0(paste(partes, collapse = "; "), ".",
                              if (mostrar_letras) "\\nLetras iguais: sem diferença significativa.")
+  # Com as linhas dos indivíduos, a explicação é maior e ocupa mais uma linha.
+  if (ligar) texto_explicacao <- sub("; hastes", ";\\nhastes", texto_explicacao, fixed = TRUE)
   texto_explicacao <- paste0(toupper(substr(texto_explicacao, 1, 1)),
                              substring(texto_explicacao, 2))
 
@@ -485,7 +518,8 @@ grafico_medianas <- function(resultado,
   # As camadas pedidas, na ordem em que se empilham, ligadas por +.
   camadas <- c(
     t$base,
-    if (mostrar_pontos) t$pontos_camada,
+    if (ligar) trecho_linhas_individuos,
+    if (mostrar_pontos) if (ligar) sem_espalhar(t$pontos_camada) else t$pontos_camada,
     t$haste,
     t$mediana,
     if (mostrar_letras) t$letras,
@@ -505,6 +539,7 @@ grafico_medianas <- function(resultado,
     RESULTADO          = nome_resultado,
     RESPOSTA           = resultado$nomes$resposta,
     GRUPOS             = resultado$nomes$grupos,
+    INDIVIDUO          = ou_entao(resultado$nomes$individuo, ""),
     ROTULO_RESPOSTA    = rotulo_resposta,
     ROTULO_GRUPOS      = rotulo_grupos,
     TITULO             = ou_entao(titulo, ""),
@@ -938,6 +973,10 @@ print.clara_medianas <- function(x, ...) {
   # Nos pares (Wilcoxon pareado), o relatório é outro.
   if (identical(x$nomes$analise, "wilcoxon_pareado")) {
     imprimir_medianas_pareadas(x)
+    return(invisible(x))
+  }
+  if (identical(x$nomes$analise, "friedman")) {
+    imprimir_friedman(x)
     return(invisible(x))
   }
 

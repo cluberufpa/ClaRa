@@ -444,6 +444,7 @@ exibir_teste <- function(resultado,
 
   # Trocamos os marcadores da receita da análise feita pelos nomes dela.
   receita <- preencher_receita(escolher_receita(receitas_tabela_teste, resultado, "exibir_teste"), list(
+    COLUNA_P_GG    = coluna_p_corrigido(resultado),
     NUMEROS        = trecho_numeros_tabela,
     TEMA           = temas_tabela[[tema]],
     NOTA           = trecho_nota(codigo_nota, tema),
@@ -485,7 +486,8 @@ exibir_teste <- function(resultado,
 #' - **médias** (ANOVA, ANOVA de Welch, teste t): n, média ± desvio padrão
 #'   e o intervalo de confiança da média;
 #' - **medianas** (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
-#'   central dos dados (do 1º ao 3º quartil);
+#'   central dos dados (do 1º ao 3º quartil); no Friedman, também o posto
+#'   médio, que leva a letra;
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 #'   padrão dos resíduos e o teste F);
 #' - **retas por grupo**: uma linha por grupo, com n, o intercepto, a

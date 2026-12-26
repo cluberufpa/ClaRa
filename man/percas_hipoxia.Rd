@@ -39,7 +39,7 @@ a 15\%. A cobertura desigual limita comparações nos extremos.
 Não atribuir os NA ou a interrupção do protocolo a uma causa específica.
 Curvas com platô são possibilidades exploratórias; não impor
 Michaelis-Menten nem chamar um limiar ajustado de PCrit do artigo.
-A inclusão dos dados não acrescenta um motor de medidas repetidas à ClaRa.
+Dentro de um grupo, comparar_medias() com individuo = id_peixe compara as saturações; o efeito do grupo e o do tempo juntos pedem um modelo misto.
 }
 \section{Adaptações}{
 

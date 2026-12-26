@@ -48,7 +48,7 @@ grafico_medias(
 
 \item{casas}{casas decimais do rótulo média ± DP (padrão 2)}
 
-\item{angulo_rotulo}{ângulo do rótulo média ± DP, em graus. Sem ele: 0 (deitado, ao lado do losango) até 6 grupos e -90 com mais: em pé, dentro da barra, no meio da altura dela, lido de cima para baixo, sem invadir a coluna vizinha (90 lê de baixo para cima). Com mais de 8 grupos, a função avisa e sugere mostrar as médias numa tabela.}
+\item{angulo_rotulo}{ângulo do rótulo média ± DP, em graus. Sem ele: 0 (deitado, ao lado do losango) até 6 grupos e -90 com mais: em pé, dentro da barra, no meio da altura dela, lido de cima para baixo, sem invadir a coluna vizinha (90 lê de baixo para cima). Nas medidas repetidas, em pé, ele fica ao lado da barra, fora da coluna dos pontos. Com mais de 8 grupos, a função avisa e sugere mostrar as médias numa tabela.}
 
 \item{altura_rotulo}{altura do rótulo em pé dentro da coluna, como fração da altura dela: 0.5 (padrão) no meio, 0.2 perto da base, 0.8 perto do topo (com haste longa, valores altos encostam nela) Sem barras, fica deitado: em pé, sairia cortado embaixo. Com muitos grupos e sem barras, prefira mostrar_media_dp = FALSE}
 

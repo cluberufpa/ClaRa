@@ -38,8 +38,7 @@ Não completar essas ocasiões nem interpretar ausência como mortalidade.
 
 Curvas individuais de von Bertalanffy e Gompertz são caminhos de estudo.
 Ajustes independentes por linha ignoram a dependência dentro do peixe;
-inferência conjunta requer um modelo apropriado. A inclusão deste
-conjunto não acrescenta um motor de medidas repetidas à ClaRa.
+inferência conjunta requer um modelo apropriado.
 }
 \section{Adaptações}{
 

@@ -25,6 +25,8 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medias.R              comparar_medias() e os gráficos das médias
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
+    clara_medianas_friedman.R   o Friedman (individuo = )
+    clara_medias_repetidas.R    as medidas repetidas (individuo = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
@@ -107,6 +109,7 @@ Rscript -e 'source("exemplos/kruskal_wallis.R", echo = TRUE)'
 Rscript -e 'source("exemplos/mann_whitney.R", echo = TRUE)'
 Rscript -e 'source("exemplos/regressao_barbo.R", echo = TRUE)'
 Rscript -e 'source("exemplos/retas_por_grupo.R", echo = TRUE)'
+Rscript -e 'source("exemplos/medidas_repetidas.R", echo = TRUE)'
 Rscript -e 'source("exemplos/logistica_cabezon.R", echo = TRUE)'
 Rscript -e 'source("exemplos/qui_quadrado_espadarte.R", echo = TRUE)'
 ```
@@ -194,8 +197,8 @@ completa, para quem abre o repositório.
 | Pergunta | Análise | Gráficos | Testes por trás |
 |---|---|---|---|
 | Como são os dados, antes do teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum (v0.27.0) |
-| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); depois t pareado, como argumento |
-| A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn |
+| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); medidas repetidas (`individuo`, v0.31.0) |
+| A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
@@ -328,6 +331,25 @@ Regras que saem desse desenho:
   reta única vão ao lado, e as frases apontam o próximo passo (a ANCOVA, que
   supõe retas paralelas, ou a regressão simples). Uma inclinação pequena ganha
   casas (`casas_da_inclinacao()`), também na regressão simples.
+- Medidas repetidas e Friedman (25/12/2026, v0.31.0): o argumento
+  `individuo = ` de `comparar_medias()` (análise `medidas_repetidas`) e de
+  `comparar_medianas()` (análise `friedman`), sem função nova. Receitas em
+  `R/clara_medias_repetidas.R` e `R/clara_medianas_friedman.R`, com o mesmo
+  começo (`trecho_individuos`): quem não tem todas as medidas sai inteiro
+  (`$incompletos`). São três condições ou mais; com duas, o erro manda usar
+  `antes =` e `depois =`. Mais de uma medida do indivíduo na mesma condição é
+  erro: resumir antes. Decisões:
+  - `esfericidade = FALSE` (padrão) corrige por Greenhouse-Geisser; o
+    argumento é paralelo a `variancias_iguais`, e a ClaRa não escolhe pelo
+    Mauchly: só alerta quando `TRUE` contradiz o teste;
+  - os pares são testes t pareados com Bonferroni no p e no IC. O Tukey usa um
+    erro comum, que supõe esfericidade; o Holm não teria IC coerente com o p;
+  - o efeito é o η² parcial e o generalizado (a leitura usa o generalizado);
+  - no Friedman, os pares comparam os postos médios (Dunn, com a variância dos
+    postos corrigida para empates), e a letra vai no posto médio, porque as
+    medianas podem empatar; o efeito é o W de Kendall. Wilcoxon par a par
+    refaria os postos em cada par e poderia contradizer o teste global;
+  - a figura liga as medidas do indivíduo, sem espalhar os pontos.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma
@@ -1086,8 +1108,8 @@ abaixo no analise.R; o R aparece apenas sob demanda, com `mostrar_codigo = TRUE`
   calcula o p exato também com empates, e o padrão dele dá outro p (na
   `real_artemia_racoes`: 0,027 no padrão do R, 0,035 na ClaRa). Decidir
   com o professor se a ClaRa acompanha o R novo;
-- teste t pareado (antes e depois no mesmo animal): pede outro argumento,
-  como `pareado_por = individuo`;
+- modelo misto (dois fatores com um deles repetido, ou indivíduos
+  incompletos sem perdê-los): fora da V1;
 - `grafico_pares()` para as medianas: o Dunn não dá intervalo; seria
   preciso um IC por par (Hodges-Lehmann de cada par, com ajuste);
 - poder para as medianas (`$poder` sai vazio);

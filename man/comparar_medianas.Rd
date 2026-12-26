@@ -17,6 +17,7 @@ comparar_medianas(
   depois = NULL,
   rotulo_antes = NULL,
   rotulo_depois = NULL,
+  individuo = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -41,6 +42,8 @@ comparar_medianas(
 
 \item{rotulo_antes, rotulo_depois}{no Wilcoxon pareado, como chamar as duas medidas nos gráficos e nos textos (ex.: "Antes", "Depois"); sem eles, vão os nomes das colunas}
 
+\item{individuo}{a coluna que diz quem é o indivíduo (avaliador, peixe, tanque) ou o bloco, no teste de Friedman: a mesma unidade medida em três ou mais condições, com uma linha por medida}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -61,6 +64,8 @@ Com três ou mais grupos (Kruskal-Wallis):
 Com dois grupos (Mann-Whitney), resultado$teste traz também o deslocamento: a mediana das diferenças entre uma observação de cada grupo (estimativa de Hodges-Lehmann), com o seu intervalo de confiança.
 
 No Wilcoxon pareado, resultado$resumo traz uma linha para cada medida e uma para a diferença; resultado$teste, o deslocamento (estimativa de Hodges-Lehmann das diferenças), o seu intervalo, V e p; resultado$pressupostos, o coeficiente de assimetria das diferenças; resultado$amostra conta também os pares com as duas medidas iguais (iguais), que ficam fora dos postos.
+
+No Friedman, resultado$resumo traz também o posto médio de cada condição, que é o que as letras comparam; resultado$pares, as comparações dos postos médios; resultado$pressupostos, o número de indivíduos e os empates; resultado$incompletos, quem saiu por não ter todas as medidas.
 }
 \description{
 Use quando a média não representa bem os grupos: resposta assimétrica, valores extremos ou resíduos longe da normal com grupos pequenos. Os testes ordenam todas as observações, da menor para a maior, e comparam as posições (postos) de cada grupo. Não supõem distribuição normal, mas supõem dispersão parecida nos grupos: só assim a diferença entre as posições é uma diferença entre as medianas.
@@ -73,6 +78,8 @@ A ClaRa escolhe o teste pelo número de grupos com dados:
 }
 
 Em qualquer caso, faz a análise na ordem em que a estudamos: resumo dos grupos, teste, pressuposto e letras.
+
+Com \verb{individuo =}, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo (ou parcelas do mesmo bloco), três ou mais: é o teste de \strong{Friedman}. Ele ordena as condições dentro de cada indivíduo e compara os postos médios; os pares vêm do Dunn para medidas repetidas. Quem não tem todas as medidas sai da análise.
 
 Sem grupos, com \verb{antes =} e \verb{depois =}, a pergunta é outra: os valores mudaram entre duas medidas do mesmo indivíduo (antes e depois de um tratamento, ou dois métodos na mesma unidade)? É o \strong{Wilcoxon pareado} (dos postos sinalizados): ordena as diferenças de cada par (depois menos antes) pelo tamanho, sem o sinal, e confere se elas tendem a um lado do zero. Não supõe distribuição normal, mas supõe diferenças simétricas; o coeficiente de assimetria das diferenças entra no lugar do Fligner-Killeen. Os pares com as duas medidas iguais não entram nos postos.
 }
@@ -106,6 +113,19 @@ pesagens |>
                     rotulo_resposta = "Peso (g)",
                     rotulo_antes    = "Antes",
                     rotulo_depois   = "Depois")
+
+# Friedman: os mesmos avaliadores deram nota ao aroma de três filés. A
+# planilha tem uma coluna por filé; empilhamos antes.
+aromas <- tilapia_sensorial |>
+  tidyr::pivot_longer(cols      = c(aroma_controle, aroma_lippia, aroma_ocimum),
+                      names_to  = "file",
+                      values_to = "aroma")
+aromas |>
+  comparar_medianas(resposta        = aroma,
+                    grupos          = file,
+                    individuo       = id_avaliador,
+                    rotulo_resposta = "Nota do aroma",
+                    rotulo_grupos   = "Filé")
 
 }
 \concept{Comparar medianas}
