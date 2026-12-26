@@ -28,6 +28,8 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_friedman.R   o Friedman (individuo = )
     clara_medias_repetidas.R    as medidas repetidas (individuo = )
     clara_medias_subamostras.R  as subamostras (unidade = )
+    clara_fatores.R             comparar_fatores() e grafico_interacao()
+    clara_fatores_parcelas.R    as parcelas subdivididas (parcela = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
@@ -366,6 +368,25 @@ Regras que saem desse desenho:
   - o Tukey, o η² e os resíduos são os das médias por unidade; a correlação
     intraclasse tem IC pelo F (exato no equilibrado) e vai em `medir_efeito()`;
   - não há Welch com `unidade`: resumir uma média por unidade e tirar o argumento.
+- Parcelas subdivididas (26/12/2026, v0.33.0): o argumento `parcela = ` de
+  `comparar_fatores()` (análise `parcelas_subdivididas`), sem função nova, em
+  `R/clara_fatores_parcelas.R`. O fator A é o da parcela. Decisões:
+  - a conclusão é da `aov()` com `Error(parcela)`; o misto (`nlme::lme`) confere,
+    em `$caminhos`. Com parcelas completas os F são iguais, a não ser quando o
+    misto estima em zero a variância entre parcelas;
+  - a parcela sem alguma subparcela sai inteira da `aov()`; o misto a aproveita;
+  - o Tukey vem do `emmeans` com a covariância exata (`vcov.`) e os graus de
+    liberdade de cada erro; A dentro de B usa o erro combinado, com Satterthwaite.
+    O "resíduo combinado" dos livros dá um erro-padrão até 5% menor com blocos e
+    parcela perdida;
+  - o Levene do erro entre subparcelas usa um valor por parcela (a média dos
+    resíduos sem sinal): com os resíduos soltos, que são dependentes, ele
+    rejeitava 37% das vezes com duas subparcelas (simulação), e não 5%;
+  - o fatorial de erro único aparece em `$caminhos` e em `textos$erro_unico`,
+    marcado como erro; não vai para o Word;
+  - Mauchly e Greenhouse-Geisser entram porque a mesma conta serve a períodos e
+    zonas, que não são sorteados. Com subparcelas sorteadas, a esfericidade vem
+    do sorteio.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

@@ -1,3 +1,17 @@
+# clara 0.33.0
+
+- Parcelas subdivididas (sessão 11 do plano da V1), sem função nova: em `comparar_fatores()`, o argumento `parcela = ` diz de que parcela (tanque, viveiro, recife) é cada linha. O fator A é o da parcela inteira; o B, o das partes dela. `rotulo_parcela = ` dá o nome dela nas frases. Funciona com e sem `blocos = `.
+  - São dois erros: o fator A se testa com o erro entre parcelas; o B e a interação, com o erro entre subparcelas. `$erros` traz os graus de liberdade, o quadrado médio e o CV de cada um.
+  - O Tukey usa o erro certo em cada comparação, também no desdobramento: os níveis de A dentro de um nível de B, que estão em parcelas diferentes, vão com o erro combinado.
+  - `$caminhos` põe lado a lado a conclusão (ANOVA com dois erros), a conferência (modelo misto) e o engano (o fatorial comum, com um erro só).
+  - A parcela sem alguma das subparcelas sai inteira, é contada em `$amostra` e nomeada em `$incompletas` e nas frases. O modelo misto a aproveita.
+  - A esfericidade entra nos pressupostos, com o p corrigido por Greenhouse-Geisser em `$esfericidade`: ela importa quando as partes não são sorteadas (períodos, zonas, profundidades).
+  - `medir_efeito()` traz o η² parcial e o generalizado; `grafico_residuos()` e `grafico_qq()` têm um painel para cada erro.
+  - Fatores trocados, código de parcela repetido, dados sem subparcelas e medida repetida dão erro, com o que fazer.
+- `comparar_fatores()` aceita níveis com hífen no nome, como SY-PH.
+- `grafico_interacao()`: com três ou mais linhas, as letras do desdobramento não se encostam mais.
+- Exemplo novo: `exemplos/parcelas_subdivididas.R`.
+
 # clara 0.32.0
 
 - ANOVA com subamostras (sessão 10 do plano da V1), sem função nova: em `comparar_medias()`, o argumento `unidade = ` diz qual é a unidade independente (tanque, rio, praia) quando cada uma tem várias subamostras. `rotulo_unidade = ` dá o nome dela nas figuras e nas frases.

@@ -184,8 +184,10 @@ versao_da_clara <- function() {
 # Peças internas usadas pelas funções acima: conferir colunas, descobrir
 # nomes, preencher a receita, mostrá-la e rodá-la.
 
-# Confere, antes da análise, se as colunas existem e servem para comparar.
-conferir_colunas <- function(dados, coluna_resposta, coluna_grupos) {
+# Confere, antes da análise, se as colunas existem e servem para comparar. O
+# hífen no nome de um grupo confunde as letras quando elas saem de "B-A"; no
+# fatorial, elas saem de uma matriz, e ele não atrapalha.
+conferir_colunas <- function(dados, coluna_resposta, coluna_grupos, aceita_hifen = FALSE) {
   colunas_que_faltam <- setdiff(c(coluna_resposta, coluna_grupos), names(dados))
   nomes_com_simbolos <- make.names(c(coluna_resposta, coluna_grupos)) !=
     c(coluna_resposta, coluna_grupos)
@@ -200,7 +202,7 @@ conferir_colunas <- function(dados, coluna_resposta, coluna_grupos) {
       "Use nomes de coluna sem espaços nem símbolos, como peso_g. Renomeie com rename().",
     !is.numeric(dados[[coluna_resposta]]) ~
       "A resposta precisa ser numérica. Confira o tipo da coluna no preparo.",
-    any(grepl("-", dados[[coluna_grupos]], fixed = TRUE)) ~
+    !aceita_hifen && any(grepl("-", dados[[coluna_grupos]], fixed = TRUE)) ~
       "Há hífen no nome de um grupo; ele atrapalha as letras das comparações. Renomeie os grupos.",
     dplyr::n_distinct(dados[[coluna_grupos]], na.rm = TRUE) < 2 ~
       "A comparação precisa de pelo menos dois grupos com dados.",

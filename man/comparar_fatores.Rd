@@ -14,6 +14,8 @@ comparar_fatores(
   rotulo_fator_b = NULL,
   confianca = 0.95,
   blocos = NULL,
+  parcela = NULL,
+  rotulo_parcela = NULL,
   mostrar_codigo = FALSE
 )
 }
@@ -36,6 +38,10 @@ comparar_fatores(
 
 \item{blocos}{a coluna que diz o bloco de cada parcela, no fatorial em blocos casualizados; sem ela, o delineamento é o inteiramente casualizado}
 
+\item{parcela}{nas parcelas subdivididas, a coluna que diz de que parcela (tanque, viveiro, recife) é cada linha; o fator A é o da parcela, e o B, o da subparcela. O código não se repete de um tratamento para outro}
+
+\item{rotulo_parcela}{como chamar a parcela nos textos (ex.: "Tanque"); sem ele, vai o nome da coluna}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -52,6 +58,14 @@ Devolve uma lista. Cada parte se abre com $:
 \item \code{resultado$amostra}: observações no total, usadas e excluídas
 \item \code{resultado$dados}: as observações usadas na análise
 }
+
+Com \code{parcela}, no lugar de \code{resultado$cv} vem \code{resultado$erros}: os graus de
+liberdade, o quadrado médio e o CV de cada erro. Vêm também
+\code{resultado$caminhos} (a conclusão, a conferência pelo modelo misto e o engano
+do erro único), \code{resultado$esfericidade} (o p corrigido por
+Greenhouse-Geisser), \code{resultado$misto}, \code{resultado$incompletas} (as parcelas
+que saíram), \code{resultado$parcelas} (a média de cada uma) e
+\code{resultado$residuos} (os dos dois erros).
 }
 \description{
 Analisa um experimento fatorial com dois fatores (A e B), cada combinação
@@ -78,6 +92,19 @@ o resultado; com o fatorial completo, ela é igual à de summary().
 
 Com blocos, é o fatorial em blocos casualizados: o bloco entra no modelo
 antes dos fatores e tira do resíduo a variação entre os blocos.
+
+Com \code{parcela}, são as \strong{parcelas subdivididas}: o fator A foi aplicado à
+parcela inteira (a temperatura do tanque), e o fator B, às partes dela (a
+ração de cada gaiola do tanque). São dois erros: o fator A se testa com o
+erro entre parcelas, porque a réplica dele é a parcela; o fator B e a
+interação, com o erro entre subparcelas. O fatorial comum usaria um erro só e
+contaria cada subparcela como réplica do fator A. As comparações de Tukey
+usam o erro certo em cada caso, inclusive no desdobramento. A parcela sem
+alguma das subparcelas sai inteira; o modelo misto, que a aproveita, confere
+a conclusão (\code{resultado$caminhos}). A mesma conta serve quando as partes não
+são sorteadas (períodos do mesmo local, zonas do mesmo recife), com mais um
+cuidado, a esfericidade, em \code{resultado$pressupostos}. Funciona com e sem
+\code{blocos}.
 }
 \examples{
 # Ganho de peso de tilápias: três rações em duas temperaturas, com
@@ -110,6 +137,18 @@ tilapias |>
                    fator_a        = racao,
                    fator_b        = temperatura,
                    mostrar_codigo = TRUE)
+
+# Parcelas subdivididas: o recife (parcela) está num sítio só, e nele se
+# contaram os peixes em três zonas (subparcelas).
+recifes <- carregar_dados("recifes_ostras_heatmap") |>
+  dplyr::filter(estacao == "verão", ano == 2021)
+
+recifes |>
+  comparar_fatores(resposta       = riqueza_especies_zona,
+                   fator_a        = sitio,
+                   fator_b        = zona_recife,
+                   parcela        = id_recife,
+                   rotulo_parcela = "Recife")
 
 }
 \concept{Comparar fatores}

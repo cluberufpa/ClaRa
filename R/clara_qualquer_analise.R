@@ -24,6 +24,7 @@
 #'
 #' - **ANOVA**: η² é a fração da variação da resposta que acompanha os grupos; ω² corrige o exagero do η² em amostras pequenas.
 #' - **ANOVA com subamostras**: η² e ω² das médias por unidade e a correlação intraclasse, a parte da variação dentro dos grupos que está entre as unidades.
+#' - **parcelas subdivididas**: η² parcial, cada efeito sobre o erro do seu teste, e η² generalizado, sobre os dois erros juntos, que permite comparar os efeitos entre si.
 #' - **teste t**: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
@@ -359,6 +360,8 @@ receitas_qq       <- list()
 #' - **ANOVA de Welch**: fonte, GL (o dos resíduos com a correção de
 #'   Welch, com decimais), F e p;
 #' - **ANOVA com subamostras**: a ANOVA das médias por unidade;
+#' - **parcelas subdivididas**: a ANOVA com os dois erros, cada um embaixo do
+#'   que ele testa;
 #' - **teste t**: a diferença entre as médias, o intervalo de confiança, t,
 #'   GL e p;
 #' - **Kruskal-Wallis**: H, GL e p;

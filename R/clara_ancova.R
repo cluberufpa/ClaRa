@@ -472,7 +472,7 @@ marcadores_da_analise <- function(resultado) {
     marcadores_medias_sem_grupos(resultado), marcadores_logistica(resultado),
     marcadores_proporcoes(resultado), marcadores_correlacao(resultado),
     marcadores_curva(resultado), marcadores_individuo(resultado),
-    marcadores_unidade(resultado),
+    marcadores_unidade(resultado), marcadores_parcela(resultado),
     marcadores_descricao(resultado))
 }
 

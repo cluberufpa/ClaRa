@@ -11,7 +11,8 @@
 #  - sem ela, cada fator é comparado pela média sobre o outro (os efeitos
 #    principais), com as letras de cada fator.
 #
-#  Com blocos =, é o fatorial em blocos casualizados. A figura principal é
+#  Com blocos =, é o fatorial em blocos casualizados. Com parcela =, são as
+#  parcelas subdivididas (clara_fatores_parcelas.R). A figura principal é
 #  grafico_interacao(); as funções para qualquer análise (escrever_resultados,
 #  exibir_teste, exibir_resumo, medir_efeito, grafico_residuos, grafico_qq)
 #  ganham aqui as receitas do fatorial.
@@ -43,6 +44,19 @@
 #' Com blocos, é o fatorial em blocos casualizados: o bloco entra no modelo
 #' antes dos fatores e tira do resíduo a variação entre os blocos.
 #'
+#' Com `parcela`, são as **parcelas subdivididas**: o fator A foi aplicado à
+#' parcela inteira (a temperatura do tanque), e o fator B, às partes dela (a
+#' ração de cada gaiola do tanque). São dois erros: o fator A se testa com o
+#' erro entre parcelas, porque a réplica dele é a parcela; o fator B e a
+#' interação, com o erro entre subparcelas. O fatorial comum usaria um erro só e
+#' contaria cada subparcela como réplica do fator A. As comparações de Tukey
+#' usam o erro certo em cada caso, inclusive no desdobramento. A parcela sem
+#' alguma das subparcelas sai inteira; o modelo misto, que a aproveita, confere
+#' a conclusão (`resultado$caminhos`). A mesma conta serve quando as partes não
+#' são sorteadas (períodos do mesmo local, zonas do mesmo recife), com mais um
+#' cuidado, a esfericidade, em `resultado$pressupostos`. Funciona com e sem
+#' `blocos`.
+#'
 #' @param dados a tabela, com uma linha por parcela
 #' @param resposta a coluna numérica medida (ganho de peso, sobrevivência...)
 #' @param fator_a a coluna do primeiro fator (ex.: ração); é o eixo x da figura
@@ -52,6 +66,8 @@
 #' @param rotulo_fator_b como chamar o fator B; sem ele, vai o nome da coluna
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param blocos a coluna que diz o bloco de cada parcela, no fatorial em blocos casualizados; sem ela, o delineamento é o inteiramente casualizado
+#' @param parcela nas parcelas subdivididas, a coluna que diz de que parcela (tanque, viveiro, recife) é cada linha; o fator A é o da parcela, e o B, o da subparcela. O código não se repete de um tratamento para outro
+#' @param rotulo_parcela como chamar a parcela nos textos (ex.: "Tanque"); sem ele, vai o nome da coluna
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -66,6 +82,14 @@
 #' - `resultado$modelo`: o modelo aov()
 #' - `resultado$amostra`: observações no total, usadas e excluídas
 #' - `resultado$dados`: as observações usadas na análise
+#'
+#' Com `parcela`, no lugar de `resultado$cv` vem `resultado$erros`: os graus de
+#' liberdade, o quadrado médio e o CV de cada erro. Vêm também
+#' `resultado$caminhos` (a conclusão, a conferência pelo modelo misto e o engano
+#' do erro único), `resultado$esfericidade` (o p corrigido por
+#' Greenhouse-Geisser), `resultado$misto`, `resultado$incompletas` (as parcelas
+#' que saíram), `resultado$parcelas` (a média de cada uma) e
+#' `resultado$residuos` (os dos dois erros).
 #'
 #' @examples
 #' # Ganho de peso de tilápias: três rações em duas temperaturas, com
@@ -99,6 +123,18 @@
 #'                    fator_b        = temperatura,
 #'                    mostrar_codigo = TRUE)
 #'
+#' # Parcelas subdivididas: o recife (parcela) está num sítio só, e nele se
+#' # contaram os peixes em três zonas (subparcelas).
+#' recifes <- carregar_dados("recifes_ostras_heatmap") |>
+#'   dplyr::filter(estacao == "verão", ano == 2021)
+#'
+#' recifes |>
+#'   comparar_fatores(resposta       = riqueza_especies_zona,
+#'                    fator_a        = sitio,
+#'                    fator_b        = zona_recife,
+#'                    parcela        = id_recife,
+#'                    rotulo_parcela = "Recife")
+#'
 #' @concept Comparar fatores
 #' @export
 comparar_fatores <- function(dados,
@@ -110,6 +146,8 @@ comparar_fatores <- function(dados,
                              rotulo_fator_b  = NULL,
                              confianca       = 0.95,
                              blocos          = NULL,
+                             parcela         = NULL,
+                             rotulo_parcela  = NULL,
                              mostrar_codigo  = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou.
@@ -124,11 +162,12 @@ comparar_fatores <- function(dados,
   if (identical(coluna_a, coluna_b)) {
     stop("fator_a e fator_b precisam ser colunas diferentes.", call. = FALSE)
   }
-  conferir_colunas(dados, coluna_resposta, coluna_a)
-  conferir_colunas(dados, coluna_resposta, coluna_b)
+  conferir_colunas(dados, coluna_resposta, coluna_a, aceita_hifen = TRUE)
+  conferir_colunas(dados, coluna_resposta, coluna_b, aceita_hifen = TRUE)
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_fator_a, "rotulo_fator_a")
   conferir_rotulo(rotulo_fator_b, "rotulo_fator_b")
+  conferir_rotulo(rotulo_parcela, "rotulo_parcela")
   conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
 
   # O controle local: blocos (fatorial em DBC) ou nenhum (fatorial em DIC).
@@ -139,7 +178,23 @@ comparar_fatores <- function(dados,
     colunas = NULL,
     colunas_da_analise = c(coluna_resposta, coluna_a, coluna_b)
   )
+  coluna_parcela <- coluna_opcional(rlang::enquo(parcela))
   conferir_celulas(dados, coluna_resposta, coluna_a, coluna_b, controle)
+
+  # Com parcela, são as parcelas subdivididas, com dois erros.
+  if (!is.null(coluna_parcela)) {
+    return(comparar_fatores_parcelas(
+      dados, nome_dados, coluna_resposta, coluna_a, coluna_b, coluna_parcela, controle,
+      rotulos = list(
+        rotulo_resposta = ou_entao(rotulo_resposta, coluna_resposta),
+        rotulo_grupos   = ou_entao(rotulo_fator_a, coluna_a),
+        rotulo_fator_a  = ou_entao(rotulo_fator_a, coluna_a),
+        rotulo_fator_b  = ou_entao(rotulo_fator_b, coluna_b),
+        rotulo_parcela  = ou_entao(rotulo_parcela, coluna_parcela)
+      ),
+      confianca = confianca, mostrar_codigo = mostrar_codigo
+    ))
+  }
 
   # Trocamos os marcadores da receita pelos nomes desta análise.
   # O título do modelo vem antes dos trechos do controle local, que trazem
@@ -204,7 +259,8 @@ conferir_celulas <- function(dados, coluna_resposta, coluna_a, coluna_b, control
   if (nrow(vazias) > 0) {
     stop("A combinação ", rownames(contagem)[vazias[1, 1]], " e ",
          colnames(contagem)[vazias[1, 2]], " não tem dados. O fatorial precisa ",
-         "de todas as combinações dos dois fatores.", call. = FALSE)
+         "de todas as combinações dos dois fatores. Se for o caso, tire esse nível com ",
+         "filter() e diga isso no texto.", call. = FALSE)
   }
   blocos <- if (is.null(controle$blocos)) 0 else dplyr::n_distinct(usadas[[controle$blocos]]) - 1
   if (nrow(usadas) - length(contagem) - blocos < 2) {
@@ -409,6 +465,10 @@ pacotes_medias$fatorial <- c("dplyr", "broom", "car", "emmeans", "multcompView")
 
 #' @export
 print.clara_fatores <- function(x, ...) {
+  if (identical(x$nomes$analise, "parcelas_subdivididas")) {
+    imprimir_parcelas(x)
+    return(invisible(x))
+  }
   nomes <- x$nomes
   linha <- function(fonte) x$anova[x$anova$fonte == fonte, ]
   gl_residuos <- x$anova$gl[x$anova$fonte == "Resíduos"]
@@ -547,6 +607,7 @@ grafico_interacao <- function(resultado,
 
   # As letras só existem no desdobramento (interação significativa).
   com_letras <- mostrar_letras && isTRUE(resultado$interacao_significativa)
+  niveis_b   <- nlevels(resultado$resumo[[resultado$nomes$fator_b]])
 
   # Os limites da haste e o nome dela na explicação.
   limites <- list(
@@ -609,6 +670,8 @@ grafico_interacao <- function(resultado,
     ROTULO_FATOR_A     = ou_entao(rotulo_fator_a, resultado$nomes$rotulo_fator_a),
     ROTULO_FATOR_B     = ou_entao(rotulo_fator_b, resultado$nomes$rotulo_fator_b),
     TITULO             = ou_entao(titulo, ""),
+    # Com três ou mais linhas, as letras precisam de mais espaço entre si.
+    LARGURA            = if (com_letras) max(0.3, min(0.7, 0.2 * niveis_b)) else 0.3,
     NOME_HASTE         = limites[3],
     HASTE_INF          = limites[1],
     HASTE_SUP          = limites[2],
@@ -644,7 +707,7 @@ medias <- <<RESULTADO>>$resumo |>
   )
 
 # O deslocamento lateral de cada nível de <<FATOR_B>>.
-lado_a_lado <- position_dodge(width = 0.3)"
+lado_a_lado <- position_dodge(width = <<LARGURA>>)"
 
 # As letras ficam todas na mesma altura, acima de tudo o que a figura
 # desenha: com muitas observações, entre os pontos elas se escondiam.
@@ -662,7 +725,7 @@ trechos_grafico_interacao$pontos <- "  geom_point(
     data     = <<RESULTADO>>$dados,
     aes(y = <<RESPOSTA>>),
     position = position_jitterdodge(jitter.width = 0.08, jitter.height = 0,
-                                    dodge.width = 0.3, seed = 1),
+                                    dodge.width = <<LARGURA>>, seed = 1),
     size     = 1.8,
     alpha    = 0.4
   )"

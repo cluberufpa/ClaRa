@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.32.0
+Version: 0.33.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -12,7 +12,8 @@ Description: Funções em português para estudantes de estatística aplicada,
     frequências), comparar médias (teste t, ANOVA de um
     fator clássica ou de Welch, ANOVA em blocos casualizados e em
     quadrado latino, com subamostras, medidas repetidas, ANCOVA com uma covariável), comparar fatores (ANOVA fatorial com
-    dois fatores, interação e desdobramento, também em blocos), comparar
+    dois fatores, interação e desdobramento, também em blocos e em parcelas
+    subdivididas), comparar
     medianas (Mann-Whitney,
     Kruskal-Wallis, Friedman), relacionar variáveis (regressão linear simples,
     uma reta por grupo, correlação de Pearson e de Spearman), modelar curvas (potência, com
@@ -63,6 +64,7 @@ Collate:
     'clara_medias_t.R'
     'clara_medias_repetidas.R'
     'clara_medias_subamostras.R'
+    'clara_fatores_parcelas.R'
     'clara_medianas.R'
     'clara_medianas_pareadas.R'
     'clara_medianas_friedman.R'
