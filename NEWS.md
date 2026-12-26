@@ -1,3 +1,12 @@
+# clara 0.34.0
+
+- Função nova, `comparar_variancias()` (sessão 12 do plano da V1; a quarta das cinco permitidas até ela): a variação, e não a média, é a pergunta.
+  - Com `grupos = ` (dois grupos), o teste F, com a razão das variâncias e a dos desvios padrão e os seus intervalos. Com `dp_referencia = `, uma variância contra um valor de referência, pelo qui-quadrado; a referência é um desvio padrão, na unidade da medida.
+  - `normalidade = TRUE` ou `FALSE`, escrito na chamada, escolhe o caminho que conclui. O F e o qui-quadrado dependem da distribuição normal, mesmo em amostras grandes; sem ela, valem o Levene centrado na mediana e o intervalo de Bonett. `$caminhos` mostra sempre os dois.
+  - O resumo traz o coeficiente de variação (CV). Quando as médias são muito diferentes, `textos$cv` compara a variação relativa.
+  - `medir_efeito()` traz a razão dos desvios padrão, a das variâncias e a dos CV. A figura é `grafico_boxplot()`, com a barra da média ± DP.
+- Exemplo novo: `exemplos/variancias.R`.
+
 # clara 0.33.0
 
 - Parcelas subdivididas (sessão 11 do plano da V1), sem função nova: em `comparar_fatores()`, o argumento `parcela = ` diz de que parcela (tanque, viveiro, recife) é cada linha. O fator A é o da parcela inteira; o B, o das partes dela. `rotulo_parcela = ` dá o nome dela nas frases. Funciona com e sem `blocos = `.

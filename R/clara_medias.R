@@ -1116,9 +1116,9 @@ trechos_grafico_medias$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAMILIA
 # grafico_boxplot() ------------------------------------------------------------
 #' Como se distribuem as observações em cada grupo?
 #'
-#' A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida.
+#' A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida. Em [comparar_variancias()], é a figura principal: uma barra ao lado de cada caixa mostra a média mais e menos um desvio padrão, e linhas tracejadas, o desvio padrão de referência, se houver.
 #'
-#' @param resultado o que comparar_medias(), comparar_medianas() ou descrever_variaveis() devolveu
+#' @param resultado o que comparar_medias(), comparar_medianas(), comparar_variancias() ou descrever_variaveis() devolveu
 #' @param rotulo_resposta texto do eixo y; sem ele, vai o da análise
 #' @param rotulo_grupos texto do eixo x; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -1169,6 +1169,12 @@ grafico_boxplot <- function(resultado,
     }
     return(boxplot_da_descricao(resultado, nome_resultado, rotulo_resposta, rotulo_grupos,
                                 titulo, explicacao, tamanho_texto, fonte, mostrar_codigo))
+  }
+
+  # As variâncias também: a barra do desvio padrão ao lado de cada caixa.
+  if (inherits(resultado, "clara_variancias")) {
+    return(boxplot_das_variancias(resultado, nome_resultado, rotulo_resposta, rotulo_grupos,
+                                  titulo, explicacao, tamanho_texto, fonte, mostrar_codigo))
   }
 
   # Sem rótulo informado aqui, valem os que a análise guardou.

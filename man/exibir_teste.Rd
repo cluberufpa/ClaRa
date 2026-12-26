@@ -56,6 +56,8 @@ GL e p;
 \item \strong{Kruskal-Wallis}: H, GL e p;
 \item \strong{Mann-Whitney}: o deslocamento (Hodges-Lehmann), o intervalo de
 confiança, W e p;
+\item \strong{variâncias}: a razão dos desvios padrão, com o intervalo, F, GL e p; ou
+o desvio padrão, a referência, o qui-quadrado (ou z, no Bonett) e p;
 \item \strong{regressão}: os coeficientes (intercepto e inclinação), com o erro
 padrão, o intervalo de confiança, t e p;
 \item \strong{retas por grupo}: o F, os GL e o p das inclinações e, se elas não

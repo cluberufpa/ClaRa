@@ -16,7 +16,7 @@ grafico_boxplot(
 )
 }
 \arguments{
-\item{resultado}{o que comparar_medias(), comparar_medianas() ou descrever_variaveis() devolveu}
+\item{resultado}{o que comparar_medias(), comparar_medianas(), comparar_variancias() ou descrever_variaveis() devolveu}
 
 \item{rotulo_resposta}{texto do eixo y; sem ele, vai o da análise}
 
@@ -36,7 +36,7 @@ grafico_boxplot(
 Devolve um gráfico do ggplot2; ajustes extras entram com +.
 }
 \description{
-A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida.
+A figura da exploração, para olhar os dados antes de concluir. A caixa mostra a mediana e a metade central dos dados; os pontos são as observações. Caixas de alturas muito diferentes sugerem variâncias diferentes; pontos muito afastados merecem uma conferência na planilha. Serve às médias, às medianas e às medidas de descrever_variaveis(): aí, cada variável ganha um painel, o segundo grupo, uma cor, e um losango marca a média, se ela foi a medida escolhida. Em \code{\link[=comparar_variancias]{comparar_variancias()}}, é a figura principal: uma barra ao lado de cada caixa mostra a média mais e menos um desvio padrão, e linhas tracejadas, o desvio padrão de referência, se houver.
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).

@@ -22,6 +22,7 @@
 #    clara_fatores.R ............ comparar_fatores(), grafico_interacao()
 #    clara_fatores_parcelas.R ... as parcelas subdivididas: parcela =
 #    clara_medianas.R ........... comparar_medianas(), grafico_medianas()
+#    clara_variancias.R ......... comparar_variancias(): uma e duas variâncias
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_retas.R .............. uma reta por grupo: grupos =
 #    clara_correlacao.R ......... a correlação: correlacao =, grafico_dispersao()

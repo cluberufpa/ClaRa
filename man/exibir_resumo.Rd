@@ -45,6 +45,8 @@ e o intervalo de confiança da média;
 \item \strong{medianas} (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
 central dos dados (do 1º ao 3º quartil); no Friedman, também o posto
 médio, que leva a letra;
+\item \strong{variâncias}: n, média, desvio padrão com o intervalo dele e coeficiente
+de variação (CV);
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 padrão dos resíduos e o teste F);
 \item \strong{retas por grupo}: uma linha por grupo, com n, o intercepto, a

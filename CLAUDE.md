@@ -23,6 +23,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara.R                     página do pacote (?clara) e o mapa dos arquivos
     clara_descricao.R           descrever_variaveis(): medidas e frequências
     clara_medias.R              comparar_medias() e os gráficos das médias
+    clara_variancias.R          comparar_variancias(): uma ou duas variâncias
     clara_medianas.R            comparar_medianas() e grafico_medianas()
     clara_medianas_pareadas.R   o Wilcoxon pareado (antes e depois)
     clara_medianas_friedman.R   o Friedman (individuo = )
@@ -387,6 +388,25 @@ Regras que saem desse desenho:
   - Mauchly e Greenhouse-Geisser entram porque a mesma conta serve a períodos e
     zonas, que não são sorteados. Com subparcelas sorteadas, a esfericidade vem
     do sorteio.
+- Variâncias (26/12/2026, v0.34.0): `comparar_variancias()`, a quarta das cinco
+  funções novas permitidas até a V1, em `R/clara_variancias.R` (classe
+  `clara_variancias`, análises `duas_variancias` e `uma_variancia`). Decisões:
+  - função própria porque a pergunta é outra: em `comparar_medias()` a variância
+    é pressuposto (o Levene de lá), aqui é o que se compara. A ajuda diz isso;
+  - `dp_referencia = `, e não a variância: o DP está na unidade da medida;
+  - `normalidade = ` é escrita, como `variancias_iguais` e `esfericidade`. Com
+    `FALSE`, o p é o do Levene na mediana e o intervalo, o de Bonett (na uma
+    amostra, os dois são de Bonett). Em simulações com caudas pesadas (t com 5
+    gl) o F errou de 12% a 19% das vezes, sem melhorar com n maior; Levene e
+    Bonett ficaram perto de 5%. Uma amostra muito assimétrica ainda engana o
+    Bonett (9% a 12%);
+  - `$caminhos` traz sempre os dois, e o alerta diz se eles se opõem;
+  - o CV vai no resumo e no efeito, e não num teste: para testar a variação
+    relativa, comparam-se as variâncias do logaritmo. Com valores negativos não
+    há CV;
+  - o efeito não ganha rótulo de pequeno ou grande: não há faixa aceita para a
+    razão de desvios padrão. As frases a leem em porcentagem;
+  - não há função de gráfico nova: `grafico_boxplot()` leva a barra média ± DP.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

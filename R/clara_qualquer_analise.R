@@ -27,6 +27,7 @@
 #' - **parcelas subdivididas**: η² parcial, cada efeito sobre o erro do seu teste, e η² generalizado, sobre os dois erros juntos, que permite comparar os efeitos entre si.
 #' - **teste t**: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
+#' - **variâncias**: a razão dos desvios padrão, a das variâncias e a dos CV. Não há faixas de "pequeno" e "grande" para elas: a leitura diz a diferença em porcentagem.
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
 #' - **retas por grupo**: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
@@ -367,6 +368,8 @@ receitas_qq       <- list()
 #' - **Kruskal-Wallis**: H, GL e p;
 #' - **Mann-Whitney**: o deslocamento (Hodges-Lehmann), o intervalo de
 #'   confiança, W e p;
+#' - **variâncias**: a razão dos desvios padrão, com o intervalo, F, GL e p; ou
+#'   o desvio padrão, a referência, o qui-quadrado (ou z, no Bonett) e p;
 #' - **regressão**: os coeficientes (intercepto e inclinação), com o erro
 #'   padrão, o intervalo de confiança, t e p;
 #' - **retas por grupo**: o F, os GL e o p das inclinações e, se elas não
@@ -493,6 +496,8 @@ exibir_teste <- function(resultado,
 #' - **medianas** (Kruskal-Wallis, Mann-Whitney): n, mediana e a metade
 #'   central dos dados (do 1º ao 3º quartil); no Friedman, também o posto
 #'   médio, que leva a letra;
+#' - **variâncias**: n, média, desvio padrão com o intervalo dele e coeficiente
+#'   de variação (CV);
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 #'   padrão dos resíduos e o teste F);
 #' - **retas por grupo**: uma linha por grupo, com n, o intercepto, a

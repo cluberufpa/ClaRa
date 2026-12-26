@@ -108,6 +108,7 @@ ordem_da_ajuda <- c(
   "grafico_retas_paralelas",
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
+  "comparar_variancias",
   "relacionar_variaveis", "grafico_reta", "grafico_dispersao",
   "modelar_curva",
   "prever_ocorrencia", "grafico_probabilidade",
@@ -306,6 +307,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_ancova")    ~ "grafico_retas_paralelas()",
     inherits(resultado, "clara_medias")    ~ "grafico_medias()",
     inherits(resultado, "clara_medianas")  ~ "grafico_medianas()",
+    inherits(resultado, "clara_variancias") ~ "grafico_boxplot()",
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
     inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
     inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
@@ -337,6 +339,10 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
                         c("teste_t_uma_amostra", "teste_t_pareado")) ~
              paste("Na amostra única e nos pares, não há grupos para comparar as variâncias:",
                    "o pressuposto é a normalidade, que grafico_qq() mostra."),
+           nome_funcao == "grafico_residuos" &&
+             identical(resultado$nomes$analise, "uma_variancia") ~
+             paste("Numa amostra só não há grupos para comparar: o pressuposto é a normalidade,",
+                   "que grafico_qq() mostra."),
            nome_funcao == "grafico_qq" &&
              identical(resultado$nomes$analise, "logistica") ~
              paste("Na regressão logística, a resposta é 0 ou 1 e os resíduos não seguem a",
@@ -368,7 +374,7 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),
            .default = paste("Ela serve aos resultados de comparar_medias(), comparar_medianas(),",
-                            "relacionar_variaveis(), modelar_curva(), prever_ocorrencia() e",
+                            "comparar_variancias(), relacionar_variaveis(), modelar_curva(), prever_ocorrencia() e",
                             "comparar_proporcoes().")
          ), call. = FALSE)
   }
