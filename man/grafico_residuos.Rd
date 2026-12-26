@@ -21,6 +21,8 @@ Resíduos contra os valores ajustados (as médias dos grupos): cada grupo forma 
 }
 \details{
 Na regressão, os ajustados são os valores da reta e os resíduos formam uma nuvem só, com uma curva que a acompanha: pontos espalhados em torno do zero indicam que a reta serve; uma curva em U pede outro modelo, e um funil (a nuvem abrindo) indica variância que muda ao longo da reta, o que o Breusch-Pagan testa. Nas curvas de \code{\link[=modelar_curva]{modelar_curva()}}, a leitura é a mesma; na potência, os resíduos são os da reta dos logaritmos.
+
+Nas contagens, os resíduos são os quantílicos: se a família descreve bem os dados, eles se espalham como uma normal padrão, quase todos entre -3 e 3.
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).

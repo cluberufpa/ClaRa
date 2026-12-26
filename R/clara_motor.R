@@ -232,7 +232,8 @@ conferir_colunas_reta <- function(dados, coluna_resposta, coluna_preditor) {
     !is.numeric(dados[[coluna_resposta]]) ~
       "A resposta precisa ser numérica. Confira o tipo da coluna no preparo.",
     !is.numeric(dados[[coluna_preditor]]) ~
-      "O preditor precisa ser numérico. Para comparar grupos, use comparar_medias().",
+      paste("O preditor precisa ser numérico. Para comparar grupos, use comparar_medias();",
+            "se a resposta é uma contagem, escreva familia ="),
     sum(completas) < 3 ~
       "A reta precisa de pelo menos 3 observações com resposta e preditor.",
     dplyr::n_distinct(dados[[coluna_preditor]][completas]) < 2 ~
@@ -311,6 +312,8 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
     inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
     inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
+    inherits(resultado, "clara_contagem") && resultado$nomes$numerico ~ "grafico_dispersao()",
+    inherits(resultado, "clara_contagem") ~ "grafico_medias()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
     inherits(resultado, "clara_proporcoes") ~ "grafico_proporcoes()",
     identical(resultado$nomes$analise, "descricao_medidas") ~ "grafico_boxplot()",

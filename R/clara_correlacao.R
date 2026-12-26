@@ -294,6 +294,8 @@ pressupostos <- valores |>
 #'
 #' Com o resultado de [modelar_curva()], desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 #'
+#' Nas contagens de [relacionar_variaveis()] com `familia = ` e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
+#'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
 #' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() devolveu
@@ -350,9 +352,12 @@ grafico_dispersao <- function(resultado,
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
-  conferir_resultado(resultado, c("clara_correlacao", "clara_curva"),
+  conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem"),
                      paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
                            "correlacao = \"pearson\" ou \"spearman\", e as curvas de modelar_curva()."))
+  if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
+    stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)
+  }
   e_curva <- inherits(resultado, "clara_curva")
 
   # A coluna das cores, escrita com ou sem aspas; sem ela, uma cor só.
@@ -379,6 +384,14 @@ grafico_dispersao <- function(resultado,
     stop("casas aceita um número inteiro, como 1 ou 2.", call. = FALSE)
   }
   vetor_cores <- escolher_cores(cores)
+
+  # As contagens com um preditor numérico (em clara_contagem.R).
+  if (inherits(resultado, "clara_contagem")) {
+    return(grafico_dispersao_contagem(
+      resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
+      mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
+      tamanho_texto, fonte, mostrar_codigo))
+  }
 
   # A curva suave do Spearman precisa de valores diferentes em x bastantes.
   nomes   <- resultado$nomes

@@ -53,6 +53,9 @@ padrão dos resíduos e o teste F);
 inclinação com o intervalo e a letra, e o R²;
 \item \strong{correlação}: uma linha por variável, com média ± desvio padrão
 (Pearson) ou mediana e quartis (Spearman);
+\item \strong{contagens}: uma linha por categoria, com n, o total contado, o esforço,
+os zeros e a contagem média ou taxa estimada, com o intervalo e a letra;
+com preditor numérico, a estimativa no mínimo, na mediana e no máximo;
 \item \strong{descrição}: uma linha por variável e grupo, com a medida escolhida em
 \code{\link[=descrever_variaveis]{descrever_variaveis()}}; nas frequências, uma linha por categoria, com a
 contagem e a porcentagem.

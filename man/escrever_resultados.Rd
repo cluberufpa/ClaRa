@@ -52,7 +52,11 @@ vêm também \code{textos$comparacoes}, \code{textos$proximo_passo} e
 \code{\link[=descrever_variaveis]{descrever_variaveis()}}, que não testa nada, vêm \code{textos$amostra},
 \code{textos$descricao}, \code{textos$alerta}, \code{textos$sintese}, a nota da tabela
 e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm também \code{textos$equacao},
-\code{textos$ajuste} e \code{textos$extremos}.
+\code{textos$ajuste} e \code{textos$extremos}. Nas contagens (\verb{familia = }), vêm
+\code{textos$razao} (a razão de taxas), \code{textos$familia} (por que essa
+família), \code{textos$caminhos} (a conclusão nas duas famílias),
+\code{textos$esforco}, \code{textos$influencia}, a nota da tabela do resumo
+(\code{textos$nota_resumo}) e a legenda da figura.
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

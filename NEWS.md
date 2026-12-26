@@ -1,3 +1,16 @@
+# clara 0.35.0
+
+- Regressões de contagem (sessão 13 do plano da V1), sem função nova: em `relacionar_variaveis()`, o argumento `familia = "poisson"` ou `"binomial_negativa"` diz que a resposta é uma contagem.
+  - A família vai sempre escrita. `$caminhos` e `textos$caminhos` mostram a conclusão nas duas, e `$familias` traz a dispersão, o θ, o AIC e o teste entre elas.
+  - `esforco = ` recebe as horas, a área, o volume ou o total examinado, com o valor medido: as contagens viram taxas (offset). `rotulo_esforco = "hora"` dá o nome da unidade.
+  - O preditor pode ser de categorias ou numérico. `ajustar_por = ` desconta mais uma variável, sem interação.
+  - O teste é o da razão de verossimilhança; a razão de taxas sai com o intervalo e, com três ou mais categorias, com Tukey.
+  - A variação e os zeros se conferem contra 1000 simulações do próprio modelo, e os resíduos são os quantílicos.
+  - CPUE, medidas com decimais, resposta 0 e 1 e esforço zero dão erro, com o que fazer. Quando a contagem cabe inteira no esforço, o alerta lembra que a pergunta pode ser sobre uma proporção.
+  - As figuras são `grafico_medias()`, com categorias, e `grafico_dispersao()`, com preditor numérico. O eixo vai em logaritmo quando poucas contagens são muito maiores que as outras.
+- O pacote passa a usar o MASS, que já vem com o R.
+- Exemplo novo: `exemplos/contagens.R`.
+
 # clara 0.34.0
 
 - Função nova, `comparar_variancias()` (sessão 12 do plano da V1; a quarta das cinco permitidas até ela): a variação, e não a média, é a pergunta.

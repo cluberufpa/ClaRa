@@ -62,6 +62,8 @@ A figura principal da correlação: cada ponto é uma observação, com uma medi
 \details{
 Com o resultado de \code{\link[=modelar_curva]{modelar_curva()}}, desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 
+Nas contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com \verb{familia = } e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
+
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }
 \examples{

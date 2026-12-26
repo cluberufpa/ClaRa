@@ -64,6 +64,8 @@ padrão, o intervalo de confiança, t e p;
 diferem, das alturas;
 \item \strong{correlação}: n, o coeficiente (r ou ρ), o intervalo de confiança e p
 (com t e GL no Pearson);
+\item \strong{contagens}: os coeficientes na escala do logaritmo, com o erro padrão,
+z, p e a razão de taxas com o intervalo;
 \item \strong{curvas}: os parâmetros, com o erro padrão e o intervalo de confiança
 e, na potência com \code{referencia}, o t e o p de b.
 }

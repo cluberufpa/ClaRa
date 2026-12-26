@@ -26,6 +26,7 @@
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_retas.R .............. uma reta por grupo: grupos =
 #    clara_correlacao.R ......... a correlação: correlacao =, grafico_dispersao()
+#    clara_contagem.R ......... as contagens: familia =
 #    clara_curvas.R ............. modelar_curva(): seis curvas com nome
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
@@ -63,6 +64,7 @@
 #' @importFrom emmeans emmeans
 #' @importFrom flextable flextable
 #' @importFrom multcompView multcompLetters
+#' @importFrom MASS glm.nb
 #' @importFrom nlme lme
 #' @importFrom pwr pwr.anova.test
 #' @importFrom stringr str_wrap

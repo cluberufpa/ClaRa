@@ -31,6 +31,7 @@
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
 #' - **retas por grupo**: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
+#' - **contagens** (`familia = `): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.
 #'
 #' Nas curvas de [modelar_curva()], esta função não se aplica: os próprios parâmetros, com o intervalo de confiança, dizem o tamanho do que se mediu.
 #'
@@ -119,7 +120,11 @@ receitas_efeito <- list()
 #'   [descrever_variaveis()], que não testa nada, vêm `textos$amostra`,
 #'   `textos$descricao`, `textos$alerta`, `textos$sintese`, a nota da tabela
 #'   e a legenda da figura. Em [modelar_curva()], vêm também `textos$equacao`,
-#'   `textos$ajuste` e `textos$extremos`.
+#'   `textos$ajuste` e `textos$extremos`. Nas contagens (`familia = `), vêm
+#'   `textos$razao` (a razão de taxas), `textos$familia` (por que essa
+#'   família), `textos$caminhos` (a conclusão nas duas famílias),
+#'   `textos$esforco`, `textos$influencia`, a nota da tabela do resumo
+#'   (`textos$nota_resumo`) e a legenda da figura.
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -190,6 +195,7 @@ escrever_resultados <- function(resultado,
     NIVEL             = resultado$nomes$confianca * 100,
     CASAS             = casas,
     CASAS_INCLINACAO  = casas_da_inclinacao(resultado, casas),
+    CASAS_TAXA        = casas_da_taxa(resultado, casas),
     DESTACAR          = destacar,
     HASTE             = haste,
     TABELA_ANOVA      = if (is.null(tabela_anova)) "" else tabela_anova,
@@ -229,6 +235,8 @@ receitas_textos <- list()
 #' Resíduos contra os valores ajustados (as médias dos grupos): cada grupo forma uma faixa vertical. Faixas de alturas parecidas indicam variâncias parecidas; uma faixa muito mais alta que as outras pede cautela. O gráfico completa o teste de Levene: o teste dá um p, o gráfico mostra qual grupo se afasta e quanto.
 #'
 #' Na regressão, os ajustados são os valores da reta e os resíduos formam uma nuvem só, com uma curva que a acompanha: pontos espalhados em torno do zero indicam que a reta serve; uma curva em U pede outro modelo, e um funil (a nuvem abrindo) indica variância que muda ao longo da reta, o que o Breusch-Pagan testa. Nas curvas de [modelar_curva()], a leitura é a mesma; na potência, os resíduos são os da reta dos logaritmos.
+#'
+#' Nas contagens, os resíduos são os quantílicos: se a família descreve bem os dados, eles se espalham como uma normal padrão, quase todos entre -3 e 3.
 #'
 #' @param resultado o que comparar_medias(), relacionar_variaveis() ou modelar_curva() devolveu
 #' @param rotulo_grupos nome dos grupos na legenda; sem ele, vai o da análise
@@ -281,6 +289,8 @@ grafico_residuos <- function(resultado,
 #' Os resíduos são compatíveis com a distribuição normal?
 #'
 #' Gráfico Q-Q: os resíduos contra os quantis da distribuição normal. Pontos perto da reta indicam resíduos compatíveis com a normal; caudas que se afastam indicam assimetria ou valores extremos. Na ANOVA e na regressão, usa os resíduos padronizados do modelo; no teste t, há um painel por grupo, como o Shapiro-Wilk em cada grupo; na correlação de Pearson, um painel por variável. O gráfico completa o Shapiro-Wilk: o teste dá um p, o gráfico mostra onde está o desvio e de que tamanho ele é.
+#'
+#' Nas contagens, os resíduos são os quantílicos, que seguem a normal quando a família (Poisson ou binomial negativa) descreve bem os dados.
 #'
 #' @param resultado o que comparar_medias() ou relacionar_variaveis() devolveu
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -376,6 +386,8 @@ receitas_qq       <- list()
 #'   diferem, das alturas;
 #' - **correlação**: n, o coeficiente (r ou ρ), o intervalo de confiança e p
 #'   (com t e GL no Pearson);
+#' - **contagens**: os coeficientes na escala do logaritmo, com o erro padrão,
+#'   z, p e a razão de taxas com o intervalo;
 #' - **curvas**: os parâmetros, com o erro padrão e o intervalo de confiança
 #'   e, na potência com `referencia`, o t e o p de b.
 #'
@@ -504,6 +516,9 @@ exibir_teste <- function(resultado,
 #'   inclinação com o intervalo e a letra, e o R²;
 #' - **correlação**: uma linha por variável, com média ± desvio padrão
 #'   (Pearson) ou mediana e quartis (Spearman);
+#' - **contagens**: uma linha por categoria, com n, o total contado, o esforço,
+#'   os zeros e a contagem média ou taxa estimada, com o intervalo e a letra;
+#'   com preditor numérico, a estimativa no mínimo, na mediana e no máximo;
 #' - **descrição**: uma linha por variável e grupo, com a medida escolhida em
 #'   [descrever_variaveis()]; nas frequências, uma linha por categoria, com a
 #'   contagem e a porcentagem.
@@ -577,7 +592,8 @@ exibir_resumo <- function(resultado,
     ROTULO_GRUPOS = ou_entao(rotulo_grupos, resultado$nomes$rotulo_grupos),
     ROTULO_IC     = rotulo_ic(resultado$nomes$confianca),
     CASAS         = casas,
-    CASAS_INCLINACAO = casas_da_inclinacao(resultado, casas)
+    CASAS_INCLINACAO = casas_da_inclinacao(resultado, casas),
+    CASAS_TAXA    = casas_da_taxa(resultado, casas)
   ) |> c(marcadores_da_analise(resultado)))
 
   # Rodamos a receita a partir de onde o aluno chamou a função: a nota

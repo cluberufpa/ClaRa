@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.34.0
+Version: 0.35.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -17,7 +17,8 @@ Description: Funções em português para estudantes de estatística aplicada,
     medianas (Mann-Whitney,
     Kruskal-Wallis, Friedman), comparar variâncias (teste F, Levene e
     qui-quadrado para uma variância), relacionar variáveis (regressão linear simples,
-    uma reta por grupo, correlação de Pearson e de Spearman), modelar curvas (potência, com
+    uma reta por grupo, correlação de Pearson e de Spearman, contagens pela
+    regressão de Poisson ou binomial negativa), modelar curvas (potência, com
     peso e comprimento, Von Bertalanffy, com comprimento e idade,
     exponencial, logarítmica, polinomial e logística),
     medir o tamanho de efeito, desenhar as figuras de
@@ -38,6 +39,7 @@ Imports:
     emmeans,
     flextable,
     ggplot2,
+    MASS,
     multcompView,
     nlme,
     pwr,
@@ -47,7 +49,6 @@ Imports:
     withr
 Suggests:
     FSAdata,
-    MASS,
     readxl,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
@@ -73,6 +74,7 @@ Collate:
     'clara_regressao.R'
     'clara_retas.R'
     'clara_correlacao.R'
+    'clara_contagem.R'
     'clara_curvas.R'
     'clara_logistica.R'
     'clara_proporcoes.R'

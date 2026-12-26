@@ -29,6 +29,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_friedman.R   o Friedman (individuo = )
     clara_medias_repetidas.R    as medidas repetidas (individuo = )
     clara_medias_subamostras.R  as subamostras (unidade = )
+    clara_contagem.R            as contagens (familia = )
     clara_fatores.R             comparar_fatores() e grafico_interacao()
     clara_fatores_parcelas.R    as parcelas subdivididas (parcela = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
@@ -205,6 +206,7 @@ completa, para quem abre o repositório.
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
+| A contagem muda com o grupo ou o preditor? | `relacionar_variaveis(familia = )` | `grafico_medias()`, `grafico_dispersao()` | Poisson ou binomial negativa, com esforço (v0.35.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
@@ -407,6 +409,21 @@ Regras que saem desse desenho:
   - o efeito não ganha rótulo de pequeno ou grande: não há faixa aceita para a
     razão de desvios padrão. As frases a leem em porcentagem;
   - não há função de gráfico nova: `grafico_boxplot()` leva a barra média ± DP.
+- Contagens (26/12/2026, v0.35.0): argumentos novos em `relacionar_variaveis()`
+  (`familia`, `esforco`, `ajustar_por`, `rotulo_esforco`, `rotulo_ajuste`),
+  receitas em `R/clara_contagem.R`, classe `clara_contagem`, análise `contagem`.
+  Decisões:
+  - sem função nova: a pergunta é a da regressão; muda a natureza da resposta;
+  - a família é obrigatória e escrita. Ignorar a superdispersão errou de 11% a
+    56% das vezes em simulação, e aumentar o n não resolve. Com 10 por grupo, a
+    binomial negativa ainda erra 8% a 9%: `textos$alerta` avisa;
+  - a binomial negativa só se ajusta com dispersão acima de 1; abaixo disso, o
+    `glm.nb()` falha ou dá θ sem sentido;
+  - teste por razão de verossimilhança (Tipo II, com θ fixo); IC de Wald;
+  - um preditor e um ajuste, sem interação: a regressão múltipla vem depois;
+  - os zeros se conferem por simulação: muitos zeros não são excesso de zeros.
+    Não há modelo inflado de zeros;
+  - contagem que cabe inteira num esforço inteiro ganha o alerta da proporção.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

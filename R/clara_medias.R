@@ -788,7 +788,9 @@ pacotes_medias <- list(
 #'
 #' A figura principal, a que vai para o relatório, o artigo ou a tese. Por padrão: a barra clara vai do zero até a média; cada ponto colorido é uma observação; o losango é a média do grupo, com "média ± DP" ao lado; a haste é o intervalo de confiança da média; as letras, todas na mesma altura, vêm do Tukey (do Games-Howell, na ANOVA de Welch; do teste t, com dois grupos). Cada parte pode ser ligada ou desligada, e a receita mostrada traz só as partes pedidas.
 #'
-#' @param resultado o que comparar_medias() devolveu
+#' Também desenha as contagens de [relacionar_variaveis()] com `familia = ` e um preditor de categorias. Aí o losango é a contagem média (ou a taxa) que o modelo estima, a haste é o intervalo de confiança dele, e não há barras nem DP. Quando poucas contagens enormes espremem as outras, o eixo y passa à escala logarítmica, e a explicação avisa.
+#'
+#' @param resultado o que comparar_medias() devolveu, ou relacionar_variaveis() com `familia = ` e categorias
 #' @param rotulo_resposta texto do eixo y; sem ele, vai o de comparar_medias()
 #' @param rotulo_grupos texto do eixo x; sem ele, vai o de comparar_medias()
 #' @param titulo título da figura (padrão: sem título)
@@ -856,8 +858,12 @@ grafico_medias <- function(resultado,
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
   # Este gráfico desenha o resultado de comparar_medias().
-  conferir_resultado(resultado, "clara_medias",
-                     "grafico_medias() desenha o resultado de comparar_medias().")
+  conferir_resultado(resultado, c("clara_medias", "clara_contagem"),
+                     paste("grafico_medias() desenha o resultado de comparar_medias() e as contagens",
+                           "de relacionar_variaveis() com categorias."))
+  if (inherits(resultado, "clara_contagem") && resultado$nomes$numerico) {
+    stop("Com um preditor numérico, a figura das contagens é grafico_dispersao().", call. = FALSE)
+  }
 
   # Na ANCOVA, as médias comparadas são as ajustadas: a figura é outra.
   if (inherits(resultado, "clara_ancova")) {
@@ -882,6 +888,20 @@ grafico_medias <- function(resultado,
   # Sem rótulo informado aqui, valem os que a análise guardou.
   rotulo_resposta <- ou_entao(rotulo_resposta, resultado$nomes$rotulo_resposta)
   rotulo_grupos   <- ou_entao(rotulo_grupos,   resultado$nomes$rotulo_grupos)
+
+  # As contagens: o modelo estima a média, e a haste é sempre o intervalo
+  # (em clara_contagem.R).
+  if (inherits(resultado, "clara_contagem")) {
+    if (haste != "ic") {
+      stop("Nas contagens, a haste é o intervalo de confiança do modelo: haste = \"ic\".",
+           call. = FALSE)
+    }
+    return(grafico_medias_contagem(
+      resultado, nome_resultado, rotulo_resposta,
+      ou_entao(rotulo_grupos, resultado$nomes$rotulo_preditor), titulo, explicacao,
+      mostrar_pontos, mostrar_media_dp, casas, mostrar_letras, vetor_cores, tamanho_texto,
+      fonte, mostrar_codigo))
+  }
 
   # Sem grupos (uma amostra ou pares), a figura é outra, sem letras
   # (em clara_medias_t.R).
