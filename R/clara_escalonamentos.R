@@ -423,7 +423,7 @@ ler_eixo <- function(qual) {
     filter(componente == eixo, abs(correlacao) >= 0.5) |>
     mutate(rotulo = rotulos[as.character(variavel)]) |>
     arrange(desc(abs(correlacao)))
-  if (nrow(linhas) == 0) return(paste0("Nenhuma tem correlação de 0,5 com o eixo ", eixo, "."))
+  if (nrow(linhas) == 0) return(paste0("Nenhuma tem correlação de 0,5 ou mais com o eixo ", eixo, "."))
   listar <- function(lado) {
     mais    <- nrow(lado) - 4
     citadas <- paste0(head(lado$rotulo, 4), " (", com_virgula(head(lado$correlacao, 4)), ")")
@@ -502,7 +502,10 @@ texto_ajuste <- paste0(
   }<<IGUAL_PCA>>
 )
 outro <- caminhos[2, ]
-texto_caminhos <- paste0(
+# Stress perto de zero é sinal de mapa degenerado, que não serve de comparação.
+texto_caminhos <- if (outro$stress < 0.01) {
+  "O NMDS, que mantém só a ordem das distâncias, saiu com stress perto de zero: o mapa dele pode ser degenerado e não serve de comparação."
+} else paste0(
   "O NMDS, que mantém só a ordem das distâncias, deu um mapa com stress de ", com_virgula(outro$stress),
   " e concordância de ", com_virgula(outro$concordancia), " com este (1, mapas iguais): ",
   if (outro$concordancia >= 0.9) "os dois contam a mesma história." else
@@ -614,7 +617,7 @@ variaveis <- <<RESULTADO>>$variaveis |>
 tabela <- <<RESULTADO>>$cargas |>
   filter(componente %in% eixos, variavel %in% variaveis$variavel) |>
   transmute(variavel = factor(variavel, levels = variaveis$variavel), componente,
-            texto = com_virgula(correlacao, <<CASAS>>)) |>
+            texto = com_virgula(round(correlacao, <<CASAS>>) + 0, <<CASAS>>)) |>
   arrange(variavel) |>
   pivot_wider(names_from = componente, values_from = texto) |>
   mutate(variavel = rotulos[as.character(variavel)],',

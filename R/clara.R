@@ -69,7 +69,7 @@
 #' @importFrom effectsize eta_squared
 #' @importFrom emmeans emmeans
 #' @importFrom flextable flextable
-#' @importFrom ggrepel geom_text_repel
+#' @importFrom ggrepel geom_label_repel geom_text_repel
 #' @importFrom multcompView multcompLetters
 #' @importFrom MASS glm.nb
 #' @importFrom nlme lme

@@ -794,7 +794,7 @@ rotulos <- <<ROTULOS>>
 lidas   <- c(', paste0('"', lidas, '"', collapse = ", "), ')
 linhas  <- <<RESULTADO>>$cargas |>
   filter(componente %in% lidas) |>
-  transmute(Variável = rotulos[as.character(variavel)], componente, texto = com_virgula(correlacao, <<CASAS>>)) |>
+  transmute(Variável = rotulos[as.character(variavel)], componente, texto = com_virgula(round(correlacao, <<CASAS>>) + 0, <<CASAS>>)) |>
   pivot_wider(names_from = componente, values_from = texto) |>
   mutate(`Representação (%)` = com_virgula(100 * <<RESULTADO>>$variaveis$representacao, 1))
 
@@ -845,6 +845,7 @@ grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotul
     rotulo_cores <- ou_entao(rotulo_cores, resultado$nomes$rotulo_grupos)
     vetor_cores  <- cores_dos_grupos(vetor_cores)
   }
+  if (is.element(analise, c("pcoa", "nmds")) && !is.null(coluna_cores)) vetor_cores <- cores_dos_grupos(vetor_cores)
   formados   <- identical(coluna_cores, "grupo_formado")
   comparados <- permanova && identical(coluna_cores, resultado$nomes$grupos)
   contorno   <- ou_entao(contorno, comparados)
@@ -955,7 +956,12 @@ nomes_das_setas <- bind_rows(nomes_das_setas, em_volta)'
                   size = <<TAMANHO_MARCAS>>, colour = "grey15", bg.color = "white", bg.r = 0.15,
                   segment.colour = "grey60", min.segment.length = 0.5, max.overlaps = Inf,
                   force = <<FORCA>>, max.time = 2, max.iter = 1e5, seed = 1<<FAMILIA_TEXTO>>)'),
-    if (centros) '  geom_label(data = centros, aes(label = <<GRUPOS>>, colour = <<GRUPOS>>),
+    # Na PERMANOVA, dois centros podem quase coincidir: os nomes se afastam.
+    if (centros) if (comparados)
+      '  geom_label_repel(data = centros, aes(label = <<GRUPOS>>, colour = <<GRUPOS>>),
+                   size = <<TAMANHO_CENTROS>>, fontface = "bold", show.legend = FALSE, point.size = NA,
+                   min.segment.length = 0.4, max.overlaps = Inf, seed = 1<<FAMILIA_TEXTO>>)' else
+      '  geom_label(data = centros, aes(label = <<GRUPOS>>, colour = <<GRUPOS>>),
              size = <<TAMANHO_CENTROS>>, fontface = "bold", show.legend = FALSE<<FAMILIA_TEXTO>>)',
     if (!is.null(stress)) '  annotate("text", x = -limite, y = limite, label = "stress: <<STRESS>>",
            hjust = 0, vjust = 1, size = <<TAMANHO_MARCAS>>, colour = "grey30"<<FAMILIA_TEXTO>>)',
@@ -995,8 +1001,8 @@ nomes_das_setas <- bind_rows(nomes_das_setas, em_volta)'
          ROTULO_Y      = ou_entao(rotulo_y, nome_do_eixo(2)),
          STRESS        = if (!is.null(stress)) if (stress < 0.001) "menos de 0,001" else
            formatC(stress, format = "f", digits = 3, decimal.mark = ","),
-         FORCA = if (centros) "10, box.padding = 0.5" else "2",
-         VOLTA_X = if (comparados) "seq(-0.2, 0.2, by = 0.05)" else "c(-0.05, 0, 0.05)",
+         FORCA = if (comparados) "4, box.padding = 0.35" else if (centros) "10, box.padding = 0.5" else "2",
+         VOLTA_X = if (comparados) "seq(-0.25, 0.25, by = 0.05)" else "c(-0.05, 0, 0.05)",
          TAMANHO_CENTROS = round((if (comparados) 3.6 else 5) * tamanho_texto / 12, 1),
          TRANSPARENCIA = if (nrow(resultado$dados) > 1000) 0.25 else 0.7),
     marcadores_da_figura(titulo, texto_explicacao, tamanho_texto, fonte)
@@ -1004,7 +1010,7 @@ nomes_das_setas <- bind_rows(nomes_das_setas, em_volta)'
   executar_receita(
     receita        = receita,
     objetos        = rlang::set_names(list(resultado), nome_resultado),
-    pacotes        = c("dplyr", "tidyr", "ggplot2", if (setas > 0) "ggrepel"),
+    pacotes        = c("dplyr", "tidyr", "ggplot2", if (setas > 0 || (centros && comparados)) "ggrepel"),
     mostrar_codigo = mostrar_codigo
   )
 }

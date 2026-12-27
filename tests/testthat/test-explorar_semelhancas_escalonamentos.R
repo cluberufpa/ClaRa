@@ -131,3 +131,11 @@ test_that("o código mostrado roda sozinho, sem a ClaRa", {
     expect_true(ggplot2::is_ggplot(rodar_receita_copiada(receita_mostrada(saida), list(r = r))))
   }
 })
+
+test_that("a PCoA não se compara com um NMDS degenerado", {
+  rios <- carregar_dados("enobieta_baci") |>
+    dplyr::summarise(dplyr::across(dplyr::starts_with("n_"), mean), .by = c(local_id, campanha, condicao))
+  r <- explorar_semelhancas(rios, variaveis = starts_with("n_"), metodo = "pcoa", distancia = "jaccard", dimensoes = 2)
+  expect_lt(r$caminhos$stress[2], 0.01)
+  expect_match(escrever_resultados(r)$caminhos, "degenerado")
+})

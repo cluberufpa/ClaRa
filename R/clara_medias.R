@@ -1286,6 +1286,9 @@ grafico_boxplot <- function(resultado,
     TITULO          = if (is.null(titulo)) "NULL" else encodeString(titulo, quote = "\""),
     EXPLICACAO      = if (!explicacao) "NULL" else if (com_unidades)
       explicacao_do_boxplot_unidades else if (permanova) explicacao_do_boxplot_dispersao else explicacao_do_boxplot,
+    # As distâncias da PERMANOVA costumam ser frações: vírgula decimal no eixo.
+    VIRGULA_NO_EIXO = if (permanova)
+      "\n  scale_y_continuous(labels = function(x) format(x, decimal.mark = \",\", trim = TRUE)) +" else "",
     TAMANHO         = tamanho_texto,
     TAMANHO_EXPLICACAO = round(10 * tamanho_texto / 12, 1),
     FAMILIA_TEMA    = if (fonte == "serif") ", base_family = \"serif\"" else ""
@@ -1325,7 +1328,7 @@ ggplot(<<RESULTADO>>$dados, aes(x = <<GRUPOS>>, y = <<RESPOSTA>>)) +
     subtitle = <<EXPLICACAO>>,
     x        = \"<<ROTULO_GRUPOS>>\",
     y        = \"<<ROTULO_RESPOSTA>>\"
-  ) +
+  ) +<<VIRGULA_NO_EIXO>>
   theme_classic(base_size = <<TAMANHO>><<FAMILIA_TEMA>>) +
   theme(plot.title          = element_text(colour = \"#0F3B5F\"),
         plot.subtitle       = element_text(size = <<TAMANHO_EXPLICACAO>>, colour = \"grey30\"),

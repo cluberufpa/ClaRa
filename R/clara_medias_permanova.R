@@ -604,8 +604,8 @@ texto_nota_teste <- paste0(
   if (com_unidade) "unidade" else "observação", " ao centro do seu grupo."
 )
 texto_nota_tabela <- paste0(
-  "Distância média ao centro do próprio grupo: quanto maior, mais espalhado. Mais perto do seu grupo: parte das ",
-  "<<OBSERVACOES>> cujo centro mais próximo é o do seu grupo. Grupos com a mesma letra não diferem (pares por PERMANOVA, *p* corrigido por <<NOME_AJUSTE>>)."
+  "Distância ao centro: a média, até o centro do próprio grupo; quanto maior, mais espalhado. Mais perto do seu: parte das ",
+  "<<OBSERVACOES>> cujo centro mais próximo é o do seu grupo. Grupos com a mesma letra não diferem (pares por PERMANOVA, p corrigido por <<NOME_AJUSTE>>)."
 )
 texto_legenda_figura <- paste0(
   "Mapa (PCoA) das <<OBSERVACOES>> pela <<NOME_DISTANCIA>> (*n* = ", sum(resumo$n), "). As cores são os grupos, o contorno é a volta dos ",
@@ -672,8 +672,8 @@ tabela <- <<RESULTADO>>$resumo |>
     `<<ROTULO_GRUPOS>>` = as.character(<<GRUPOS>>),
     n,', if (com_unidade) '
     Subamostras = subamostras,', '
-    `Distância média ao centro`     = com_virgula(distancia_ao_centro, <<CASAS>>),
-    `Mais perto do seu grupo (%)`   = com_virgula(perto_do_seu, 0),
+    `Distância ao centro`           = com_virgula(distancia_ao_centro, <<CASAS>>),
+    `Mais perto do seu (%)`         = com_virgula(perto_do_seu, 0),
     `Pares`                         = letra
   )
 

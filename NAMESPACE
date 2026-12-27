@@ -58,7 +58,10 @@ importFrom(cluster,silhouette)
 importFrom(effectsize,eta_squared)
 importFrom(emmeans,emmeans)
 importFrom(flextable,flextable)
-importFrom(ggrepel,geom_text_repel)
+importFrom(ggrepel,
+  geom_label_repel,
+  geom_text_repel
+)
 importFrom(multcompView,multcompLetters)
 importFrom(nlme,lme)
 importFrom(pwr,pwr.anova.test)
