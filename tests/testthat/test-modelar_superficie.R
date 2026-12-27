@@ -167,7 +167,7 @@ test_that("as funções para qualquer análise servem à superfície", {
   expect_equal(tabela$body$dataset$Teste, c("Superfície inteira", "Segunda ordem", "Interação", "temperatura, inteiro",
                                             "salinidade, inteiro", "Falta de ajuste"))
   expect_equal(nrow(exibir_teste(sela)$body$dataset), 5L)
-  expect_equal(exibir_resumo(sela)$body$dataset$Termo[4], "Temperatura (°C)²")
+  expect_equal(exibir_resumo(sela)$body$dataset$Termo[4:6], c("Temperatura (°C)²", "salinidade²", "Interação"))
   expect_s3_class(grafico_residuos(sela), "ggplot")
   expect_s3_class(grafico_qq(sela), "ggplot")
   expect_output(print(sela), "Superfície de resposta: ln(CPUE)", fixed = TRUE)

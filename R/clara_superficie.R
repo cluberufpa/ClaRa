@@ -932,7 +932,7 @@ texto_nota_tabela <- paste0(
   com_virgula(ajuste$r2_ajustado, 3), "; R² do plano = ", com_virgula(ajuste$r2_plano, 3), ".")
 texto_nota_resumo <- paste0(
   "B: coeficiente na unidade original, para a equação. B de -1 a 1: com cada preditor de -1 (menor valor) a 1 (maior), o ",
-  "que os torna comparáveis; EP, IC (<<NIVEL>>%), t e p são os dessa escala. Os coeficientes não se leem um a um.")
+  "que os torna comparáveis; EP, IC (<<NIVEL>>%) e p são os dessa escala. Os coeficientes não se leem um a um.")
 texto_legenda_figura <- paste0(
   "Superfície de resposta de <<ROTULO_RESPOSTA>> em função de <<ROTULO_1>> e <<ROTULO_2>>. As cores são a resposta estimada; ",
   "os pontos, as combinações medidas",
@@ -999,12 +999,11 @@ quatro   <- function(x) sapply(signif(x, 4), format, decimal.mark = ",", scienti
 # 2. Os seis coeficientes, na unidade original e de -1 a 1.
 tabela <- <<RESULTADO>>$coeficientes |>
   transmute(Termo         = c("Intercepto", "<<ROTULO_1>>", "<<ROTULO_2>>", "<<ROTULO_1>>²", "<<ROTULO_2>>²",
-                              "<<ROTULO_1>> × <<ROTULO_2>>"),
+                              "Interação"),
             B             = quatro(estimativa),
             `B de -1 a 1` = medida(codificado, codificado),
             EP            = medida(ep, codificado),
             IC            = paste(medida(ic_inf, codificado), "a", medida(ic_sup, codificado)),
-            t             = com_virgula(t),
             p             = texto_p(p))
 
 # 3. A tabela no tema escolhido.
