@@ -749,7 +749,7 @@ texto_legenda_figura <- paste0(
 
 trechos_frases$kmeans <- list(
   O_METODO = "O agrupamento por k-means", COM_QUE = "distância euclidiana",
-  NAO_DIVIDIU = "As observações não foram divididas", DIVIDIU = "Elas foram divididas",
+  NAO_DIVIDIU = "As observações não foram divididas", DIVIDIU = "As observações foram divididas",
   FICOU_INTEIRA = "As observações ficaram sem divisão",
   PARTES_DO_METODO = "comecos        = texto_comecos,\n  forma          = texto_forma,", FRASES_DO_METODO = '
 # 8. Os começos sorteados, a forma dos grupos e o que outro método daria.
@@ -773,7 +773,7 @@ diferem <- c(if (quantos > 1 && alongamento >= 3) "são compridos",
 texto_forma <- if (quantos == 1) "" else {
   paste0("O k-means procura grupos arredondados, de tamanho e espalhamento parecidos. ",
          if (length(diferem) == 0) "Os grupos formados não fogem muito disso." else
-           paste0("Os grupos formados ", juntar(diferem), ": compare com o agrupamento hierárquico."))
+           paste0("Os grupos formados ", juntar(diferem), "."))
 }
 caminhos_ward  <- caminhos$concordancia[2]
 caminhos_outra <- caminhos$concordancia[3]
@@ -781,18 +781,19 @@ texto_caminhos <- if (quantos == 1) "" else {
   paste0("Com o mesmo número de grupos, a concordância (Rand ajustado) foi de ", com_virgula(caminhos_ward),
          " com o agrupamento hierárquico de Ward e de ", com_virgula(caminhos_outra), " com as variáveis ",
          if (<<PADRONIZAR>>) "na escala original" else "padronizadas", ". ",
-         if (caminhos_ward >= 0.8) "Os grupos quase não dependem do método." else
-           "Os grupos mudam com o método: diga qual foi usado e não os trate como definitivos.")
+         if (caminhos_ward < 0.8) "Os grupos mudam com o método: diga qual foi usado e não os trate como definitivos." else
+           if (caminhos_outra < 0.8) "Os grupos quase não dependem do método, mas mudam com a escala das variáveis: justifique a escolha." else
+             "Os grupos quase não dependem do método nem da escala.")
 }
 ', ALERTAS_DO_METODO = ',
   if (quantos > 1 && alongamento >= 3) {
     paste0("Os grupos são compridos (", com_virgula(alongamento, 1), " vezes a largura), e o k-means pode partir um grupo",
-           " comprido ao meio: compare com o agrupamento hierárquico.")
+           " comprido ao meio: veja a concordância com o agrupamento hierárquico.")
   },
   if (valor_de("maior distância ao centro dividida pela mediana") >= 5) {
     longe <- slice_max(<<RESULTADO>>$observacoes, distancia_ao_centro, n = 1, with_ties = FALSE)
     paste0("A observação da linha ", longe$linha_da_base, " da base está muito longe do centro do seu grupo e o puxa para ela: ",
-           "confira o valor e refaça a conta sem ela.")
+           "confira o valor e veja se os grupos mudam sem ela.")
   },
   if (quantos > 1 && piores >= 49) {
     "Quase nenhum começo chegou à melhor solução: pode haver outra ainda melhor, e os grupos são instáveis."

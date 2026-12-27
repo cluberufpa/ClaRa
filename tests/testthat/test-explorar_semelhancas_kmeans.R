@@ -58,6 +58,7 @@ test_that("os números são os conferidos nos conjuntos", {
   t2 <- dividir(trutas, acidos, 2)
   expect_equal(sort(t2$grupos$n), c(3, 18))
   expect_equal(t2$caminhos$concordancia[t2$caminhos$metodo == "hierarquico"], 1)
+  expect_match(escrever_resultados(dividir(trutas, acidos, 2, padronizar = FALSE))$caminhos, "mudam com a escala")
 
   forma <- crabs
   forma[medidas] <- log(crabs[medidas]) - rowMeans(log(crabs[medidas]))
