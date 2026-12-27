@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.36.0
+Version: 0.37.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -22,7 +22,7 @@ Description: Funções em português para estudantes de estatística aplicada,
     peso e comprimento, Von Bertalanffy, com comprimento e idade,
     exponencial, logarítmica, polinomial e logística),
     explorar semelhanças entre observações com várias variáveis (análise de
-    componentes principais),
+    componentes principais e agrupamento hierárquico),
     medir o tamanho de efeito, desenhar as figuras de
     publicação e de diagnóstico, escrever os resultados em frases e
     montar as tabelas do relatório, com números em português. Cada
@@ -36,6 +36,7 @@ Depends: R (>= 4.3.0)
 Imports:
     broom,
     car,
+    cluster,
     dplyr,
     effectsize,
     emmeans,
@@ -84,6 +85,7 @@ Collate:
     'clara_proporcoes_referencia.R'
     'clara_proporcoes_pares.R'
     'clara_semelhancas.R'
+    'clara_agrupamentos.R'
     'dados_pacotes.R'
     'clara_dados.R'
     'dados_bagre_racao_isoproteica.R'

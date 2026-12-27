@@ -4,10 +4,12 @@
 #
 #  explorar_semelhancas() olha muitas variáveis ao mesmo tempo: que
 #  observações se parecem, e que variáveis as separam? O método é escrito na
-#  chamada, em metodo = . Por enquanto há um:
+#  chamada, em metodo = :
 #
 #  - "pca": a análise de componentes principais, que resume as variáveis em
-#    poucos eixos e desenha as observações num mapa.
+#    poucos eixos e desenha as observações num mapa. Mora neste arquivo.
+#  - "hierarquico": o agrupamento hierárquico, que une as observações
+#    parecidas em grupos. As receitas moram em clara_agrupamentos.R.
 #
 #  A PCA descreve e não testa. Por isso não há coluna de grupos aqui: um
 #  grupo só colore os pontos, em grafico_dispersao(colorir_por = ). As figuras
@@ -25,23 +27,43 @@
 #'
 #' Com `metodo = "pca"`, faz a análise de componentes principais. Cada componente é uma soma ponderada das variáveis: a primeira (CP1) é a que mais espalha as observações; a segunda (CP2) é a que mais espalha o que sobrou, e assim por diante. Quando as variáveis andam juntas, poucas componentes guardam quase toda a variação.
 #'
-#' Duas escolhas vão sempre escritas:
+#' Com `metodo = "hierarquico"`, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. [grafico_dendrograma()] desenha a árvore, e `numero_grupos = ` diz onde cortá-la.
+#'
+#' Quatro escolhas dos agrupamentos vão sempre escritas:
+#'
+#' - `padronizar = TRUE`, para as variáveis terem o mesmo peso na distância; `FALSE`, só com a mesma unidade em todas.
+#' - `distancia = "euclidiana"`, em linha reta, ou `"manhattan"`, a soma das diferenças, em que uma variável muito diferente pesa menos.
+#' - `ligacao = "ward"` forma grupos compactos e é o ponto de partida; `"media"` (UPGMA) respeita melhor as distâncias e separa observações estranhas; `"completa"` usa o par mais distante. A ligação simples não entra, porque encadeia as observações num grupo só. `$caminhos` mostra se os grupos mudam com a ligação.
+#' - `numero_grupos = `, em quantos grupos cortar; com 1, a árvore fica inteira. `$avaliacao` traz a silhueta média de 2 a 8 grupos.
+#'
+#' **O agrupamento sempre forma grupos, mesmo quando não há nenhum.** Por isso `$sugestao` compara a maior silhueta com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum. Se os dados não passam delas, ou se a silhueta fica até 0,25, a sugestão é 1: não cortar.
+#'
+#' Nunca compare os grupos por ANOVA nas variáveis que os formaram: eles foram feitos para diferir nelas, e o p sai baixo até em números sorteados. Um grupo que já se conhece (a espécie, a população) entra em `grupo_conhecido = `, fora da conta: o resultado traz a tabela dos dois e o índice de Rand ajustado, que vai de perto de 0 (o acaso) a 1 (divisões iguais). Isso descreve, e não testa.
+#'
+#' Na PCA, duas escolhas vão sempre escritas:
 #'
 #' - `padronizar = TRUE` dá o mesmo peso a todas as variáveis (a PCA da matriz de correlação). É o que serve a unidades ou escalas diferentes. Com `FALSE` (matriz de covariância), pesa mais a variável que varia mais; só faz sentido quando todas têm a mesma unidade e essa diferença interessa. `$caminhos` mostra as duas lado a lado.
 #' - `componentes = ` diz quantas ler. Comece com 2 e veja `$retencao`: a análise paralela conta as componentes que passam do que o acaso daria, e a regra do autovalor maior que 1 costuma ficar com mais. Nenhuma das duas sabe qual componente interessa: nas medidas do corpo, a primeira costuma ser o tamanho, e a forma aparece nas seguintes, mesmo pequenas.
 #'
-#' Quando não usar: para saber se grupos diferem, use um teste, porque as cores no mapa não testam nada; para prever uma resposta, use [relacionar_variaveis()] ou [prever_ocorrencia()]; com duas variáveis, a correlação basta. Se quase nenhuma variável se correlaciona com outra, não há o que resumir.
+#' Quando não usar a PCA: para saber se grupos diferem, use um teste, porque as cores no mapa não testam nada; para prever uma resposta, use [relacionar_variaveis()] ou [prever_ocorrencia()]; com duas variáveis, a correlação basta. Se quase nenhuma variável se correlaciona com outra, não há o que resumir.
 #'
 #' @param dados a tabela, uma linha por observação
-#' @param variaveis as colunas numéricas, três ou mais, como c(comprimento_mm, altura_mm, largura_mm)
-#' @param metodo o método; por enquanto, "pca"
-#' @param padronizar TRUE (matriz de correlação) ou FALSE (matriz de covariância); sem padrão, porque muda o resultado
-#' @param componentes quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão
+#' @param variaveis as colunas numéricas, três ou mais (nos agrupamentos, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm)
+#' @param metodo o método: "pca" (componentes principais) ou "hierarquico" (agrupamento hierárquico)
+#' @param padronizar TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado
+#' @param componentes só na PCA: quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão
+#' @param distancia só no hierárquico: "euclidiana" ou "manhattan"; sem padrão
+#' @param ligacao só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão
+#' @param numero_grupos só nos agrupamentos: em quantos grupos dividir, como 3; 1 deixa a árvore inteira; sem padrão
+#' @param grupo_conhecido só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta
+#' @param rotulo_conhecido o nome do grupo conhecido nas figuras e frases, como "a espécie"; sem ele, vai o nome da coluna
 #' @param rotulos os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna
-#' @param simulacoes quantas vezes a análise paralela embaralha os dados (padrão 500)
+#' @param simulacoes quantas vezes repetir o sorteio: o da análise paralela (padrão 500) ou o das nuvens sem grupos (padrão 100)
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $: `$variancia` (uma linha por componente: autovalor, proporção da variação, acumulada e o limite do acaso), `$retencao` (quantas componentes cada regra manteria), `$cargas` (variável por componente: o coeficiente, a correlação da variável com a componente e a contribuição em %), `$variaveis` (média, desvio padrão, faltantes e quanto da variável as componentes lidas representam), `$escores` (a posição de cada observação), `$verificacoes`, `$caminhos` (padronizada ou não), `$amostra`, `$dados` e `$modelo` (o de `prcomp()`).
+#'
+#'   Nos agrupamentos: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()`). `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_dispersao()].
 #'
 #'   A observação sem alguma das variáveis fica de fora, e `$variaveis$faltantes` mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
 #'
@@ -63,16 +85,34 @@
 #'   grafico_dispersao(colorir_por  = populacao,
 #'                     rotulo_cores = "População")
 #'
+#' # As mesmas medidas formam grupos? A silhueta diz que não: a sugestão é 1.
+#' agrupados <- morfometria_barbo |>
+#'   explorar_semelhancas(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                            distancia_pre_dorsal, altura_maxima_corpo,
+#'                                            diametro_horizontal_olho),
+#'                        metodo          = "hierarquico",
+#'                        padronizar      = TRUE,
+#'                        distancia       = "euclidiana",
+#'                        ligacao         = "ward",
+#'                        numero_grupos   = 2,
+#'                        grupo_conhecido = populacao)
+#' agrupados$sugestao
+#'
 #' @concept Explorar semelhanças
 #' @export
 explorar_semelhancas <- function(dados,
                                  variaveis,
                                  metodo,
                                  padronizar,
-                                 componentes,
-                                 rotulos        = NULL,
-                                 simulacoes     = 500,
-                                 mostrar_codigo = FALSE) {
+                                 componentes      = NULL,
+                                 distancia        = NULL,
+                                 ligacao          = NULL,
+                                 numero_grupos    = NULL,
+                                 grupo_conhecido  = NULL,
+                                 rotulo_conhecido = NULL,
+                                 rotulos          = NULL,
+                                 simulacoes       = NULL,
+                                 mostrar_codigo   = FALSE) {
 
   # Guardamos os nomes como o aluno os escreveu.
   nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
@@ -83,23 +123,70 @@ explorar_semelhancas <- function(dados,
   variaveis <- nomes_das_colunas(substitute(variaveis), "variaveis")
 
   # As escolhas que mudam o resultado não têm padrão: são escritas.
-  if (missing(metodo)) stop("Escreva o método: metodo = \"pca\".", call. = FALSE)
-  metodo <- escolher_opcao(metodo, "pca", "metodo")
+  if (missing(metodo)) {
+    stop("Escreva o método: metodo = \"pca\" (resumir as variáveis num mapa) ou \"hierarquico\" ",
+         "(formar grupos).", call. = FALSE)
+  }
+  if (!is.element(list(metodo), list("pca", "hierarquico"))) {
+    stop("metodo aceita só: \"pca\" ou \"hierarquico\".", call. = FALSE)
+  }
+  e_pca <- metodo == "pca"
+  # A coluna do grupo conhecido, escrita com ou sem aspas.
+  conhecido <- if (missing(grupo_conhecido) || is.null(substitute(grupo_conhecido))) NULL else
+    rlang::as_name(rlang::ensym(grupo_conhecido))
   if (missing(padronizar)) {
     stop("Escreva padronizar = TRUE (mesmo peso para todas as variáveis; é o que serve a unidades ",
          "diferentes) ou padronizar = FALSE (pesa mais a que varia mais).", call. = FALSE)
   }
   conferir_sim_ou_nao(padronizar, "padronizar")
-  if (missing(componentes)) {
+  # Cada método tem as suas escolhas; as do outro não fariam nada.
+  if (e_pca && (!is.null(distancia) || !is.null(ligacao) || !is.null(numero_grupos))) {
+    stop("distancia, ligacao e numero_grupos são dos agrupamentos: com metodo = \"pca\", tire-os.",
+         call. = FALSE)
+  }
+  if (e_pca && !is.null(conhecido)) {
+    stop("Na PCA, um grupo só colore os pontos: use grafico_dispersao(colorir_por = ", conhecido,
+         ") no lugar de grupo_conhecido.", call. = FALSE)
+  }
+  if (!e_pca && !is.null(componentes)) {
+    stop("componentes é da PCA: no agrupamento, escreva numero_grupos.", call. = FALSE)
+  }
+  if (e_pca && is.null(componentes)) {
     stop("Escreva quantas componentes ler, como componentes = 2. Depois, veja em resultado$retencao ",
          "quantas a análise paralela manteria.", call. = FALSE)
   }
   conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
+  conferir_rotulo(rotulo_conhecido, "rotulo_conhecido")
+  simulacoes <- ou_entao(simulacoes, if (e_pca) 500 else 100)
   if (!numero_inteiro(simulacoes) || simulacoes < 100) {
     stop("simulacoes aceita um número inteiro a partir de 100, como 500.", call. = FALSE)
   }
-  conferir_colunas_semelhancas(dados, variaveis, componentes)
+  usadas  <- conferir_colunas_semelhancas(dados, variaveis, e_pca)
   rotulos <- completar_rotulos(rotulos, variaveis)
+
+  # O agrupamento hierárquico (em clara_agrupamentos.R).
+  if (!e_pca) {
+    conferir_escolhas_hierarquico(distancia, ligacao, numero_grupos, usadas)
+    if (!is.null(conhecido)) conferir_grupo_conhecido(dados, conhecido, variaveis)
+    resultado <- agrupar_hierarquico(dados, nome_dados, variaveis, padronizar, distancia, ligacao,
+                                     numero_grupos, conhecido, simulacoes, mostrar_codigo)
+    resultado$nomes <- list(
+      dados            = nome_dados,
+      variaveis        = variaveis,
+      rotulos          = rotulos,
+      metodo           = metodo,
+      padronizar       = padronizar,
+      distancia        = distancia,
+      ligacao          = ligacao,
+      numero_grupos    = as.integer(numero_grupos),
+      grupo_conhecido  = conhecido,
+      rotulo_conhecido = ou_entao(rotulo_conhecido, conhecido),
+      simulacoes       = simulacoes,
+      analise          = metodo
+    )
+    return(structure(resultado, class = "clara_semelhancas"))
+  }
+  conferir_componentes(componentes, min(length(variaveis), usadas - 1))
 
   # Rodamos a receita, mostrando o código antes, se o aluno pediu.
   resultado <- executar_receita(
@@ -142,8 +229,10 @@ escrever_colunas <- function(colunas) {
   paste0("c(", paste(linhas, collapse = "\n                 "), ")")
 }
 
-# Confere se as colunas existem e se servem à PCA.
-conferir_colunas_semelhancas <- function(dados, variaveis, componentes) {
+# Confere se as colunas existem e se servem ao método. Devolve quantas linhas
+# têm todas as variáveis.
+conferir_colunas_semelhancas <- function(dados, variaveis, e_pca) {
+  o_metodo <- if (e_pca) "A PCA" else "O agrupamento"
   if (!is.data.frame(dados)) stop("dados precisa ser uma tabela.", call. = FALSE)
   faltam <- setdiff(variaveis, names(dados))
   if (length(faltam)) {
@@ -157,15 +246,24 @@ conferir_colunas_semelhancas <- function(dados, variaveis, componentes) {
     stop("A mesma coluna aparece duas vezes: ",
          toString(unique(variaveis[duplicated(variaveis)])), ".", call. = FALSE)
   }
-  if (length(variaveis) < 3) {
+  if (!e_pca && length(variaveis) < 2) {
+    stop("O agrupamento compara as observações por duas variáveis ou mais.", call. = FALSE)
+  }
+  reservados <- intersect(variaveis, c("grupo", "formado", "grupo_formado", "variavel", "valor", "linha_da_base"))
+  if (!e_pca && length(reservados)) {
+    stop("O agrupamento usa o nome ", reservados[1], " por dentro. Renomeie a coluna com rename().",
+         call. = FALSE)
+  }
+  if (e_pca && length(variaveis) < 3) {
     stop("A PCA resume três variáveis ou mais. Com duas, use relacionar_variaveis() com ",
          "correlacao = \"pearson\".", call. = FALSE)
   }
   numericas <- vapply(dados[variaveis], is.numeric, logical(1))
   if (!all(numericas)) {
-    stop("A PCA pede variáveis numéricas; ", toString(variaveis[!numericas]), " não é. Um grupo ",
-         "não entra na conta: use-o para colorir os pontos, em grafico_dispersao(colorir_por = ).",
-         call. = FALSE)
+    stop(o_metodo, " pede variáveis numéricas; ", toString(variaveis[!numericas]), " não é. Um grupo ",
+         "não entra na conta: use-o ",
+         if (e_pca) "para colorir os pontos, em grafico_dispersao(colorir_por = )." else
+           "para comparar, em grupo_conhecido = .", call. = FALSE)
   }
   if (any(vapply(dados[variaveis], function(x) any(is.infinite(x)), logical(1)))) {
     stop("Há valor infinito numa das variáveis; o logaritmo de zero, por exemplo, dá -Inf. ",
@@ -175,7 +273,8 @@ conferir_colunas_semelhancas <- function(dados, variaveis, componentes) {
   if (sum(completas) < 5) {
     faltantes <- colSums(is.na(dados[variaveis]))
     pior <- names(which.max(faltantes))
-    stop("Só ", sum(completas), " linhas têm todas as variáveis, e a PCA precisa de pelo menos 5.",
+    stop("Só ", sum(completas), " linhas têm todas as variáveis, e ", if (e_pca) "a PCA" else "o agrupamento",
+         " precisa de pelo menos 5.",
          if (max(faltantes) > 0) paste0(" A coluna com mais valores faltando é ", pior, " (",
                                         max(faltantes), "): tente sem ela."), call. = FALSE)
   }
@@ -184,7 +283,15 @@ conferir_colunas_semelhancas <- function(dados, variaveis, componentes) {
     stop("Sem variação nas linhas usadas: ", toString(variaveis[constantes]),
          ". Uma coluna que não varia não separa as observações; tire-a.", call. = FALSE)
   }
-  maximo <- min(length(variaveis), sum(completas) - 1)
+  if (!e_pca && sum(completas) > 3000) {
+    stop("São ", sum(completas), " observações, e o agrupamento compara cada par: acima de 3000, fica ",
+         "lento e a árvore não se lê. Agrupe as médias por local, espécie ou data.", call. = FALSE)
+  }
+  sum(completas)
+}
+
+# Confere quantas componentes ler, na PCA.
+conferir_componentes <- function(componentes, maximo) {
   if (!numero_inteiro(componentes) || componentes < 1 || componentes > maximo) {
     stop("componentes aceita um número inteiro de 1 a ", maximo, ", como 2.", call. = FALSE)
   }
@@ -366,6 +473,17 @@ list(
 marcadores_semelhancas <- function(resultado) {
   if (!inherits(resultado, "clara_semelhancas")) return(list())
   nomes <- resultado$nomes
+  if (nomes$analise == "hierarquico") {
+    return(list(
+      ROTULOS          = escrever_rotulos(nomes$rotulos),
+      PADRONIZAR       = nomes$padronizar,
+      LIGACAO          = nomes$ligacao,
+      NOME_DISTANCIA   = distancias_clara[[nomes$distancia]][["nome"]],
+      NOME_LIGACAO     = ligacoes_clara[[nomes$ligacao]][["nome"]],
+      ROTULO_CONHECIDO = ou_entao(nomes$rotulo_conhecido, ""),
+      SIMULACOES       = format(nomes$simulacoes, scientific = FALSE)
+    ))
+  }
   list(
     ROTULOS     = escrever_rotulos(nomes$rotulos),
     PADRONIZAR  = nomes$padronizar,
@@ -615,6 +733,14 @@ tabela |>
 grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotulo_x, rotulo_y,
                                   titulo, explicacao, coluna_cores, rotulo_cores, vetor_cores,
                                   tamanho_texto, fonte, mostrar_codigo) {
+  # Nos agrupamentos, as cores são as dos grupos formados, como no dendrograma.
+  agrupada <- resultado$nomes$analise != "pca"
+  if (agrupada && is.null(coluna_cores) && nrow(resultado$grupos) > 1) {
+    coluna_cores <- "grupo_formado"
+    rotulo_cores <- ou_entao(rotulo_cores, "Grupo")
+    vetor_cores  <- cores_dos_grupos(vetor_cores)
+  }
+  formados <- identical(coluna_cores, "grupo_formado")
   quantas <- nrow(resultado$variancia)
   if (!is.numeric(eixos) || length(eixos) != 2 || anyNA(eixos) || eixos[1] == eixos[2] ||
         !all(is.element(eixos, seq_len(quantas)))) {
@@ -634,7 +760,8 @@ grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotul
     if (setas > 0) paste0("; setas: ", if (setas < p)
       paste0("as ", setas, " variáveis mais bem representadas, de ", p) else "as variáveis",
       ", no sentido em que crescem"),
-    if (!is.null(coluna_cores)) "; as cores não entram na conta", ".")
+    if (formados) "; cores: os grupos formados" else
+      if (!is.null(coluna_cores)) "; as cores não entram na conta", ".")
 
   preparo <- c(
     if (!is.null(coluna_cores)) trecho_de_cores(vetor_cores),
@@ -792,6 +919,10 @@ barras <- <<RESULTADO>>$variancia |>
 
 #' @export
 print.clara_semelhancas <- function(x, ...) {
+  if (x$nomes$analise == "hierarquico") {
+    imprimir_agrupamentos(x)
+    return(invisible(x))
+  }
   lidas <- x$nomes$componentes
 
   # Título, amostra e a escala das variáveis.

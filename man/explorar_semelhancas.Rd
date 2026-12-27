@@ -9,31 +9,48 @@ explorar_semelhancas(
   variaveis,
   metodo,
   padronizar,
-  componentes,
+  componentes = NULL,
+  distancia = NULL,
+  ligacao = NULL,
+  numero_grupos = NULL,
+  grupo_conhecido = NULL,
+  rotulo_conhecido = NULL,
   rotulos = NULL,
-  simulacoes = 500,
+  simulacoes = NULL,
   mostrar_codigo = FALSE
 )
 }
 \arguments{
 \item{dados}{a tabela, uma linha por observação}
 
-\item{variaveis}{as colunas numéricas, três ou mais, como c(comprimento_mm, altura_mm, largura_mm)}
+\item{variaveis}{as colunas numéricas, três ou mais (nos agrupamentos, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm)}
 
-\item{metodo}{o método; por enquanto, "pca"}
+\item{metodo}{o método: "pca" (componentes principais) ou "hierarquico" (agrupamento hierárquico)}
 
-\item{padronizar}{TRUE (matriz de correlação) ou FALSE (matriz de covariância); sem padrão, porque muda o resultado}
+\item{padronizar}{TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado}
 
-\item{componentes}{quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão}
+\item{componentes}{só na PCA: quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão}
+
+\item{distancia}{só no hierárquico: "euclidiana" ou "manhattan"; sem padrão}
+
+\item{ligacao}{só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão}
+
+\item{numero_grupos}{só nos agrupamentos: em quantos grupos dividir, como 3; 1 deixa a árvore inteira; sem padrão}
+
+\item{grupo_conhecido}{só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta}
+
+\item{rotulo_conhecido}{o nome do grupo conhecido nas figuras e frases, como "a espécie"; sem ele, vai o nome da coluna}
 
 \item{rotulos}{os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna}
 
-\item{simulacoes}{quantas vezes a análise paralela embaralha os dados (padrão 500)}
+\item{simulacoes}{quantas vezes repetir o sorteio: o da análise paralela (padrão 500) ou o das nuvens sem grupos (padrão 100)}
 
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
 Devolve uma lista. Cada parte se abre com $: \verb{$variancia} (uma linha por componente: autovalor, proporção da variação, acumulada e o limite do acaso), \verb{$retencao} (quantas componentes cada regra manteria), \verb{$cargas} (variável por componente: o coeficiente, a correlação da variável com a componente e a contribuição em \%), \verb{$variaveis} (média, desvio padrão, faltantes e quanto da variável as componentes lidas representam), \verb{$escores} (a posição de cada observação), \verb{$verificacoes}, \verb{$caminhos} (padronizada ou não), \verb{$amostra}, \verb{$dados} e \verb{$modelo} (o de \code{prcomp()}).
+
+Nos agrupamentos: \verb{$grupos} (tamanho e silhueta de cada um), \verb{$perfil} (média, desvio padrão e afastamento da média geral, por variável e grupo), \verb{$variaveis} (com \code{separacao}, a \% da variação que está entre os grupos), \verb{$avaliacao} (a silhueta de 2 a 8 grupos), \verb{$sugestao}, \verb{$observacoes} (o grupo de cada linha), \verb{$conhecido} e \verb{$concordancia} (a comparação com o grupo conhecido), \verb{$caminhos} (outras ligações e a outra escala), \verb{$verificacoes}, \verb{$amostra}, \verb{$dados} (com a coluna \code{grupo_formado}) e \verb{$modelo} (o de \code{hclust()}). \verb{$variancia}, \verb{$cargas} e \verb{$escores} são a PCA das mesmas variáveis, só para o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
 
 A observação sem alguma das variáveis fica de fora, e \verb{$variaveis$faltantes} mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
 
@@ -45,13 +62,27 @@ Reúne várias medidas das mesmas observações (as medidas do corpo de cada pei
 \details{
 Com \code{metodo = "pca"}, faz a análise de componentes principais. Cada componente é uma soma ponderada das variáveis: a primeira (CP1) é a que mais espalha as observações; a segunda (CP2) é a que mais espalha o que sobrou, e assim por diante. Quando as variáveis andam juntas, poucas componentes guardam quase toda a variação.
 
-Duas escolhas vão sempre escritas:
+Com \code{metodo = "hierarquico"}, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. \code{\link[=grafico_dendrograma]{grafico_dendrograma()}} desenha a árvore, e \verb{numero_grupos = } diz onde cortá-la.
+
+Quatro escolhas dos agrupamentos vão sempre escritas:
+\itemize{
+\item \code{padronizar = TRUE}, para as variáveis terem o mesmo peso na distância; \code{FALSE}, só com a mesma unidade em todas.
+\item \code{distancia = "euclidiana"}, em linha reta, ou \code{"manhattan"}, a soma das diferenças, em que uma variável muito diferente pesa menos.
+\item \code{ligacao = "ward"} forma grupos compactos e é o ponto de partida; \code{"media"} (UPGMA) respeita melhor as distâncias e separa observações estranhas; \code{"completa"} usa o par mais distante. A ligação simples não entra, porque encadeia as observações num grupo só. \verb{$caminhos} mostra se os grupos mudam com a ligação.
+\item \verb{numero_grupos = }, em quantos grupos cortar; com 1, a árvore fica inteira. \verb{$avaliacao} traz a silhueta média de 2 a 8 grupos.
+}
+
+\strong{O agrupamento sempre forma grupos, mesmo quando não há nenhum.} Por isso \verb{$sugestao} compara a maior silhueta com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum. Se os dados não passam delas, ou se a silhueta fica até 0,25, a sugestão é 1: não cortar.
+
+Nunca compare os grupos por ANOVA nas variáveis que os formaram: eles foram feitos para diferir nelas, e o p sai baixo até em números sorteados. Um grupo que já se conhece (a espécie, a população) entra em \verb{grupo_conhecido = }, fora da conta: o resultado traz a tabela dos dois e o índice de Rand ajustado, que vai de perto de 0 (o acaso) a 1 (divisões iguais). Isso descreve, e não testa.
+
+Na PCA, duas escolhas vão sempre escritas:
 \itemize{
 \item \code{padronizar = TRUE} dá o mesmo peso a todas as variáveis (a PCA da matriz de correlação). É o que serve a unidades ou escalas diferentes. Com \code{FALSE} (matriz de covariância), pesa mais a variável que varia mais; só faz sentido quando todas têm a mesma unidade e essa diferença interessa. \verb{$caminhos} mostra as duas lado a lado.
 \item \verb{componentes = } diz quantas ler. Comece com 2 e veja \verb{$retencao}: a análise paralela conta as componentes que passam do que o acaso daria, e a regra do autovalor maior que 1 costuma ficar com mais. Nenhuma das duas sabe qual componente interessa: nas medidas do corpo, a primeira costuma ser o tamanho, e a forma aparece nas seguintes, mesmo pequenas.
 }
 
-Quando não usar: para saber se grupos diferem, use um teste, porque as cores no mapa não testam nada; para prever uma resposta, use \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} ou \code{\link[=prever_ocorrencia]{prever_ocorrencia()}}; com duas variáveis, a correlação basta. Se quase nenhuma variável se correlaciona com outra, não há o que resumir.
+Quando não usar a PCA: para saber se grupos diferem, use um teste, porque as cores no mapa não testam nada; para prever uma resposta, use \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} ou \code{\link[=prever_ocorrencia]{prever_ocorrencia()}}; com duas variáveis, a correlação basta. Se quase nenhuma variável se correlaciona com outra, não há o que resumir.
 }
 \examples{
 # Dez medidas de 100 barbos.
@@ -68,6 +99,19 @@ resultado
 resultado |>
   grafico_dispersao(colorir_por  = populacao,
                     rotulo_cores = "População")
+
+# As mesmas medidas formam grupos? A silhueta diz que não: a sugestão é 1.
+agrupados <- morfometria_barbo |>
+  explorar_semelhancas(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
+                                           distancia_pre_dorsal, altura_maxima_corpo,
+                                           diametro_horizontal_olho),
+                       metodo          = "hierarquico",
+                       padronizar      = TRUE,
+                       distancia       = "euclidiana",
+                       ligacao         = "ward",
+                       numero_grupos   = 2,
+                       grupo_conhecido = populacao)
+agrupados$sugestao
 
 }
 \concept{Explorar semelhanças}

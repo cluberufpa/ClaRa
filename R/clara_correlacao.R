@@ -298,6 +298,8 @@ pressupostos <- valores |>
 #'
 #' Na PCA de [explorar_semelhancas()], é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o *biplot*). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3% vale menos que a mesma distância no de 90%.
 #'
+#' Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só.
+#'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
 #' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() ou explorar_semelhancas() devolveu
@@ -312,8 +314,8 @@ pressupostos <- valores |>
 #' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
 #' @param casas casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos
-#' @param eixos só na PCA: as duas componentes do mapa (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
-#' @param setas só na PCA: quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
+#' @param eixos só em explorar_semelhancas(): as duas componentes do mapa (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
+#' @param setas só em explorar_semelhancas(): quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
 #' @param tamanho_texto tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -360,7 +362,7 @@ grafico_dispersao <- function(resultado,
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
   conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas"),
                      paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
-                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e a PCA de",
+                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e o mapa de",
                            "explorar_semelhancas()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
     stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)

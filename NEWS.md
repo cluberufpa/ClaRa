@@ -1,3 +1,15 @@
+# clara 0.37.0
+
+- Agrupamento hierárquico (sessão 15 do plano da V1), em `explorar_semelhancas(metodo = "hierarquico")`.
+  - `padronizar`, `distancia` (`"euclidiana"` ou `"manhattan"`), `ligacao` (`"ward"`, `"media"` ou `"completa"`) e `numero_grupos` vão sempre escritos. A ligação simples não entra, porque encadeia as observações.
+  - O método sempre forma grupos. `$sugestao` compara a maior silhueta de 2 a 8 grupos com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum; se os dados não passam delas, ou de 0,25, sugere não cortar (`numero_grupos = 1`).
+  - `grupo_conhecido = ` compara os grupos formados com um que já se conhece, como a espécie: a tabela dos dois e o índice de Rand ajustado. Não entra na conta e não é teste.
+  - `$caminhos` refaz os grupos com as outras ligações e com a outra escala; `$perfil` traz as médias por grupo; os alertas apontam a observação isolada, o eixo de tamanho e a fronteira incerta.
+- Função nova, `grafico_dendrograma()` (a sexta, aprovada pelo professor em 26/12/2026): a árvore, com os grupos em cores, o corte e uma faixa com o grupo conhecido. `nomes_por = ` escreve os nomes nas pontas.
+- `grafico_dispersao()` desenha o mapa da PCA com as cores dos grupos formados.
+- O pacote passa a usar o `cluster`, para a silhueta.
+- Exemplo novo: `exemplos/agrupamentos.R`.
+
 # clara 0.36.0
 
 - Função nova, `explorar_semelhancas()` (sessão 14 do plano da V1; a quinta das cinco permitidas até ela): que observações se parecem, e que variáveis as separam? O primeiro método é a análise de componentes principais (`metodo = "pca"`).

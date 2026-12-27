@@ -127,7 +127,10 @@ receitas_efeito <- list()
 #'   (`textos$nota_resumo`) e a legenda da figura. Na PCA de
 #'   [explorar_semelhancas()], vêm `textos$amostra`, `textos$variancia`,
 #'   `textos$cargas`, `textos$retencao`, `textos$caminhos` (com e sem
-#'   padronizar), `textos$alerta`, `textos$limites` e `textos$sintese`.
+#'   padronizar), `textos$alerta`, `textos$limites` e `textos$sintese`. Nos
+#'   agrupamentos, `textos$quantos` (a silhueta e a nuvem sem grupos),
+#'   `textos$grupos`, `textos$perfil`, `textos$conhecido`, `textos$arvore` e
+#'   `textos$caminhos` (as outras ligações).
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -524,6 +527,8 @@ exibir_teste <- function(resultado,
 #'   com preditor numérico, a estimativa no mínimo, na mediana e no máximo;
 #' - **PCA**: uma linha por variável, com a correlação dela com cada componente
 #'   lida (até seis); embaixo, o autovalor e a variação explicada;
+#' - **agrupamentos**: uma linha por variável, das que mais separam os grupos para
+#'   as que menos (até vinte), com a média em cada grupo formado;
 #' - **descrição**: uma linha por variável e grupo, com a medida escolhida em
 #'   [descrever_variaveis()]; nas frequências, uma linha por categoria, com a
 #'   contagem e a porcentagem.
@@ -608,7 +613,7 @@ exibir_resumo <- function(resultado,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
     pacotes           = c("dplyr",
                           if (inherits(resultado, c("clara_fatores", "clara_proporcoes")) ||
-                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca"))) "tidyr",
+                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca", "hierarquico"))) "tidyr",
                           "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()

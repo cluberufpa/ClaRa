@@ -37,6 +37,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_semelhancas.R         explorar_semelhancas(): a PCA
+    clara_agrupamentos.R        o agrupamento hierárquico e grafico_dendrograma()
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -61,6 +62,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     mann_whitney.R              medianas com 2 grupos (artêmia)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
     pca.R                       PCA (caranguejos, Lago Vitória, truta-do-lago)
+    agrupamentos.R              dendrograma (presas marinhas, caranguejos)
     curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
@@ -212,6 +214,7 @@ completa, para quem abre o repositório.
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
+| Que observações formam grupos? | `explorar_semelhancas(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -447,6 +450,26 @@ Regras que saem desse desenho:
     transforma (clr): a escolha é de quem analisa;
   - as figuras são as que já existiam. O círculo de correlações e o gráfico de
     contribuições repetiriam o mapa e a tabela.
+- Agrupamento hierárquico (26/12/2026, v0.37.0): `metodo = "hierarquico"` de
+  `explorar_semelhancas()`, em `R/clara_agrupamentos.R` (análise `hierarquico`).
+  Decisões:
+  - `grafico_dendrograma()` é a sexta função nova, aprovada pelo professor em
+    26/12/2026: nenhuma figura existente é uma árvore (uma função, uma figura);
+  - o argumento é `numero_grupos`, porque `grupos = ` já é, nos outros verbos, uma
+    coluna. Com 1, a árvore não é cortada;
+  - Ward, média e completa. A simples encadeia; Ward só com a euclidiana. Jaccard e
+    Bray-Curtis são de comunidades e ficam para a sessão 17;
+  - o corte se avalia pela silhueta, contra nuvens normais com as mesmas
+    correlações. Embaralhar as colunas, como na análise paralela, desfaria as
+    correlações, e uma nuvem alongada passaria por dois grupos: o tamanho dos
+    caranguejos tem silhueta 0,52, e a nuvem dá 0,54. Dados assimétricos ainda
+    podem passar da nuvem; por isso o piso de 0,25 e as frases de cautela;
+  - a correlação cofenética não escolhe a ligação: a maior não é a que melhor
+    recupera as espécies (`qfasa_presas`);
+  - o grupo conhecido só se compara (Rand ajustado). Sem ANOVA nas variáveis que
+    formaram os grupos: a separação vai em %, sem p;
+  - o que muda para o k-means é só `trecho_arvore`: o resto da receita parte de
+    `formado`.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

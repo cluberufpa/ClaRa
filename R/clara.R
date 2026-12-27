@@ -32,6 +32,8 @@
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =
 #    clara_semelhancas.R ........ explorar_semelhancas(): a PCA
+#    clara_agrupamentos.R ....... o agrupamento hierárquico e
+#                                 grafico_dendrograma()
 #    clara_qualquer_analise.R ... medir_efeito(), escrever_resultados(),
 #                                 grafico_residuos(), grafico_qq(),
 #                                 salvar_tabelas(), salvar_figuras(),
@@ -61,6 +63,7 @@
 #' @keywords internal
 #' @importFrom broom tidy
 #' @importFrom car leveneTest
+#' @importFrom cluster silhouette
 #' @importFrom effectsize eta_squared
 #' @importFrom emmeans emmeans
 #' @importFrom flextable flextable

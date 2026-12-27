@@ -113,7 +113,7 @@ ordem_da_ajuda <- c(
   "modelar_curva",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
-  "explorar_semelhancas",
+  "explorar_semelhancas", "grafico_dendrograma",
   "carregar_dados",
   "medir_efeito", "escrever_resultados", "exibir_teste", "exibir_resumo",
   "grafico_residuos", "grafico_qq",
@@ -313,6 +313,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_regressao") ~ "grafico_reta()",
     inherits(resultado, "clara_correlacao") ~ "grafico_dispersao()",
     inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
+    identical(resultado$nomes$analise, "hierarquico") ~ "grafico_dendrograma()",
     inherits(resultado, "clara_semelhancas") ~ "grafico_dispersao()",
     inherits(resultado, "clara_contagem") && resultado$nomes$numerico ~ "grafico_dispersao()",
     inherits(resultado, "clara_contagem") ~ "grafico_medias()",
@@ -335,6 +336,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste0("descrever_variaveis() resume os dados e não faz teste: use exibir_resumo(), ",
                     "escrever_resultados() e ", figura_principal(resultado), ". Para testar uma ",
                     "diferença, use comparar_medias(), comparar_medianas() ou comparar_proporcoes()."),
+           identical(resultado$nomes$analise, "hierarquico") ~
+             paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
+                   "exibir_resumo(), escrever_resultados(), grafico_dendrograma() e grafico_dispersao()."),
            inherits(resultado, "clara_semelhancas") ~
              paste("A PCA descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_proporcoes()."),

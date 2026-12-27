@@ -59,7 +59,10 @@ família), \code{textos$caminhos} (a conclusão nas duas famílias),
 (\code{textos$nota_resumo}) e a legenda da figura. Na PCA de
 \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, vêm \code{textos$amostra}, \code{textos$variancia},
 \code{textos$cargas}, \code{textos$retencao}, \code{textos$caminhos} (com e sem
-padronizar), \code{textos$alerta}, \code{textos$limites} e \code{textos$sintese}.
+padronizar), \code{textos$alerta}, \code{textos$limites} e \code{textos$sintese}. Nos
+agrupamentos, \code{textos$quantos} (a silhueta e a nuvem sem grupos),
+\code{textos$grupos}, \code{textos$perfil}, \code{textos$conhecido}, \code{textos$arvore} e
+\code{textos$caminhos} (as outras ligações).
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.
