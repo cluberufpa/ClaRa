@@ -25,17 +25,17 @@
 #    clara_variancias.R ......... comparar_variancias(): uma e duas variâncias
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_retas.R .............. uma reta por grupo: grupos =
-#    clara_correlacao.R ......... a correlação: correlacao =, grafico_dispersao()
+#    clara_correlacao.R ......... correlacionar(), grafico_dispersao()
 #    clara_contagem.R ......... as contagens: familia =
 #    clara_curvas.R ............. modelar_curva(): seis curvas com nome
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =
 #    clara_semelhancas.R ........ explorar_semelhancas(): a PCA
-#    clara_agrupamentos.R ....... o agrupamento hierárquico e
+#    clara_agrupamentos.R ....... formar_grupos() e
 #                                 grafico_dendrograma()
 #    clara_escalonamentos.R ..... a PCoA, o NMDS e as distâncias entre espécies
-#    clara_medias_permanova.R ... a PERMANOVA: comparar_medias(variaveis = )
+#    clara_perfis.R ............. comparar_perfis(): a PERMANOVA
 #    clara_qualquer_analise.R ... medir_efeito(), escrever_resultados(),
 #                                 grafico_residuos(), grafico_qq(),
 #                                 salvar_tabelas(), salvar_figuras(),

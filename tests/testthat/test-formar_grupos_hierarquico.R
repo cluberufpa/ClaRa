@@ -1,13 +1,13 @@
-# explorar_semelhancas(metodo = "hierarquico"): contra dist(), hclust(),
+# formar_grupos(metodo = "hierarquico"): contra dist(), hclust(),
 # cutree() e silhouette(), e contas feitas à mão.
 
 numericas <- function(d) names(d)[vapply(d, is.numeric, logical(1))]
 agrupar <- function(dados, variaveis, k, ligacao = "ward", padronizar = TRUE, distancia = "euclidiana",
                     conhecido = NULL, ...) {
-  eval(bquote(explorar_semelhancas(
-    dados, .(as.call(c(as.name("c"), lapply(variaveis, as.name)))), metodo = "hierarquico",
-    padronizar = padronizar, distancia = distancia, ligacao = ligacao, numero_grupos = k,
-    grupo_conhecido = .(if (!is.null(conhecido)) as.name(conhecido)), ...)))
+  eval(bquote(formar_grupos(
+dados, .(as.call(c(as.name("c"), lapply(variaveis, as.name)))), metodo = "hierarquico",
+padronizar = padronizar, distancia = distancia, ligacao = ligacao, numero_grupos = k,
+grupo_conhecido = .(if (!is.null(conhecido)) as.name(conhecido)), ...)))
 }
 crabs   <- as.data.frame(carregar_dados("crabs_morfometria"))
 medidas <- names(crabs)[5:9]
@@ -190,22 +190,20 @@ test_that("as receitas impressas rodam sozinhas, sem a ClaRa", {
 
 test_that("os erros dizem o que fazer", {
   d <- crabs
-  expect_error(explorar_semelhancas(d, c(a, b), metodo = "tsne"), "kmeans")
-  expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
-                                    padronizar = TRUE), "Escreva a distância")
-  expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
-                                    padronizar = TRUE, distancia = "euclidiana"), "Escreva a ligação")
-  expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
-                                    padronizar = TRUE, distancia = "euclidiana", ligacao = "ward"), "quantos grupos")
+  expect_error(formar_grupos(d, c(a, b), metodo = "tsne"), "kmeans")
+  expect_error(formar_grupos(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
+                             padronizar = TRUE), "Escreva a distância")
+  expect_error(formar_grupos(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
+                             padronizar = TRUE, distancia = "euclidiana"), "Escreva a ligação")
+  expect_error(formar_grupos(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
+                             padronizar = TRUE, distancia = "euclidiana", ligacao = "ward"), "quantos grupos")
   expect_error(agrupar(d, medidas, 3, "ward", distancia = "manhattan"), "pede a distância euclidiana")
   expect_error(agrupar(d, medidas, 3, "simples"), "encadeia")
   expect_error(agrupar(d, medidas, 200), "a 199")
   expect_error(agrupar(d, medidas, 3, conhecido = "id_caranguejo"), "2 a 20 categorias")
-  expect_error(agrupar(d, medidas, 3, componentes = 2), "componentes é da PCA")
   expect_error(agrupar(d, c("sexo", medidas), 3), "grupo_conhecido")
   expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm, profundidade_corpo_mm),
-                                    metodo = "pca", padronizar = TRUE, componentes = 2, ligacao = "ward"),
-               "são dos agrupamentos")
+                                    metodo = "hierarquico"), "use formar_grupos")
   r <- agrupar(d, medidas, 2)
   expect_error(exibir_teste(r), "não faz teste")
   expect_error(medir_efeito(r), "não faz teste")

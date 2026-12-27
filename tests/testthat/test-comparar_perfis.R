@@ -1,4 +1,4 @@
-# comparar_medias(variaveis = ), a PERMANOVA: contra adonis2(), betadisper() e a
+# comparar_perfis(variaveis = ), a PERMANOVA: contra adonis2(), betadisper() e a
 # ANOVA.
 
 library(vegan, warn.conflicts = FALSE)
@@ -9,12 +9,12 @@ especies <- grep("^n_", names(enobieta), value = TRUE)
 quatro   <- c("comprimento_bico_mm", "profundidade_bico_mm", "comprimento_nadadeira_mm", "massa_g")
 
 de_pinguins <- function(dados = pinguins, ..., permutacoes = 199) {
-  comparar_medias(dados, variaveis = c(comprimento_bico_mm, profundidade_bico_mm, comprimento_nadadeira_mm, massa_g),
+  comparar_perfis(dados, variaveis = c(comprimento_bico_mm, profundidade_bico_mm, comprimento_nadadeira_mm, massa_g),
                   grupos = especie, distancia = "euclidiana", padronizar = TRUE, permutacoes = permutacoes,
                   semente = 1, ...)
 }
 de_enobieta <- function(dados = enobieta, ..., permutacoes = 999) {
-  comparar_medias(dados, variaveis = starts_with("n_"), grupos = condicao, distancia = "bray_curtis",
+  comparar_perfis(dados, variaveis = starts_with("n_"), grupos = condicao, distancia = "bray_curtis",
                   transformar = "raiz", permutacoes = permutacoes, semente = 1, ...)
 }
 
@@ -74,7 +74,7 @@ test_that("as quatro conclusões", {
                 sem_evidencia = list(0, 1))
   for (nome in names(casos)) {
     base <- rbind(cbind(g = "A", sortear(0, 1)), cbind(g = "B", sortear(casos[[nome]][[1]], casos[[nome]][[2]])))
-    r <- comparar_medias(base, variaveis = c(a, b, c), grupos = g, distancia = "euclidiana", padronizar = FALSE,
+    r <- comparar_perfis(base, variaveis = c(a, b, c), grupos = g, distancia = "euclidiana", padronizar = FALSE,
                          permutacoes = 199, semente = 1)
     expect_equal(r$conclusao, nome)
     textos <- escrever_resultados(r)
@@ -98,17 +98,15 @@ test_that("o que está mais perto do próprio centro deixa a observação de for
 })
 
 test_that("as escolhas vão escritas, e os erros dizem o que fazer", {
-  expect_error(comparar_medias(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
+  expect_error(comparar_perfis(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
                                distancia = "euclidiana", padronizar = TRUE, semente = 1), "permutacoes = 999")
-  expect_error(comparar_medias(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
+  expect_error(comparar_perfis(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
                                distancia = "euclidiana", padronizar = TRUE, permutacoes = 999), "semente = 1")
-  expect_error(comparar_medias(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
+  expect_error(comparar_perfis(pinguins, variaveis = c(massa_g, comprimento_bico_mm), grupos = especie,
                                permutacoes = 99, semente = 1), "Escreva a distância")
-  expect_error(comparar_medias(pinguins, variaveis = massa_g, grupos = especie, distancia = "euclidiana",
-                               padronizar = TRUE, permutacoes = 99, semente = 1), "é a ANOVA")
-  expect_error(de_pinguins(blocos = ilha), "ainda não faz")
-  expect_error(de_pinguins(resposta = massa_g), "não se usa resposta")
-  expect_error(comparar_medias(pinguins, resposta = massa_g, grupos = especie, permutacoes = 99), "só vale com variaveis")
+  expect_error(comparar_perfis(pinguins, variaveis = massa_g, grupos = especie, distancia = "euclidiana",
+                               padronizar = TRUE, permutacoes = 99, semente = 1), "comparar_medias")
+  expect_error(comparar_perfis(pinguins, grupos = especie), "comparar_medias")
   expect_error(de_enobieta(unidade = campanha), "medidas repetidas ou blocos")
   so_um <- pinguins[pinguins$especie != "Gentoo" | seq_len(nrow(pinguins)) == 200, ]
   expect_error(de_pinguins(so_um), "Só há uma observação em: Gentoo")
@@ -129,14 +127,14 @@ test_that("tabelas, figuras, efeito e console", {
 
 test_that("a presença igual em todas não derruba a Bray-Curtis", {
   base <- data.frame(g = rep(c("A", "B"), each = 6), x = 1:12, y = c(3, 5, 4, 6, 2, 5, 9, 8, 7, 9, 8, 6))
-  r <- comparar_medias(base, variaveis = c(x, y), grupos = g, distancia = "bray_curtis", transformar = "nenhuma",
+  r <- comparar_perfis(base, variaveis = c(x, y), grupos = g, distancia = "bray_curtis", transformar = "nenhuma",
                        permutacoes = 99, semente = 1)
   expect_equal(nrow(r$caminhos), 2)
 })
 
 test_that("subamostras vazias não derrubam o caminho por linha, e o código mostrado roda sozinho", {
   saida <- capture.output(
-    r <- comparar_medias(enobieta, variaveis = c(n_baetis, n_leuctra, n_elmis), grupos = condicao, unidade = local_id,
+    r <- comparar_perfis(enobieta, variaveis = c(n_baetis, n_leuctra, n_elmis), grupos = condicao, unidade = local_id,
                          distancia = "bray_curtis", transformar = "raiz", permutacoes = 99, semente = 1,
                          mostrar_codigo = TRUE))
   expect_lt(r$caminhos$n[nrow(r$caminhos)], 135)

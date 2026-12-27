@@ -1,4 +1,5 @@
-# explorar_semelhancas(metodo = "pcoa" | "nmds") e as distâncias entre espécies:
+# explorar_semelhancas(metodo = "pcoa" | "nmds") e as distâncias entre espécies,
+# também em formar_grupos():
 # contra vegan, cmdscale() e contas feitas à mão.
 
 library(vegan, warn.conflicts = FALSE)
@@ -11,6 +12,10 @@ pinguins <- carregar_dados("pinguins")
 mapa <- function(metodo = "pcoa", dados = locais, distancia = "bray_curtis", transformar = "raiz", dimensoes = 2, ...) {
   explorar_semelhancas(dados, variaveis = starts_with("n_"), metodo = metodo, distancia = distancia,
                        transformar = transformar, dimensoes = dimensoes, ...)
+}
+arvore <- function(distancia = "bray_curtis", transformar = "raiz", ...) {
+  formar_grupos(locais, variaveis = starts_with("n_"), metodo = "hierarquico", distancia = distancia,
+                transformar = transformar, ...)
 }
 medidas_pinguins <- function(metodo, ...) {
   explorar_semelhancas(pinguins, c(comprimento_bico_mm, profundidade_bico_mm, comprimento_nadadeira_mm, massa_g),
@@ -68,11 +73,12 @@ test_that("as escolhas vão escritas, e as que não combinam são recusadas", {
   expect_error(mapa(dimensoes = 4), "2 ou 3")
   expect_error(mapa(padronizar = TRUE), "não se usa com variáveis padronizadas")
   expect_error(mapa(distancia = "jaccard"), "só olha se a espécie está presente")
-  expect_error(mapa(numero_grupos = 3), "dos agrupamentos")
+  expect_error(explorar_semelhancas(locais, starts_with("n_"), metodo = "kmeans"), "use formar_grupos")
   expect_error(mapa(componentes = 2), "escreva dimensoes")
   expect_error(medidas_pinguins("pcoa", distancia = "euclidiana", dimensoes = 2), "padronizar")
   expect_error(medidas_pinguins("pca", padronizar = TRUE, componentes = 2, dimensoes = 2), "dimensoes")
-  expect_error(medidas_pinguins("kmeans", padronizar = TRUE, numero_grupos = 2, transformar = "raiz"), "transformar")
+  expect_error(formar_grupos(pinguins, c(massa_g, comprimento_bico_mm), metodo = "kmeans", padronizar = TRUE,
+                             numero_grupos = 2, transformar = "raiz"), "transformar")
   expect_error(explorar_semelhancas(locais, starts_with("zz"), metodo = "pcoa"), "Nenhuma coluna")
 })
 
@@ -106,7 +112,7 @@ test_that("figuras, tabela e frases saem nos dois métodos", {
 })
 
 test_that("Bray-Curtis e Jaccard entram no hierárquico, sem Ward", {
-  r <- mapa("hierarquico", dimensoes = NULL, ligacao = "media", numero_grupos = 3)
+  r <- arvore(ligacao = "media", numero_grupos = 3)
   d <- vegdist(sqrt(locais[especies]), "bray")
   h <- hclust(d, "average")
   expect_equal(r$modelo$height, h$height)
@@ -116,8 +122,8 @@ test_that("Bray-Curtis e Jaccard entram no hierárquico, sem Ward", {
   expect_s3_class(grafico_dispersao(r), "ggplot")
   expect_s3_class(grafico_dendrograma(r), "ggplot")
   expect_no_match(paste(unlist(escrever_resultados(r)), collapse = " "), "padroniz")
-  expect_error(mapa("hierarquico", dimensoes = NULL, ligacao = "ward", numero_grupos = 3), "Ward")
-  j <- mapa("hierarquico", distancia = "jaccard", transformar = NULL, dimensoes = NULL, ligacao = "completa",
+  expect_error(arvore(ligacao = "ward", numero_grupos = 3), "Ward")
+  j <- arvore(distancia = "jaccard", transformar = NULL, ligacao = "completa",
             numero_grupos = 2)
   expect_equal(j$modelo$height, hclust(vegdist(locais[especies], "jaccard", binary = TRUE), "complete")$height)
 })

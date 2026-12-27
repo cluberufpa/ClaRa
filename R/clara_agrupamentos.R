@@ -1,6 +1,5 @@
 # =============================================================================
-#  ClaRa: agrupamentos (explorar_semelhancas() com metodo = "hierarquico" ou
-#  "kmeans")
+#  ClaRa: formar grupos (o agrupamento hierárquico e o k-means)
 # =============================================================================
 #
 #  Que observações se parecem a ponto de formar grupos?
@@ -21,6 +20,166 @@
 #  trechos_agrupamentos e trechos_frases, uma lista por método: silhueta,
 #  nuvem sem grupos, perfil, grupo conhecido e mapa partem de `formado`.
 # =============================================================================
+
+
+# A análise --------------------------------------------------------------------
+
+# formar_grupos() --------------------------------------------------------------
+#' Que observações se parecem a ponto de formar grupos?
+#'
+#' Reúne em grupos as observações parecidas em várias medidas ao mesmo tempo. Descreve a amostra e não testa diferença nenhuma. O método é escrito na chamada.
+#'
+#' Com `metodo = "hierarquico"`, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. [grafico_dendrograma()] desenha a árvore, e `numero_grupos = ` diz onde cortá-la.
+#'
+#' Com `metodo = "kmeans"`, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. `$comecos` mostra onde cada um pararia sozinho. A figura é o mapa de [grafico_dispersao()], com os centros.
+#'
+#' **Qual dos dois?** O hierárquico mostra a árvore inteira, com grupos dentro de grupos, e serve para poucas observações, para dar nome a cada uma e para quando não se sabe quantos grupos esperar. O k-means serve para muitas observações e grupos sem hierarquia, e pode mudar uma observação de grupo no caminho, o que a árvore não faz. Ele procura grupos arredondados, de tamanho e espalhamento parecidos; grupos compridos ele pode partir ao meio. Quando os dois concordam, os grupos são mais confiáveis: no k-means, `$caminhos` traz a comparação com a ligação de Ward.
+#'
+#' As escolhas vão sempre escritas. O k-means usa só `padronizar` e `numero_grupos`; a distância dele é sempre a euclidiana.
+#'
+#' - `padronizar = TRUE`, para as variáveis terem o mesmo peso na distância; `FALSE`, só com a mesma unidade em todas.
+#' - `distancia = "euclidiana"`, em linha reta, ou `"manhattan"`, a soma das diferenças, em que uma variável muito diferente pesa menos.
+#' - `ligacao = "ward"` forma grupos compactos e é o ponto de partida; `"media"` (UPGMA) respeita melhor as distâncias e separa observações estranhas; `"completa"` usa o par mais distante. A ligação simples não entra, porque encadeia as observações num grupo só. `$caminhos` mostra se os grupos mudam com a ligação.
+#' - `numero_grupos = `, em quantos grupos cortar; com 1, a árvore fica inteira. `$avaliacao` traz a silhueta média de 2 a 8 grupos e, no k-means, a parte da variação que está entre os grupos, onde se procura o cotovelo.
+#'
+#' **O agrupamento sempre forma grupos, mesmo quando não há nenhum.** Por isso `$sugestao` compara a maior silhueta com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum. Se os dados não passam delas, ou se a silhueta fica até 0,25, a sugestão é 1: não cortar.
+#'
+#' Nunca compare os grupos por ANOVA nas variáveis que os formaram: eles foram feitos para diferir nelas, e o p sai baixo até em números sorteados. Um grupo que já se conhece (a espécie, a população) entra em `grupo_conhecido = `, fora da conta: o resultado traz a tabela dos dois e o índice de Rand ajustado, que vai de perto de 0 (o acaso) a 1 (divisões iguais). Isso descreve, e não testa.
+#'
+#' Para abundâncias de espécies, use `distancia = "bray_curtis"`, com `transformar = "raiz"` (as muito abundantes pesam menos) ou `"nenhuma"`; quando só importa quem está presente, `"jaccard"`. As duas são do hierárquico, com ligação média ou completa.
+#'
+#' Para comparar grupos que já existem, use [comparar_perfis()]; para ver as observações num mapa, sem formar grupos, [explorar_semelhancas()].
+#'
+#' @param dados a tabela, uma linha por observação
+#' @param variaveis as colunas numéricas, duas ou mais, como c(comprimento_mm, altura_mm); para muitas com o mesmo começo de nome, starts_with("n_")
+#' @param metodo "hierarquico" (a árvore, com grupos dentro de grupos) ou "kmeans" (grupos em torno de centros); sem padrão
+#' @param numero_grupos em quantos grupos dividir, como 3; 1 não divide; sem padrão
+#' @param padronizar TRUE (mesmo peso para todas as variáveis) ou FALSE (pesa mais a que varia mais); sem padrão. Com "bray_curtis" e "jaccard", não se usa
+#' @param distancia só no hierárquico: "euclidiana", "manhattan", "bray_curtis" (abundância) ou "jaccard" (presença); sem padrão
+#' @param ligacao só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão
+#' @param transformar só com "bray_curtis": "raiz" ou "nenhuma"; sem padrão
+#' @param grupo_conhecido opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta
+#' @param rotulo_conhecido o nome do grupo conhecido nas figuras e frases, como "a espécie", com o artigo; sem ele, vai "a coluna" e o nome dela
+#' @param rotulos os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna
+#' @param simulacoes quantas nuvens sem grupos sortear, para comparar a silhueta (padrão 100)
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()` ou o de `kmeans()`). No k-means, vem também `$comecos` (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_dispersao()].
+#'
+#'   A observação sem alguma das variáveis fica de fora, e `$variaveis$faltantes` mostra qual coluna mais tira linhas.
+#'
+#' @examples
+#' # Cinco medidas de 100 barbos formam grupos? A silhueta diz que não: a
+#' # sugestão é 1.
+#' agrupados <- morfometria_barbo |>
+#'   formar_grupos(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                     distancia_pre_dorsal, altura_maxima_corpo,
+#'                                     diametro_horizontal_olho),
+#'                 metodo          = "hierarquico",
+#'                 numero_grupos   = 2,
+#'                 padronizar      = TRUE,
+#'                 distancia       = "euclidiana",
+#'                 ligacao         = "ward",
+#'                 grupo_conhecido = populacao)
+#'
+#' agrupados$sugestao
+#'
+#' # O k-means com as mesmas medidas concorda com a árvore?
+#' divididos <- morfometria_barbo |>
+#'   formar_grupos(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                   distancia_pre_dorsal, altura_maxima_corpo,
+#'                                   diametro_horizontal_olho),
+#'                 metodo        = "kmeans",
+#'                 numero_grupos = 2,
+#'                 padronizar    = TRUE)
+#' divididos$caminhos
+#'
+#' @concept Formar grupos
+#' @export
+formar_grupos <- function(dados,
+                          variaveis,
+                          metodo,
+                          numero_grupos    = NULL,
+                          padronizar       = NULL,
+                          distancia        = NULL,
+                          ligacao          = NULL,
+                          transformar      = NULL,
+                          grupo_conhecido  = NULL,
+                          rotulo_conhecido = NULL,
+                          rotulos          = NULL,
+                          simulacoes       = 100,
+                          mostrar_codigo   = FALSE) {
+
+  # Guardamos os nomes como o aluno os escreveu.
+  nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
+  if (missing(variaveis)) {
+    stop("Diga as variáveis, duas ou mais, como variaveis = c(comprimento_mm, altura_mm).", call. = FALSE)
+  }
+  variaveis <- nomes_das_colunas(substitute(variaveis), "variaveis", dados)
+  # A coluna do grupo conhecido, escrita com ou sem aspas.
+  conhecido <- if (missing(grupo_conhecido) || is.null(substitute(grupo_conhecido))) NULL else
+    rlang::as_name(rlang::ensym(grupo_conhecido))
+
+  # As escolhas que mudam o resultado não têm padrão: são escritas.
+  if (missing(metodo)) {
+    stop("Escreva o método: metodo = \"hierarquico\" (a árvore) ou \"kmeans\" (grupos em torno de centros).",
+         call. = FALSE)
+  }
+  if (!is.element(list(metodo), list("hierarquico", "kmeans"))) {
+    stop("metodo aceita só: \"hierarquico\" ou \"kmeans\". Para o mapa das observações, use ",
+         "explorar_semelhancas().", call. = FALSE)
+  }
+  e_kmeans <- metodo == "kmeans"
+  especies <- !e_kmeans && de_especies(distancia)
+  if (is.null(padronizar) && !especies && (e_kmeans || !is.null(distancia))) {
+    stop("Escreva padronizar = TRUE (mesmo peso para todas as variáveis; é o que serve a unidades ",
+         "diferentes) ou padronizar = FALSE (pesa mais a que varia mais).", call. = FALSE)
+  }
+  if (!is.null(padronizar)) conferir_sim_ou_nao(padronizar, "padronizar")
+  if (e_kmeans && !is.null(transformar)) {
+    stop("transformar acompanha a distância de Bray-Curtis, do hierárquico. No k-means, transforme as ",
+         "colunas no preparo, com mutate().", call. = FALSE)
+  }
+  conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
+  conferir_rotulo(rotulo_conhecido, "rotulo_conhecido")
+  if (!numero_inteiro(simulacoes) || simulacoes < 100) {
+    stop("simulacoes aceita um número inteiro a partir de 100, como 500.", call. = FALSE)
+  }
+  usadas  <- conferir_colunas_semelhancas(dados, variaveis, metodo, especies)
+  rotulos <- completar_rotulos(rotulos, variaveis)
+  if (e_kmeans) {
+    conferir_escolhas_kmeans(distancia, ligacao, numero_grupos, usadas)
+    diferentes <- nrow(unique(stats::na.omit(dados[variaveis])))
+    if (diferentes < max(3, numero_grupos)) {
+      stop("Só há ", diferentes, " observações diferentes entre si, pouco para ", max(2, numero_grupos),
+           " grupos: as outras repetem os mesmos valores.", call. = FALSE)
+    }
+  } else {
+    conferir_distancia(dados, variaveis, distancia, padronizar, transformar)
+    if (especies) padronizar <- FALSE
+    conferir_escolhas_hierarquico(distancia, ligacao, numero_grupos, usadas)
+  }
+  if (!is.null(conhecido)) conferir_grupo_conhecido(dados, conhecido, variaveis)
+
+  resultado <- agrupar_observacoes(dados, nome_dados, variaveis, metodo, padronizar, distancia, transformar,
+                                   ligacao, numero_grupos, conhecido, simulacoes, mostrar_codigo)
+  resultado$nomes <- list(
+    dados            = nome_dados,
+    variaveis        = variaveis,
+    rotulos          = rotulos,
+    metodo           = metodo,
+    padronizar       = padronizar,
+    distancia        = distancia,
+    transformar      = transformar,
+    ligacao          = ligacao,
+    numero_grupos    = as.integer(numero_grupos),
+    grupo_conhecido  = conhecido,
+    rotulo_conhecido = ou_entao(rotulo_conhecido, if (!is.null(conhecido)) paste("a coluna", conhecido)),
+    simulacoes       = simulacoes,
+    analise          = metodo
+  )
+  structure(resultado, class = "clara_semelhancas")
+}
 
 
 # As escolhas ------------------------------------------------------------------
@@ -494,7 +653,7 @@ concordancia <- NA_real_
 '
 
 # Monta a receita do método, com os passos numerados na ordem em que ficaram,
-# e a roda. Chamada por explorar_semelhancas(); no k-means, distancia e ligacao
+# e a roda. Chamada por formar_grupos(); no k-means, distancia e ligacao
 # são NULL.
 agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar, distancia, transformar,
                                 ligacao, numero_grupos, grupo_conhecido, simulacoes, mostrar_codigo) {
@@ -964,15 +1123,15 @@ cores_dos_grupos <- function(vetor) {
 
 #' Como mostrar que observações se unem primeiro?
 #'
-#' O dendrograma é a árvore do agrupamento hierárquico de [explorar_semelhancas()]. Cada ponta é uma observação, e cada união fica na altura da distância entre os dois grupos que ela junta: uniões baixas ligam observações parecidas; altas, grupos diferentes. Um salto grande entre uma união e a seguinte é sinal de grupos separados.
+#' O dendrograma é a árvore do agrupamento hierárquico de [formar_grupos()]. Cada ponta é uma observação, e cada união fica na altura da distância entre os dois grupos que ela junta: uniões baixas ligam observações parecidas; altas, grupos diferentes. Um salto grande entre uma união e a seguinte é sinal de grupos separados.
 #'
 #' As cores são os grupos do corte, a linha tracejada. A ordem das pontas da esquerda para a direita não mede nada: os dois lados de uma união podem trocar de lugar. Leia a altura em que duas observações se encontram, e não a distância entre elas no eixo.
 #'
-#' Com `grupo_conhecido = ` em explorar_semelhancas(), uma faixa embaixo da árvore traz uma linha de traços por categoria: se uma espécie cai toda sob um ramo, os traços dela ficam juntos.
+#' Com `grupo_conhecido = ` em formar_grupos(), uma faixa embaixo da árvore traz uma linha de traços por categoria: se uma espécie cai toda sob um ramo, os traços dela ficam juntos.
 #'
 #' Com muitas observações, os nomes não cabem, e o que se lê é o desenho dos ramos. Para um dendrograma com nomes, agrupe as médias de cada espécie ou local, uma linha por categoria.
 #'
-#' @param resultado o que explorar_semelhancas() devolveu, com `metodo = "hierarquico"`
+#' @param resultado o que formar_grupos() devolveu, com `metodo = "hierarquico"`
 #' @param nomes_por a coluna com o nome de cada ponta, como especie, sem aspas ou com aspas (até 80 observações); sem ela (NULL, o padrão), vai o número da linha da base, se forem até 40
 #' @param mostrar_conhecido TRUE (padrão) desenha embaixo a faixa do grupo conhecido, se a análise o tem
 #' @param rotulo_y texto do eixo da altura; sem ele, vai "Distância na união"
@@ -988,20 +1147,20 @@ cores_dos_grupos <- function(vetor) {
 #' @examples
 #' # Cinco medidas de 100 barbos, de cinco populações.
 #' resultado <- morfometria_barbo |>
-#'   explorar_semelhancas(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
-#'                                            distancia_pre_dorsal, altura_maxima_corpo,
-#'                                            diametro_horizontal_olho),
-#'                        metodo          = "hierarquico",
-#'                        padronizar      = TRUE,
-#'                        distancia       = "euclidiana",
-#'                        ligacao         = "ward",
-#'                        numero_grupos   = 2,
-#'                        grupo_conhecido = populacao)
+#'   formar_grupos(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                     distancia_pre_dorsal, altura_maxima_corpo,
+#'                                     diametro_horizontal_olho),
+#'                 metodo          = "hierarquico",
+#'                 numero_grupos   = 2,
+#'                 padronizar      = TRUE,
+#'                 distancia       = "euclidiana",
+#'                 ligacao         = "ward",
+#'                 grupo_conhecido = populacao)
 #'
 #' resultado |>
 #'   grafico_dendrograma()
 #'
-#' @concept Explorar semelhanças
+#' @concept Formar grupos
 #' @export
 grafico_dendrograma <- function(resultado,
                                 nomes_por         = NULL,
@@ -1020,7 +1179,7 @@ grafico_dendrograma <- function(resultado,
   # Só o agrupamento hierárquico tem árvore.
   if (!inherits(resultado, "clara_semelhancas") || resultado$nomes$analise != "hierarquico") {
     figura <- figura_principal(resultado)
-    stop("grafico_dendrograma() desenha a árvore de explorar_semelhancas() com metodo = \"hierarquico\".",
+    stop("grafico_dendrograma() desenha a árvore de formar_grupos() com metodo = \"hierarquico\".",
          if (!is.na(figura)) paste0(" Para este resultado, a figura é ", figura, "."), call. = FALSE)
   }
   nomes  <- resultado$nomes

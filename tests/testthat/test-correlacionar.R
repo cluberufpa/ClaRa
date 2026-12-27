@@ -1,16 +1,16 @@
-# relacionar_variaveis(correlacao = ): a correlação de Pearson e a de
+# correlacionar(metodo = ): a correlação de Pearson e a de
 # Spearman, com os conjuntos da ClaRa; os números se conferem com cor.test().
 
 solhas <- as.data.frame(carregar_dados("solha_baltico_2008_t4"))
 
 pearson <- solhas |>
-  relacionar_variaveis(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
-                       correlacao = "pearson",
-                       rotulo_x = "Profundidade (m)", rotulo_y = "Temperatura (°C)")
+  correlacionar(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
+                metodo = "pearson",
+                rotulo_x = "Profundidade (m)", rotulo_y = "Temperatura (°C)")
 spearman <- solhas |>
-  relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
-                       correlacao = "spearman",
-                       rotulo_x = "Oxigênio (mg/L)", rotulo_y = "CPUE (g)")
+  correlacionar(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
+                metodo = "spearman",
+                rotulo_x = "Oxigênio (mg/L)", rotulo_y = "CPUE (g)")
 
 # Uma linha por recife: o mapa repete o recife em cada combinação do estudo.
 recifes <- carregar_dados("recifes_ostras_heatmap") |>
@@ -45,7 +45,7 @@ test_that("o Spearman dá os números do cor.test() e o intervalo de Bonett-Wrig
 test_that("os recifes, um por linha, também conferem com o R", {
   expect_false(anyDuplicated(recifes$id_recife) > 0)
   resultado <- recifes |>
-    relacionar_variaveis(variavel_x = area_2d, variavel_y = rugosidade, correlacao = "spearman")
+    correlacionar(variavel_x = area_2d, variavel_y = rugosidade, metodo = "spearman")
   empates <- anyDuplicated(recifes$area_2d) > 0 || anyDuplicated(recifes$rugosidade) > 0
   s <- cor.test(recifes$area_2d, recifes$rugosidade, method = "spearman", exact = !empates)
   expect_equal(resultado$teste$p, s$p.value)
@@ -56,7 +56,7 @@ test_that("os recifes, um por linha, também conferem com o R", {
 test_that("sem empates e com poucas observações, o p do Spearman é exato", {
   poucos <- data.frame(a = c(1.2, 3.4, 2.2, 5.1, 4.8, 6.3, 7.7), b = c(2, 1, 4, 3, 6, 5, 7))
   resultado <- poucos |>
-    relacionar_variaveis(variavel_x = a, variavel_y = b, correlacao = "spearman")
+    correlacionar(variavel_x = a, variavel_y = b, metodo = "spearman")
   expect_equal(resultado$teste$p_por, "exato")
   expect_equal(resultado$teste$p, cor.test(poucos$a, poucos$b, method = "spearman", exact = TRUE)$p.value)
   expect_match(escrever_resultados(resultado)$nota_tabela, "p exato")
@@ -65,30 +65,30 @@ test_that("sem empates e com poucas observações, o p do Spearman é exato", {
 
 test_that("a hipótese unilateral muda o p, não o intervalo nem o coeficiente", {
   menor <- solhas |>
-    relacionar_variaveis(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
-                         correlacao = "pearson", alternativa = "menor")
+    correlacionar(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
+                  metodo = "pearson", alternativa = "menor")
   expect_equal(menor$teste$p, pearson$teste$p / 2)
   expect_equal(menor$teste$ic_sup, pearson$teste$ic_sup)
   expect_match(escrever_resultados(menor)$teste, "teste unilateral", fixed = TRUE)
   expect_false(any(grepl("unilateral", exibir_teste(menor)$col_keys)))
   maior <- solhas |>
-    relacionar_variaveis(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
-                         correlacao = "pearson", alternativa = "maior")
+    correlacionar(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
+                  metodo = "pearson", alternativa = "maior")
   expect_match(escrever_resultados(maior)$teste, "Não houve evidência de correlação positiva")
 })
 
 test_that("trocar as variáveis de lugar não muda o coeficiente nem o p", {
   trocada <- solhas |>
-    relacionar_variaveis(variavel_x = cpue_g, variavel_y = oxigenio_dissolvido_mg_l,
-                         correlacao = "spearman")
+    correlacionar(variavel_x = cpue_g, variavel_y = oxigenio_dissolvido_mg_l,
+                  metodo = "spearman")
   expect_equal(trocada$teste$coeficiente, spearman$teste$coeficiente)
   expect_equal(trocada$teste$p, spearman$teste$p)
 })
 
 test_that("a confiança pedida muda o intervalo e o texto", {
   noventa <- solhas |>
-    relacionar_variaveis(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
-                         correlacao = "pearson", confianca = 0.90)
+    correlacionar(variavel_x = profundidade_m, variavel_y = temperatura_fundo_c,
+                  metodo = "pearson", confianca = 0.90)
   r <- cor.test(solhas$profundidade_m, solhas$temperatura_fundo_c, conf.level = 0.90)
   expect_equal(c(noventa$teste$ic_inf, noventa$teste$ic_sup), as.numeric(r$conf.int))
   expect_match(escrever_resultados(noventa)$teste, "IC 90%", fixed = TRUE)
@@ -99,8 +99,8 @@ test_that("as linhas sem uma das medidas ficam fora e são contadas", {
   com_faltas <- solhas
   com_faltas$cpue_g[c(3, 10)] <- NA
   resultado <- com_faltas |>
-    relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
-                         correlacao = "spearman")
+    correlacionar(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
+                  metodo = "spearman")
   expect_equal(resultado$amostra$excluidas, 2)
   expect_false(any(resultado$dados$linha_da_base %in% c(3, 10)))
   expect_match(escrever_resultados(resultado)$amostra, "2 foram excluídas")
@@ -132,7 +132,7 @@ test_that("o efeito, as frases e as tabelas servem às duas correlações", {
 test_that("o intervalo do r² começa em zero quando o do r passa pelo zero", {
   set.seed(4)
   ruido <- data.frame(a = rnorm(20), b = rnorm(20))
-  resultado <- relacionar_variaveis(ruido, variavel_x = a, variavel_y = b, correlacao = "pearson")
+  resultado <- correlacionar(ruido, variavel_x = a, variavel_y = b, metodo = "pearson")
   expect_gt(resultado$teste$p, 0.05)
   expect_equal(medir_efeito(resultado)$ic_inf[2], 0)
   textos <- escrever_resultados(resultado)
@@ -142,15 +142,15 @@ test_that("o intervalo do r² começa em zero quando o do r passa pelo zero", {
 
 test_that("os alertas apontam a curva, o ponto extremo e a correlação perfeita", {
   curva <- data.frame(a = 1:40, b = exp((1:40) / 4))
-  expect_match(escrever_resultados(relacionar_variaveis(
-    curva, variavel_x = a, variavel_y = b, correlacao = "pearson"))$alerta, "pode ser curva")
+  expect_match(escrever_resultados(correlacionar(
+curva, variavel_x = a, variavel_y = b, metodo = "pearson"))$alerta, "pode ser curva")
   extremo <- data.frame(a = c(1:10, 60), b = c(5, 3, 6, 2, 7, 4, 6, 3, 5, 4, 80))
-  expect_match(escrever_resultados(relacionar_variaveis(
-    extremo, variavel_x = a, variavel_y = b, correlacao = "pearson"))$alerta, "pontos extremos")
+  expect_match(escrever_resultados(correlacionar(
+extremo, variavel_x = a, variavel_y = b, metodo = "pearson"))$alerta, "pontos extremos")
   perfeita <- data.frame(a = c(1, 2, 4, 7, 9), b = 2 * c(1, 2, 4, 7, 9))
   for (metodo in c("pearson", "spearman")) {
-    resultado <- suppressWarnings(relacionar_variaveis(
-      perfeita, variavel_x = a, variavel_y = b, correlacao = metodo))
+    resultado <- suppressWarnings(correlacionar(
+perfeita, variavel_x = a, variavel_y = b, metodo = metodo))
     expect_match(escrever_resultados(resultado)$alerta, "calculada a partir da outra")
     expect_false(anyNA(resultado$teste))
   }
@@ -172,8 +172,8 @@ test_that("a figura e o Q-Q desenham sem avisos, com as partes pedidas", {
 
   # Poucos valores diferentes em x: sem a curva suave, e a explicação acompanha.
   notas <- data.frame(nota = rep(1:5, each = 6), valor = rep(1:5, each = 6) + seq(0, 1, length.out = 30))
-  figura <- relacionar_variaveis(notas, variavel_x = nota, variavel_y = valor,
-                                 correlacao = "spearman") |> grafico_dispersao()
+  figura <- correlacionar(notas, variavel_x = nota, variavel_y = valor,
+                          metodo = "spearman") |> grafico_dispersao()
   expect_length(figura$layers, 2)
   expect_no_match(figura$labels$subtitle, "tendência")
 })
@@ -182,8 +182,8 @@ test_that("os pontos se colorem por uma coluna, sem mudar o coeficiente", {
   pinguins <- as.data.frame(carregar_dados("pinguins"))
   grupo  <- names(pinguins)[!vapply(pinguins, is.numeric, logical(1))][1]
   medidas <- names(pinguins)[vapply(pinguins, is.numeric, logical(1))][1:2]
-  resultado <- relacionar_variaveis(pinguins, variavel_x = !!medidas[1], variavel_y = !!medidas[2],
-                                    correlacao = "pearson")
+  resultado <- correlacionar(pinguins, variavel_x = !!medidas[1], variavel_y = !!medidas[2],
+                             metodo = "pearson")
   figura <- grafico_dispersao(resultado, colorir_por = !!grupo, rotulo_cores = "Grupo")
   expect_equal(figura$labels$colour, "Grupo")
   expect_no_warning(ggplot2::ggplot_build(figura))
@@ -193,8 +193,8 @@ test_that("os pontos se colorem por uma coluna, sem mudar o coeficiente", {
 test_that("o código mostrado roda sozinho e dá o mesmo resultado", {
   for (metodo in c("pearson", "spearman")) {
     saida <- capture.output(resultado <- solhas |>
-      relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
-                           correlacao = metodo, mostrar_codigo = TRUE))
+      correlacionar(variavel_x = oxigenio_dissolvido_mg_l, variavel_y = cpue_g,
+                    metodo = metodo, mostrar_codigo = TRUE))
     copia <- rodar_receita_copiada(receita_mostrada(saida), list(solhas = solhas))
     expect_equal(copia$teste, resultado$teste)
 
@@ -220,29 +220,25 @@ test_that("a figura e o diagnóstico errados são recusados, com a saída certa"
 })
 
 test_that("as mensagens explicam o que falta", {
-  expect_error(relacionar_variaveis(solhas, variavel_x = profundidade_m, variavel_y = cpue_g),
+  expect_error(correlacionar(solhas, variavel_x = profundidade_m, variavel_y = cpue_g),
                "Escreva qual correlação usar")
-  expect_error(relacionar_variaveis(solhas, variavel_x = profundidade_m, variavel_y = cpue_g,
-                                    correlacao = "kendall"), "aceita só")
-  expect_error(relacionar_variaveis(solhas, variavel_x = profundidade_m, correlacao = "pearson"),
+  expect_error(correlacionar(solhas, variavel_x = profundidade_m, variavel_y = cpue_g,
+                             metodo = "kendall"), "aceita só")
+  expect_error(correlacionar(solhas, variavel_x = profundidade_m, metodo = "pearson"),
                "precisa das duas variáveis")
-  expect_error(relacionar_variaveis(solhas, resposta = cpue_g, preditor = profundidade_m,
-                                    correlacao = "pearson"), "têm o mesmo papel")
   expect_error(relacionar_variaveis(solhas, resposta = cpue_g), "precisa da resposta e do preditor")
-  expect_error(relacionar_variaveis(solhas, resposta = cpue_g, preditor = profundidade_m,
-                                    alternativa = "maior"), "Só a correlação usa alternativa")
-  expect_error(relacionar_variaveis(solhas, variavel_x = nao_ha, variavel_y = cpue_g,
-                                    correlacao = "pearson"), "Coluna não encontrada")
+  expect_error(correlacionar(solhas, variavel_x = nao_ha, variavel_y = cpue_g,
+                             metodo = "pearson"), "Coluna não encontrada")
   ruins <- data.frame(a = c(1, 1, 1, 1), b = 1:4, c = letters[1:4], d = c(-Inf, 1, 2, 3))
-  expect_error(relacionar_variaveis(ruins, variavel_x = a, variavel_y = b, correlacao = "pearson"),
+  expect_error(correlacionar(ruins, variavel_x = a, variavel_y = b, metodo = "pearson"),
                "um valor só")
-  expect_error(relacionar_variaveis(ruins, variavel_x = c, variavel_y = b, correlacao = "pearson"),
+  expect_error(correlacionar(ruins, variavel_x = c, variavel_y = b, metodo = "pearson"),
                "duas variáveis numéricas")
-  expect_error(relacionar_variaveis(ruins, variavel_x = d, variavel_y = b, correlacao = "pearson"),
+  expect_error(correlacionar(ruins, variavel_x = d, variavel_y = b, metodo = "pearson"),
                "infinito")
-  expect_error(relacionar_variaveis(ruins[1:3, ], variavel_x = b, variavel_y = d, correlacao = "pearson"),
+  expect_error(correlacionar(ruins[1:3, ], variavel_x = b, variavel_y = d, metodo = "pearson"),
                "infinito|pelo menos 4")
-  expect_error(relacionar_variaveis(ruins, variavel_x = b, variavel_y = b, correlacao = "pearson"),
+  expect_error(correlacionar(ruins, variavel_x = b, variavel_y = b, metodo = "pearson"),
                "colunas diferentes")
 })
 

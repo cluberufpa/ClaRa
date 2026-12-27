@@ -19,15 +19,15 @@ library(clara)
 presas <- carregar_dados("qfasa_presas")
 
 presas_agrupadas <- presas |>
-  explorar_semelhancas(variaveis        = c(c14.0, c16.0, c16.1w7, c18.0, c18.1w9, c18.1w7,
-                                            c20.1w9, c20.5w3, c22.1w11, c22.6w3),
-                       metodo           = "hierarquico",
-                       padronizar       = TRUE,
-                       distancia        = "euclidiana",
-                       ligacao          = "ward",
-                       numero_grupos    = 8,
-                       grupo_conhecido  = Species,
-                       rotulo_conhecido = "a espécie")
+  formar_grupos(variaveis        = c(c14.0, c16.0, c16.1w7, c18.0, c18.1w9, c18.1w7,
+                                     c20.1w9, c20.5w3, c22.1w11, c22.6w3),
+                metodo           = "hierarquico",
+                padronizar       = TRUE,
+                distancia        = "euclidiana",
+                ligacao          = "ward",
+                numero_grupos    = 8,
+                grupo_conhecido  = Species,
+                rotulo_conhecido = "a espécie")
 presas_agrupadas
 
 grafico_presas <- presas_agrupadas |>
@@ -44,13 +44,13 @@ especies <- presas |>
   summarise(across(where(is.numeric), mean), .by = Species)
 
 especies_agrupadas <- especies |>
-  explorar_semelhancas(variaveis     = c(c14.0, c16.0, c16.1w7, c18.0, c18.1w9, c18.1w7,
-                                         c20.1w9, c20.5w3, c22.1w11, c22.6w3),
-                       metodo        = "hierarquico",
-                       padronizar    = FALSE,
-                       distancia     = "euclidiana",
-                       ligacao       = "media",
-                       numero_grupos = 1)
+  formar_grupos(variaveis     = c(c14.0, c16.0, c16.1w7, c18.0, c18.1w9, c18.1w7,
+                                  c20.1w9, c20.5w3, c22.1w11, c22.6w3),
+                metodo        = "hierarquico",
+                padronizar    = FALSE,
+                distancia     = "euclidiana",
+                ligacao       = "media",
+                numero_grupos = 1)
 
 grafico_especies <- especies_agrupadas |>
   grafico_dendrograma(nomes_por = Species)
@@ -63,14 +63,14 @@ caranguejos <- carregar_dados("crabs_morfometria") |>
   mutate(forma_sexo = paste(forma_cor, sexo, sep = ", "))
 
 por_tamanho <- caranguejos |>
-  explorar_semelhancas(variaveis     = c(largura_lobo_frontal_mm, largura_posterior_mm,
-                                         comprimento_carapaca_mm, largura_carapaca_mm,
-                                         profundidade_corpo_mm),
-                       metodo        = "hierarquico",
-                       padronizar    = TRUE,
-                       distancia     = "euclidiana",
-                       ligacao       = "ward",
-                       numero_grupos = 2)
+  formar_grupos(variaveis     = c(largura_lobo_frontal_mm, largura_posterior_mm,
+                                  comprimento_carapaca_mm, largura_carapaca_mm,
+                                  profundidade_corpo_mm),
+                metodo        = "hierarquico",
+                padronizar    = TRUE,
+                distancia     = "euclidiana",
+                ligacao       = "ward",
+                numero_grupos = 2)
 por_tamanho$sugestao
 
 grafico_tamanho <- por_tamanho |>
@@ -85,16 +85,16 @@ formas <- caranguejos |>
          across(ends_with("_mm"), function(x) x - tamanho))
 
 por_forma <- formas |>
-  explorar_semelhancas(variaveis        = c(largura_lobo_frontal_mm, largura_posterior_mm,
-                                            comprimento_carapaca_mm, largura_carapaca_mm,
-                                            profundidade_corpo_mm),
-                       metodo           = "hierarquico",
-                       padronizar       = TRUE,
-                       distancia        = "euclidiana",
-                       ligacao          = "ward",
-                       numero_grupos    = 4,
-                       grupo_conhecido  = forma_sexo,
-                       rotulo_conhecido = "a forma e o sexo")
+  formar_grupos(variaveis        = c(largura_lobo_frontal_mm, largura_posterior_mm,
+                                     comprimento_carapaca_mm, largura_carapaca_mm,
+                                     profundidade_corpo_mm),
+                metodo           = "hierarquico",
+                padronizar       = TRUE,
+                distancia        = "euclidiana",
+                ligacao          = "ward",
+                numero_grupos    = 4,
+                grupo_conhecido  = forma_sexo,
+                rotulo_conhecido = "a forma e o sexo")
 
 textos <- por_forma |>
   escrever_resultados()

@@ -15,7 +15,7 @@ library(clara)
 # Cada local está numa condição só. unidade = local_id faz a média de cada
 # local e sorteia os locais entre as condições.
 rios <- carregar_dados("enobieta_baci") |>
-  comparar_medias(variaveis      = starts_with("n_"),
+  comparar_perfis(variaveis      = starts_with("n_"),
                   grupos         = condicao,
                   unidade        = local_id,
                   distancia      = "bray_curtis",
@@ -44,7 +44,7 @@ rios |>
 
 # 3. Barbos: a posição e o espalhamento ------------------------------------
 barbos <- carregar_dados("morfometria_barbo") |>
-  comparar_medias(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
+  comparar_perfis(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
                                     focinho_occipital, distancia_pre_peitoral,
                                     distancia_dorsal_pelvica, focinho_operculo_ventral,
                                     distancia_pre_dorsal, distancia_dorsal_peitoral,
@@ -68,7 +68,7 @@ barbos |>
 # Com 3 contra 3, há só 10 divisões possíveis: o p de um par não passa de 0,1
 # para baixo. O teste geral vale; os pares, não.
 trutas <- carregar_dados("truta_acidos_graxos") |>
-  comparar_medias(variaveis   = starts_with("c"),
+  comparar_perfis(variaveis   = starts_with("c"),
                   grupos      = dieta,
                   distancia   = "bray_curtis",
                   transformar = "nenhuma",

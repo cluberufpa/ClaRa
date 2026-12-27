@@ -26,7 +26,7 @@ grafico_dispersao(
 )
 }
 \arguments{
-\item{resultado}{o que relacionar_variaveis() devolveu, com \code{correlacao = "pearson"} ou \code{"spearman"}, ou o que modelar_curva() ou explorar_semelhancas() devolveu}
+\item{resultado}{o que correlacionar(), modelar_curva(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu}
 
 \item{rotulo_x}{texto do eixo x; sem ele, vai o da análise}
 
@@ -75,9 +75,9 @@ Nas contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com
 
 Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o \emph{biplot}). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3\% vale menos que a mesma distância no de 90\%.
 
-Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
+Nos agrupamentos de \code{\link[=formar_grupos]{formar_grupos()}}, é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
 
-Na PCoA, no NMDS e na PERMANOVA de \code{\link[=comparar_medias]{comparar_medias()}}, o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. \code{contorno = TRUE} cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
+Na PCoA, no NMDS e na PERMANOVA de \code{\link[=comparar_perfis]{comparar_perfis()}}, o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. \code{contorno = TRUE} cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
 
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }
@@ -86,14 +86,14 @@ Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma
 solhas <- carregar_dados("solha_baltico_2008_t4")
 
 resultado <- solhas |>
-  relacionar_variaveis(variavel_x = profundidade_m,
-                       variavel_y = temperatura_fundo_c,
-                       correlacao = "pearson",
-                       rotulo_x   = "Profundidade (m)",
-                       rotulo_y   = "Temperatura do fundo (°C)")
+  correlacionar(variavel_x = profundidade_m,
+                variavel_y = temperatura_fundo_c,
+                metodo     = "pearson",
+                rotulo_x   = "Profundidade (m)",
+                rotulo_y   = "Temperatura do fundo (°C)")
 
 resultado |>
   grafico_dispersao()
 
 }
-\concept{Relacionar variáveis}
+\concept{Correlacionar variáveis}

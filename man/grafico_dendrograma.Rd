@@ -18,7 +18,7 @@ grafico_dendrograma(
 )
 }
 \arguments{
-\item{resultado}{o que explorar_semelhancas() devolveu, com \code{metodo = "hierarquico"}}
+\item{resultado}{o que formar_grupos() devolveu, com \code{metodo = "hierarquico"}}
 
 \item{nomes_por}{a coluna com o nome de cada ponta, como especie, sem aspas ou com aspas (até 80 observações); sem ela (NULL, o padrão), vai o número da linha da base, se forem até 40}
 
@@ -42,30 +42,30 @@ grafico_dendrograma(
 Devolve um gráfico do ggplot2; ajustes extras entram com +.
 }
 \description{
-O dendrograma é a árvore do agrupamento hierárquico de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}. Cada ponta é uma observação, e cada união fica na altura da distância entre os dois grupos que ela junta: uniões baixas ligam observações parecidas; altas, grupos diferentes. Um salto grande entre uma união e a seguinte é sinal de grupos separados.
+O dendrograma é a árvore do agrupamento hierárquico de \code{\link[=formar_grupos]{formar_grupos()}}. Cada ponta é uma observação, e cada união fica na altura da distância entre os dois grupos que ela junta: uniões baixas ligam observações parecidas; altas, grupos diferentes. Um salto grande entre uma união e a seguinte é sinal de grupos separados.
 }
 \details{
 As cores são os grupos do corte, a linha tracejada. A ordem das pontas da esquerda para a direita não mede nada: os dois lados de uma união podem trocar de lugar. Leia a altura em que duas observações se encontram, e não a distância entre elas no eixo.
 
-Com \verb{grupo_conhecido = } em explorar_semelhancas(), uma faixa embaixo da árvore traz uma linha de traços por categoria: se uma espécie cai toda sob um ramo, os traços dela ficam juntos.
+Com \verb{grupo_conhecido = } em formar_grupos(), uma faixa embaixo da árvore traz uma linha de traços por categoria: se uma espécie cai toda sob um ramo, os traços dela ficam juntos.
 
 Com muitas observações, os nomes não cabem, e o que se lê é o desenho dos ramos. Para um dendrograma com nomes, agrupe as médias de cada espécie ou local, uma linha por categoria.
 }
 \examples{
 # Cinco medidas de 100 barbos, de cinco populações.
 resultado <- morfometria_barbo |>
-  explorar_semelhancas(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
-                                           distancia_pre_dorsal, altura_maxima_corpo,
-                                           diametro_horizontal_olho),
-                       metodo          = "hierarquico",
-                       padronizar      = TRUE,
-                       distancia       = "euclidiana",
-                       ligacao         = "ward",
-                       numero_grupos   = 2,
-                       grupo_conhecido = populacao)
+  formar_grupos(variaveis       = c(comprimento_cabeca, comprimento_pre_anal,
+                                    distancia_pre_dorsal, altura_maxima_corpo,
+                                    diametro_horizontal_olho),
+                metodo          = "hierarquico",
+                numero_grupos   = 2,
+                padronizar      = TRUE,
+                distancia       = "euclidiana",
+                ligacao         = "ward",
+                grupo_conhecido = populacao)
 
 resultado |>
   grafico_dendrograma()
 
 }
-\concept{Explorar semelhanças}
+\concept{Formar grupos}

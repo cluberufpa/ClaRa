@@ -1,13 +1,13 @@
 # =============================================================================
-#  ClaRa: relacionar variáveis pela correlação (Pearson e Spearman)
+#  ClaRa: correlacionar variáveis (Pearson e Spearman)
 # =============================================================================
 #
-#  relacionar_variaveis() também mede quanto duas variáveis andam juntas, sem
-#  resposta nem preditor: variavel_x = , variavel_y = e correlacao = . As duas
-#  têm o mesmo papel; trocá-las de lugar não muda o coeficiente.
+#  correlacionar() mede quanto duas variáveis andam juntas. Não há resposta nem
+#  preditor: as duas têm o mesmo papel, e trocá-las de lugar não muda o
+#  coeficiente.
 #
-#  - correlacao = "pearson": o r, para uma relação em linha reta;
-#  - correlacao = "spearman": o ρ (rho), pelos postos, para uma relação que só
+#  - metodo = "pearson": o r, para uma relação em linha reta;
+#  - metodo = "spearman": o ρ (rho), pelos postos, para uma relação que só
 #    sobe ou só desce, em linha reta ou não, e para medidas assimétricas.
 #
 #  O método é escrito na chamada: a ClaRa avisa, mas não escolhe. Aqui ficam
@@ -61,19 +61,69 @@ conferir_colunas_correlacao <- function(dados, coluna_x, coluna_y) {
   }
 }
 
-# Mede a correlação; relacionar_variaveis() chama esta função quando recebe
-# correlacao =, variavel_x = ou variavel_y =.
-relacionar_pela_correlacao <- function(dados, nome_dados, coluna_x, coluna_y, correlacao,
-                                       alternativa, rotulo_x, rotulo_y, confianca,
-                                       mostrar_codigo) {
+# correlacionar() --------------------------------------------------------------
+#' Quanto duas variáveis andam juntas?
+#'
+#' Mede a correlação entre duas medidas numéricas: se, quando uma sobe, a outra sobe ou desce, e com que força. Nenhuma das duas explica a outra: trocá-las de lugar não muda o coeficiente. Para prever uma pela outra, use [relacionar_variaveis()].
+#'
+#' - `metodo = "pearson"`: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
+#' - `metodo = "spearman"`: o ρ (rho), calculado nos postos, para uma relação que só sobe ou só desce, em linha reta ou não, e para medidas assimétricas ou com valores extremos.
+#'
+#' O método vai sempre escrito: a ClaRa mostra os dois coeficientes lado a lado e avisa quando eles se afastam, mas não escolhe. O intervalo de confiança é o da transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000) e tem sempre os dois lados. A figura é a de [grafico_dispersao()].
+#'
+#' @param dados a tabela, com uma linha por observação
+#' @param variavel_x,variavel_y as duas colunas numéricas; a primeira vai ao eixo x da figura
+#' @param metodo "pearson" (relação em linha reta) ou "spearman" (relação que só sobe ou só desce, pelos postos); sem padrão
+#' @param alternativa a hipótese alternativa: "bilateral" (padrão: há correlação), "maior" (a correlação é positiva) ou "menor" (é negativa). Escolha antes de ver os dados
+#' @param rotulo_x,rotulo_y como chamar as duas variáveis nos gráficos e nos textos; sem eles, vão os nomes das colunas
+#' @param confianca nível de confiança do intervalo (padrão 0.95); a significância do teste é 1 - confianca
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $:
+#'
+#' - `resultado$teste`: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
+#' - `resultado$coeficientes`: o r e o ρ lado a lado, para comparar
+#' - `resultado$resumo`: n, média, desvio padrão, mediana, quartis e extremos de cada variável
+#' - `resultado$pressupostos`: a normalidade de cada variável (Pearson) ou a conta dos empates (Spearman)
+#' - `resultado$amostra` e `resultado$dados`: as observações usadas
+#'
+#' @references
+#' Bonett, D. G.; Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. *Psychometrika*, 65(1), 23-28.
+#'
+#' @examples
+#' # A captura de solhas acompanha o oxigênio do fundo?
+#' resultado <- carregar_dados("solha_baltico_2008_t4") |>
+#'   correlacionar(variavel_x = oxigenio_dissolvido_mg_l,
+#'                 variavel_y = cpue_g,
+#'                 metodo     = "spearman")
+#' resultado
+#'
+#' resultado |>
+#'   grafico_dispersao()
+#'
+#' @concept Correlacionar variáveis
+#' @export
+correlacionar <- function(dados,
+                          variavel_x     = NULL,
+                          variavel_y     = NULL,
+                          metodo         = NULL,
+                          alternativa    = c("bilateral", "maior", "menor"),
+                          rotulo_x       = NULL,
+                          rotulo_y       = NULL,
+                          confianca      = 0.95,
+                          mostrar_codigo = FALSE) {
 
-  if (is.null(correlacao)) {
-    stop("Escreva qual correlação usar: correlacao = \"pearson\" (relação em linha reta) ou ",
+  # Guardamos os nomes como o aluno os escreveu.
+  nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
+  coluna_x   <- coluna_opcional(rlang::enquo(variavel_x))
+  coluna_y   <- coluna_opcional(rlang::enquo(variavel_y))
+
+  if (is.null(metodo)) {
+    stop("Escreva qual correlação usar: metodo = \"pearson\" (relação em linha reta) ou ",
          "\"spearman\" (relação que só sobe ou só desce, pelos postos).", call. = FALSE)
   }
-  if (!is.character(correlacao) || length(correlacao) != 1 ||
-      !is.element(correlacao, c("pearson", "spearman"))) {
-    stop("correlacao aceita só: \"pearson\" ou \"spearman\".", call. = FALSE)
+  if (!is.character(metodo) || length(metodo) != 1 || !is.element(metodo, c("pearson", "spearman"))) {
+    stop("metodo aceita só: \"pearson\" ou \"spearman\".", call. = FALSE)
   }
   alternativa <- escolher_opcao(alternativa, names(alternativas_r), "alternativa")
   conferir_rotulo(rotulo_x, "rotulo_x")
@@ -81,7 +131,7 @@ relacionar_pela_correlacao <- function(dados, nome_dados, coluna_x, coluna_y, co
   conferir_colunas_correlacao(dados, coluna_x, coluna_y)
 
   # A receita: o começo é comum; o teste e os pressupostos são de cada uma.
-  receita <- preencher_receita(receita_correlacao, variantes_correlacao[[correlacao]])
+  receita <- preencher_receita(receita_correlacao, variantes_correlacao[[metodo]])
   receita <- preencher_receita(receita, list(
     DADOS       = nome_dados,
     VARIAVEL_X  = coluna_x,
@@ -106,10 +156,10 @@ relacionar_pela_correlacao <- function(dados, nome_dados, coluna_x, coluna_y, co
     variavel_y  = coluna_y,
     rotulo_x    = ou_entao(rotulo_x, coluna_x),
     rotulo_y    = ou_entao(rotulo_y, coluna_y),
-    correlacao  = correlacao,
+    correlacao  = metodo,
     alternativa = alternativa,
     confianca   = confianca,
-    analise     = paste0("correlacao_", correlacao)
+    analise     = paste0("correlacao_", metodo)
   )
 
   structure(resultado, class = "clara_correlacao")
@@ -298,13 +348,13 @@ pressupostos <- valores |>
 #'
 #' Na PCA de [explorar_semelhancas()], é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o *biplot*). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3% vale menos que a mesma distância no de 90%.
 #'
-#' Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
+#' Nos agrupamentos de [formar_grupos()], é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
 #'
-#' Na PCoA, no NMDS e na PERMANOVA de [comparar_medias()], o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. `contorno = TRUE` cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
+#' Na PCoA, no NMDS e na PERMANOVA de [comparar_perfis()], o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. `contorno = TRUE` cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
 #'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() ou explorar_semelhancas() devolveu
+#' @param resultado o que correlacionar(), modelar_curva(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
 #' @param rotulo_x texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -330,16 +380,16 @@ pressupostos <- valores |>
 #' solhas <- carregar_dados("solha_baltico_2008_t4")
 #'
 #' resultado <- solhas |>
-#'   relacionar_variaveis(variavel_x = profundidade_m,
-#'                        variavel_y = temperatura_fundo_c,
-#'                        correlacao = "pearson",
-#'                        rotulo_x   = "Profundidade (m)",
-#'                        rotulo_y   = "Temperatura do fundo (°C)")
+#'   correlacionar(variavel_x = profundidade_m,
+#'                 variavel_y = temperatura_fundo_c,
+#'                 metodo     = "pearson",
+#'                 rotulo_x   = "Profundidade (m)",
+#'                 rotulo_y   = "Temperatura do fundo (°C)")
 #'
 #' resultado |>
 #'   grafico_dispersao()
 #'
-#' @concept Relacionar variáveis
+#' @concept Correlacionar variáveis
 #' @export
 grafico_dispersao <- function(resultado,
                               rotulo_x            = NULL,
@@ -366,9 +416,9 @@ grafico_dispersao <- function(resultado,
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
   conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas",
                                   "clara_permanova"),
-                     paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
-                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e os mapas de",
-                           "explorar_semelhancas() e da PERMANOVA."))
+                     paste("grafico_dispersao() desenha a correlação de correlacionar(), as curvas de",
+                           "modelar_curva() e os mapas de explorar_semelhancas(), formar_grupos() e",
+                           "comparar_perfis()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
     stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)
   }
@@ -406,7 +456,7 @@ grafico_dispersao <- function(resultado,
       rotulo_cores, vetor_cores, contorno, mostrar_coeficiente, tamanho_texto, fonte, mostrar_codigo))
   }
   if (!is.null(contorno)) {
-    stop("contorno é dos mapas de explorar_semelhancas() e da PERMANOVA: tire-o.", call. = FALSE)
+    stop("contorno é dos mapas de explorar_semelhancas(), formar_grupos() e comparar_perfis(): tire-o.", call. = FALSE)
   }
 
   # As contagens com um preditor numérico (em clara_contagem.R).

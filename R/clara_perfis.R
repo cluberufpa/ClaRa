@@ -1,6 +1,5 @@
 # =============================================================================
-#  ClaRa: comparar grupos por várias variáveis (comparar_medias() com
-#  variaveis =), a PERMANOVA
+#  ClaRa: comparar grupos por várias variáveis, a PERMANOVA
 # =============================================================================
 #
 #  Os grupos diferem quando se olham todas as variáveis juntas? É a ANOVA de um
@@ -25,14 +24,7 @@
 # As conferências --------------------------------------------------------------
 
 conferir_permanova <- function(dados, variaveis, coluna_grupos, coluna_unidade, distancia, padronizar,
-                               transformar, permutacoes, semente, outros) {
-  if (length(outros)) {
-    stop("Com variaveis =, não se usa ", toString(outros), ": a PERMANOVA compara os grupos por várias variáveis, ",
-         "com grupos = e, se houver subamostras, unidade =.",
-         if (is.element("individuo", outros) || is.element("blocos", outros))
-           paste(" Medidas repetidas e blocos pedem sorteios dentro de cada indivíduo ou bloco, que a ClaRa",
-                 "ainda não faz."), call. = FALSE)
-  }
+                               transformar, permutacoes, semente) {
   if (is.null(coluna_grupos)) {
     stop("Diga a coluna dos grupos, como grupos = forma.", call. = FALSE)
   }
@@ -350,15 +342,96 @@ outros_caminhos_permanova <- function(distancia, padronizar, transformar, com_un
   paste(linhas, collapse = ",\n  ")
 }
 
-# Confere, monta a receita e a roda. Chamada por comparar_medias().
-comparar_medias_permanova <- function(dados, nome_dados, variaveis, coluna_grupos, coluna_unidade, rotulos,
-                                      rotulo_grupos, rotulo_unidade, distancia, padronizar, transformar,
-                                      permutacoes, semente, ajuste_p, confianca, outros, mostrar_codigo) {
+# comparar_perfis() ------------------------------------------------------------
+#' Os grupos diferem quando se olham várias variáveis juntas?
+#'
+#' O perfil de uma observação é o conjunto das suas medidas: as do corpo, os ácidos graxos, a abundância de cada espécie. comparar_perfis() pergunta se o perfil muda de um grupo para outro, pela PERMANOVA. A conta usa as distâncias entre as observações, e o p sai de permutações, que sorteiam de novo os grupos.
+#'
+#' **Posição ou espalhamento?** O teste reage à posição dos grupos e também ao espalhamento deles. Por isso a dispersão é testada junto, e `$conclusao` lê as duas respostas.
+#'
+#' **Quem é independente?** Só se pode sortear o que é independente. Com subamostras (várias amostras do mesmo rio, vários peixes do mesmo tanque), escreva `unidade = `: cada unidade entra com a sua média, e o sorteio é das unidades. Medidas repetidas, blocos e dois fatores pedem outro sorteio, que a ClaRa ainda não faz.
+#'
+#' **Que distância?** `"euclidiana"` ou `"manhattan"` para medidas, com `padronizar = `; `"bray_curtis"` para abundâncias, com `transformar = `; `"jaccard"` quando só importa quem está presente.
+#'
+#' Com poucas observações há poucos sorteios, e o p não desce: `$pares$p_minimo` diz até onde. A figura principal é o mapa, [grafico_dispersao()]; a do espalhamento, [grafico_boxplot()]. Para uma variável só, use [comparar_medias()].
+#'
+#' @param dados a tabela, com uma linha por observação
+#' @param variaveis as colunas numéricas comparadas juntas, duas ou mais, como c(comprimento_mm, altura_mm); para muitas espécies com o mesmo começo de nome, starts_with("n_")
+#' @param grupos a coluna que diz o grupo de cada observação
+#' @param unidade a coluna da unidade independente (tanque, rio, praia), quando cada uma tem várias subamostras, uma por linha; sem ela (NULL, o padrão), cada linha é independente
+#' @param distancia a distância entre as observações: "euclidiana" ou "manhattan" (medidas), "bray_curtis" (abundância de espécies) ou "jaccard" (presença e ausência); sem padrão
+#' @param padronizar só com "euclidiana" ou "manhattan": TRUE dá o mesmo peso a todas as variáveis; FALSE deixa pesar mais a que varia mais; sem padrão
+#' @param transformar só com "bray_curtis": "raiz" (as espécies muito abundantes pesam menos) ou "nenhuma"; sem padrão
+#' @param permutacoes quantos sorteios dão o p, como 999; sem padrão
+#' @param semente o número que repete o sorteio igual, como 1; sem padrão
+#' @param ajuste_p a correção do p dos pares: "holm" (padrão), "bonferroni" ou "bh"
+#' @param rotulo_grupos como chamar os grupos nas figuras e nos textos (ex.: "Condição"); sem ele, vai o nome da coluna
+#' @param rotulo_unidade como chamar a unidade nas figuras e nos textos (ex.: "Local"); sem ele, vai o nome da coluna
+#' @param rotulos os nomes das variáveis nas figuras e frases, como c(altura_mm = "Altura (mm)")
+#' @param confianca nível de confiança (padrão 0.95); a significância dos testes é 1 - confianca
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $:
+#'
+#' - `resultado$resumo`: o n de cada grupo, a distância média ao centro, a % de observações mais perto do centro do seu grupo e a letra
+#' - `resultado$permanova` e `resultado$dispersao`: o teste da posição e o do espalhamento
+#' - `resultado$conclusao`: "posicao", "posicao_ou_espalhamento", "so_espalhamento" ou "sem_evidencia"
+#' - `resultado$pares`: uma PERMANOVA por par, com o p corrigido e o menor p possível
+#' - `resultado$caminhos`: a conclusão com outra escala, transformação ou distância
+#' - `resultado$variaveis`: a parte da variação de cada variável que está entre os grupos
+#' - `resultado$amostra` e `resultado$dados`: as observações usadas
+#'
+#' @examples
+#' # As cinco populações de barbos têm o mesmo corpo?
+#' resultado <- morfometria_barbo |>
+#'   comparar_perfis(variaveis     = c(comprimento_cabeca, altura_maxima_corpo,
+#'                                     diametro_horizontal_olho),
+#'                   grupos        = populacao,
+#'                   distancia     = "euclidiana",
+#'                   padronizar    = TRUE,
+#'                   permutacoes   = 199,
+#'                   semente       = 1,
+#'                   rotulo_grupos = "População")
+#' resultado
+#'
+#' resultado |>
+#'   grafico_dispersao()
+#'
+#' @concept Comparar perfis
+#' @export
+comparar_perfis <- function(dados,
+                            variaveis,
+                            grupos         = NULL,
+                            unidade        = NULL,
+                            distancia      = NULL,
+                            padronizar     = NULL,
+                            transformar    = NULL,
+                            permutacoes    = NULL,
+                            semente        = NULL,
+                            ajuste_p       = c("holm", "bonferroni", "bh"),
+                            rotulo_grupos  = NULL,
+                            rotulo_unidade = NULL,
+                            rotulos        = NULL,
+                            confianca      = 0.95,
+                            mostrar_codigo = FALSE) {
+
+  # Guardamos os nomes como o aluno os escreveu.
+  nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
+  if (missing(variaveis)) {
+    stop("Diga as variáveis, duas ou mais, como variaveis = c(comprimento_mm, altura_mm). Para uma só, use ",
+         "comparar_medias().", call. = FALSE)
+  }
+  variaveis      <- nomes_das_colunas(substitute(variaveis), "variaveis", dados)
+  coluna_grupos  <- coluna_opcional(rlang::enquo(grupos))
+  coluna_unidade <- coluna_opcional(rlang::enquo(unidade))
+  if (!is.null(rotulo_unidade) && is.null(coluna_unidade)) {
+    stop("rotulo_unidade só vale com unidade =, a coluna da unidade independente.", call. = FALSE)
+  }
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   conferir_rotulo(rotulo_unidade, "rotulo_unidade")
   conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
   presenca_varia <- conferir_permanova(dados, variaveis, coluna_grupos, coluna_unidade, distancia, padronizar,
-                                       transformar, permutacoes, semente, outros)
+                                       transformar, permutacoes, semente)
   ajuste_p    <- if (identical(ajuste_p, names(ajustes_p_r))) "holm" else
     escolher_opcao(ajuste_p, names(ajustes_p_r), "ajuste_p")
   rotulos     <- completar_rotulos(rotulos, variaveis)

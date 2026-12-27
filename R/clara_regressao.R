@@ -5,9 +5,10 @@
 #  Tudo da pergunta "uma variável acompanha a outra?": a análise
 #  (relacionar_variaveis(), uma regressão linear simples), a figura principal
 #  (grafico_reta()), as receitas que as funções para qualquer análise usam
-#  com a regressão e o relatório no console. A correlação (correlacao =), as
+#  com a regressão e o relatório no console. As
 #  retas por grupo (grupos =) e as contagens (familia =), da mesma função,
-#  moram em clara_correlacao.R, clara_retas.R e clara_contagem.R.
+#  moram em clara_retas.R e clara_contagem.R; a correlação é
+#  outra função, correlacionar(), em clara_correlacao.R.
 # =============================================================================
 
 
@@ -32,12 +33,7 @@
 #'
 #' A ANCOVA parte da outra ponta: **supõe** retas paralelas e pergunta se as médias dos grupos diferem com a covariável no mesmo valor. Aqui, o paralelismo é a própria pergunta. O modelo guardado é sempre o que se pediu, com uma reta por grupo; a inclinação comum e a reta única ficam ao lado, para as outras duas leituras.
 #'
-#' **Sem resposta nem preditor**, com `variavel_x = `, `variavel_y = ` e `correlacao = `, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
-#'
-#' - `correlacao = "pearson"`: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
-#' - `correlacao = "spearman"`: o ρ (rho), calculado nos postos, para uma relação que só sobe ou só desce, em linha reta ou não, e para medidas assimétricas ou com valores extremos.
-#'
-#' O método vai sempre escrito: a ClaRa mostra os dois coeficientes lado a lado e avisa quando eles se afastam, mas não escolhe. O intervalo de confiança é o da transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000) e tem sempre os dois lados. A figura é a de [grafico_dispersao()].
+#' Para medir quanto duas variáveis andam juntas, sem dizer qual explica qual, use [correlacionar()].
 #'
 #' Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 #'
@@ -60,10 +56,6 @@
 #' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Sexo"); sem ele, vai o nome da coluna
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param avaliar_autocorrelacao TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento
-#' @param variavel_x,variavel_y as duas colunas numéricas da correlação, no lugar de resposta e preditor; a primeira vai ao eixo x da figura. Trocá-las de lugar não muda o coeficiente
-#' @param correlacao "pearson" (relação em linha reta) ou "spearman" (relação que só sobe ou só desce, pelos postos); obrigatória na correlação
-#' @param alternativa a hipótese alternativa da correlação: "bilateral" (padrão: há correlação), "maior" (a correlação é positiva) ou "menor" (é negativa). Escolha antes de ver os dados
-#' @param rotulo_x,rotulo_y como chamar as duas variáveis da correlação nos gráficos e nos textos; sem eles, vão os nomes das colunas
 #' @param familia só nas contagens, e obrigatória nelas: "poisson" (variância igual à média) ou "binomial_negativa" (variância maior que a média)
 #' @param esforco só nas contagens: a coluna com o esforço, a área ou o volume de cada linha (horas de arrasto, m², litros), maior que zero e sem transformar; sem ela (NULL, o padrão), todas as linhas têm o mesmo esforço
 #' @param ajustar_por só nas contagens: uma segunda coluna, numérica ou de categorias, cujo efeito se desconta (local, comprimento)
@@ -90,14 +82,6 @@
 #' - `resultado$inclinacao_comum` e `resultado$alturas_paralelas`: as retas paralelas
 #' - `resultado$reta_unica`: a reta de todas as observações juntas
 #'
-#' Na correlação, as partes são outras:
-#'
-#' - `resultado$teste`: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
-#' - `resultado$coeficientes`: o r e o ρ lado a lado, para comparar
-#' - `resultado$resumo`: n, média, desvio padrão, mediana, quartis e extremos de cada variável
-#' - `resultado$pressupostos`: a normalidade de cada variável (Pearson) ou a conta dos empates (Spearman)
-#' - `resultado$amostra` e `resultado$dados`: como na regressão
-#'
 #' Nas contagens:
 #'
 #' - `resultado$teste`: o teste da razão de verossimilhança de cada termo
@@ -110,8 +94,6 @@
 #'
 #' @references
 #' Dunn, P. K.; Smyth, G. K. (1996). Randomized quantile residuals. *Journal of Computational and Graphical Statistics*, 5(3), 236-244.
-#'
-#' Bonett, D. G.; Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. *Psychometrika*, 65(1), 23-28.
 #'
 #' @examples
 #' # Consumo de combustível e peso de carros (mtcars, do R).
@@ -130,12 +112,6 @@
 #'   relacionar_variaveis(resposta = diametro_mm,
 #'                        preditor = comprimento_mm,
 #'                        grupos   = sexo)
-#'
-#' # Correlação: a captura de solhas acompanha o oxigênio do fundo?
-#' carregar_dados("solha_baltico_2008_t4") |>
-#'   relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l,
-#'                        variavel_y = cpue_g,
-#'                        correlacao = "spearman")
 #'
 #' # Contagem: as duas espécies de molinésia têm o mesmo número de parasitos,
 #' # descontado o local da coleta?
@@ -156,12 +132,6 @@ relacionar_variaveis <- function(dados,
                                  rotulo_grupos          = NULL,
                                  confianca              = 0.95,
                                  avaliar_autocorrelacao = FALSE,
-                                 variavel_x             = NULL,
-                                 variavel_y             = NULL,
-                                 correlacao             = NULL,
-                                 alternativa            = c("bilateral", "maior", "menor"),
-                                 rotulo_x               = NULL,
-                                 rotulo_y               = NULL,
                                  familia                = NULL,
                                  esforco                = NULL,
                                  ajustar_por            = NULL,
@@ -176,8 +146,6 @@ relacionar_variaveis <- function(dados,
   coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
   coluna_preditor <- coluna_opcional(rlang::enquo(preditor))
   coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
-  coluna_x        <- coluna_opcional(rlang::enquo(variavel_x))
-  coluna_y        <- coluna_opcional(rlang::enquo(variavel_y))
   coluna_esforco  <- coluna_opcional(rlang::enquo(esforco))
   coluna_ajuste   <- coluna_opcional(rlang::enquo(ajustar_por))
 
@@ -196,13 +164,7 @@ relacionar_variaveis <- function(dados,
     de_outra <- c(
       if (!is.null(coluna_grupos)) "grupos",
       if (!is.null(rotulo_grupos)) "rotulo_grupos",
-      if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao",
-      if (!is.null(coluna_x)) "variavel_x",
-      if (!is.null(coluna_y)) "variavel_y",
-      if (!is.null(correlacao)) "correlacao",
-      if (!identical(alternativa, c("bilateral", "maior", "menor"))) "alternativa",
-      if (!is.null(rotulo_x)) "rotulo_x",
-      if (!is.null(rotulo_y)) "rotulo_y"
+      if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao"
     )
     if (length(de_outra)) {
       stop("A regressão de contagens (familia =) não usa ", toString(de_outra), ". As categorias ",
@@ -218,43 +180,12 @@ relacionar_variaveis <- function(dados,
       confianca, mostrar_codigo))
   }
 
-  # Sem resposta nem preditor: a correlação (em clara_correlacao.R).
-  if (!is.null(correlacao) || !is.null(coluna_x) || !is.null(coluna_y)) {
-    da_regressao <- c(
-      if (!is.null(coluna_resposta)) "resposta",
-      if (!is.null(coluna_preditor)) "preditor",
-      if (!is.null(coluna_grupos)) "grupos",
-      if (!is.null(rotulo_resposta)) "rotulo_resposta",
-      if (!is.null(rotulo_preditor)) "rotulo_preditor",
-      if (!is.null(rotulo_grupos)) "rotulo_grupos",
-      if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao"
-    )
-    if (length(da_regressao)) {
-      stop("Na correlação, as duas variáveis têm o mesmo papel: use variavel_x = e ",
-           "variavel_y =, com rotulo_x = e rotulo_y =. Só a regressão usa ",
-           toString(da_regressao), ".", call. = FALSE)
-    }
-    return(relacionar_pela_correlacao(
-      dados, nome_dados, coluna_x, coluna_y, correlacao, alternativa,
-      rotulo_x, rotulo_y, confianca, mostrar_codigo))
-  }
-
   # Daqui em diante, a regressão.
   if (is.null(coluna_resposta) || is.null(coluna_preditor)) {
     stop("relacionar_variaveis() precisa da resposta e do preditor (regressão): resposta = e ",
-         "preditor =. Para a correlação, use variavel_x =, variavel_y = e correlacao =.",
+         "preditor =. Para a correlação, use correlacionar().",
          call. = FALSE)
   }
-  da_correlacao <- c(
-    if (!identical(alternativa, c("bilateral", "maior", "menor"))) "alternativa",
-    if (!is.null(rotulo_x)) "rotulo_x",
-    if (!is.null(rotulo_y)) "rotulo_y"
-  )
-  if (length(da_correlacao)) {
-    stop("Só a correlação usa ", toString(da_correlacao), "; na regressão, os rótulos são ",
-         "rotulo_resposta e rotulo_preditor, e o teste é bilateral.", call. = FALSE)
-  }
-
   # Antes de calcular, conferimos se as colunas existem e servem para a reta.
   conferir_colunas_reta(dados, coluna_resposta, coluna_preditor)
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")

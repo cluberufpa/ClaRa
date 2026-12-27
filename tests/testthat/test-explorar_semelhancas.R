@@ -157,7 +157,7 @@ test_that("a receita impressa roda sozinha, sem a ClaRa", {
 
 test_that("os erros dizem o que fazer", {
   expect_error(crabs |> explorar_semelhancas(c(largura_posterior_mm, largura_carapaca_mm), metodo = "pca",
-                                             padronizar = TRUE, componentes = 1), "relacionar_variaveis")
+                                             padronizar = TRUE, componentes = 1), "use correlacionar")
   expect_error(crabs |> explorar_semelhancas(c(sexo, largura_posterior_mm, largura_carapaca_mm), metodo = "pca",
                                              padronizar = TRUE, componentes = 1), "colorir_por")
   expect_error(explorar_semelhancas(crabs, c(a, b, c)), "Escreva o método")

@@ -34,12 +34,12 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_fatores_parcelas.R    as parcelas subdivididas (parcela = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
-    clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
+    clara_correlacao.R          correlacionar() e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
-    clara_semelhancas.R         explorar_semelhancas(): a PCA
-    clara_agrupamentos.R        o hierárquico, o k-means e grafico_dendrograma()
+    clara_semelhancas.R         explorar_semelhancas(): a PCA, a PCoA e o NMDS
+    clara_agrupamentos.R        formar_grupos() e grafico_dendrograma()
     clara_escalonamentos.R      a PCoA, o NMDS e as distâncias entre espécies
-    clara_medias_permanova.R    a PERMANOVA: comparar_medias(variaveis = )
+    clara_perfis.R              comparar_perfis(): a PERMANOVA
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -217,12 +217,12 @@ completa, para quem abre o repositório.
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
 | A contagem muda com o grupo ou o preditor? | `relacionar_variaveis(familia = )` | `grafico_medias()`, `grafico_dispersao()` | Poisson ou binomial negativa, com esforço (v0.35.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
-| Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
+| Duas variáveis andam juntas? | `correlacionar()` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
-| Que observações formam grupos? | `explorar_semelhancas(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
-| Como dividir muitas observações em grupos? | `explorar_semelhancas(metodo = "kmeans")` | `grafico_dispersao()` | nenhum; k-means, v0.38.0 |
+| Que observações formam grupos? | `formar_grupos(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
+| Como dividir muitas observações em grupos? | `formar_grupos(metodo = "kmeans")` | `grafico_dispersao()` | nenhum; k-means, v0.38.0 |
 | Que observações se parecem, pela distância que eu escolher? | `explorar_semelhancas(metodo = "pcoa" ou "nmds")` | `grafico_dispersao()`, `grafico_residuos()` | nenhum; escalonamentos, v0.39.0 |
-| Os grupos diferem em várias variáveis juntas? | `comparar_medias(variaveis = )` | `grafico_dispersao()`, `grafico_boxplot()` | PERMANOVA com a dispersão, v0.39.0 |
+| Os grupos diferem em várias variáveis juntas? | `comparar_perfis()` | `grafico_dispersao()`, `grafico_boxplot()` | PERMANOVA com a dispersão, v0.39.0 |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -331,11 +331,10 @@ Regras que saem desse desenho:
   Bonett-Price, `"exato"` abaixo de 25 discordantes (a ClaRa avisa, não
   escolhe) e g de Cohen com sinal. O IC da diferença é sempre dos dois lados,
   mesmo na hipótese unilateral. `rotulo_evento` nomeia o evento nos textos.
-- Correlação (24/12/2026, v0.26.0): argumento de `relacionar_variaveis()`, com
-  `variavel_x = `, `variavel_y = ` e `correlacao = "pearson"` ou `"spearman"`,
+- Correlação (24/12/2026, v0.26.0): `correlacionar()` desde a v0.40.0, com
+  `variavel_x = `, `variavel_y = ` e `metodo = "pearson"` ou `"spearman"`,
   obrigatória (a ClaRa avisa quando r e ρ se afastam, mas não escolhe). Sem
-  resposta nem preditor, porque as duas têm o mesmo papel; misturar os dois
-  jeitos é erro. Análises `correlacao_pearson` e `correlacao_spearman`, classe
+  resposta nem preditor, porque as duas têm o mesmo papel. Análises `correlacao_pearson` e `correlacao_spearman`, classe
   `clara_correlacao`, receitas em `R/clara_correlacao.R`. O IC tem sempre os
   dois lados: z de Fisher (o do `cor.test()`) e, no Spearman, o erro padrão de
   Bonett e Wright (2000). O p do Spearman é exato ou por Edgeworth sem empates,
@@ -445,8 +444,8 @@ Regras que saem desse desenho:
   última das cinco funções novas permitidas até a V1, em
   `R/clara_semelhancas.R` (classe `clara_semelhancas`, análise `pca`). Decisões:
   - função própria porque nenhum verbo perguntava pelas observações: os outros
-    partem de uma resposta. A mesma pergunta serve a agrupamentos, k-means e
-    NMDS, que entram como `metodo`;
+    partem de uma resposta. A mesma pergunta serve à PCoA e ao NMDS,
+    que entram como `metodo`. Os agrupamentos perguntam outra coisa: `formar_grupos()`;
   - `metodo`, `padronizar` e `componentes` não têm padrão;
   - a análise paralela embaralha cada coluna (percentil 95, semente própria) e
     conta em sequência. Só informa: o número lido é o escrito. O autovalor maior
@@ -462,7 +461,7 @@ Regras que saem desse desenho:
   - as figuras são as que já existiam. O círculo de correlações e o gráfico de
     contribuições repetiriam o mapa e a tabela.
 - Agrupamento hierárquico (26/12/2026, v0.37.0): `metodo = "hierarquico"` de
-  `explorar_semelhancas()`, em `R/clara_agrupamentos.R` (análise `hierarquico`).
+  `formar_grupos()` (até a v0.39.0, de `explorar_semelhancas()`), em `R/clara_agrupamentos.R` (análise `hierarquico`).
   Decisões:
   - `grafico_dendrograma()` é a sexta função nova, aprovada pelo professor em
     26/12/2026: nenhuma figura existente é uma árvore (uma função, uma figura);
@@ -481,7 +480,7 @@ Regras que saem desse desenho:
     formaram os grupos: a separação vai em %, sem p;
   - a receita é comum aos dois métodos: o que muda está em `trechos_agrupamentos` e
     `trechos_frases`, e o resto parte de `formado`.
-- K-means (26/12/2026, v0.38.0): `metodo = "kmeans"` de `explorar_semelhancas()`,
+- K-means (26/12/2026, v0.38.0): `metodo = "kmeans"` de `formar_grupos()`,
   na mesma receita do hierárquico (análise `kmeans`). Decisões:
   - `distancia` e `ligacao` são recusadas: o centro é uma média, e a média só
     minimiza a distância euclidiana ao quadrado;
@@ -497,9 +496,9 @@ Regras que saem desse desenho:
   - o centro no mapa é a média dos escores do grupo, igual à projeção do centro;
   - o que o método supõe (grupos arredondados, parecidos em tamanho e
     espalhamento) se confere em `$verificacoes`, com avisos e sem teste.
-- Escalonamentos e PERMANOVA (27/12/2026, v0.39.0), sem função nova:
+- Escalonamentos e PERMANOVA (27/12/2026, v0.39.0):
   - PCoA e NMDS são `metodo` de `explorar_semelhancas()`: a pergunta é a mesma da PCA.
-    A PERMANOVA é `comparar_medias(variaveis = )`: é a ANOVA de um fator com muitas
+    A PERMANOVA é `comparar_perfis()` desde a v0.40.0: é a ANOVA de um fator com muitas
     respostas, e a soma de quadrados da euclidiana é a soma das ANOVAs;
   - `trecho_distancia()`, `trecho_pcoa` e `trecho_variaveis_no_mapa` servem aos
     escalonamentos, ao hierárquico com espécies e à PERMANOVA;
@@ -525,6 +524,10 @@ Regras que saem desse desenho:
   figura é `grafico_dispersao()`; `medir_efeito()` recusa. Dentro das receitas
   da figura, nada se chama `curva` nem `idade`: são nomes que o aluno dá ao
   resultado.
+- Três funções separadas (27/12/2026, v0.40.0), por decisão do professor: `comparar_perfis()`,
+  `formar_grupos()` e `correlacionar()`. O sinal foram os argumentos que só valiam para uma das
+  análises da função (`comparar_medias()` tinha chegado a 31). As classes e os nomes das análises
+  nos resultados não mudaram.
 - Mais quatro curvas (25/12/2026, v0.29.0), sem função nova:
   - `"exponencial"` vai pela reta do logaritmo da resposta, e não por `nls()`: o
     que cresce em proporção varia em proporção, o ajuste sempre sai e a taxa b é

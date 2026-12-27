@@ -122,7 +122,6 @@ test_that("o que não é contagem dá erro, com o que fazer", {
   expect_error(contar(transform(larvas, esforco_h = 0), numero_larvas, local,
                       familia = "poisson", esforco = esforco_h), "esforço")
   expect_error(contar(larvas, numero_larvas, esforco_h, esforco = esforco_h), "familia")
-  expect_error(contar(larvas, numero_larvas, local, familia = "poisson", correlacao = "pearson"))
 })
 
 test_that("mostrar_codigo imprime uma receita que roda sozinha e dá o mesmo", {

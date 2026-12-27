@@ -14,12 +14,6 @@ relacionar_variaveis(
   rotulo_grupos = NULL,
   confianca = 0.95,
   avaliar_autocorrelacao = FALSE,
-  variavel_x = NULL,
-  variavel_y = NULL,
-  correlacao = NULL,
-  alternativa = c("bilateral", "maior", "menor"),
-  rotulo_x = NULL,
-  rotulo_y = NULL,
   familia = NULL,
   esforco = NULL,
   ajustar_por = NULL,
@@ -46,14 +40,6 @@ relacionar_variaveis(
 \item{confianca}{nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca}
 
 \item{avaliar_autocorrelacao}{TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento}
-
-\item{variavel_x, variavel_y}{as duas colunas numéricas da correlação, no lugar de resposta e preditor; a primeira vai ao eixo x da figura. Trocá-las de lugar não muda o coeficiente}
-
-\item{correlacao}{"pearson" (relação em linha reta) ou "spearman" (relação que só sobe ou só desce, pelos postos); obrigatória na correlação}
-
-\item{alternativa}{a hipótese alternativa da correlação: "bilateral" (padrão: há correlação), "maior" (a correlação é positiva) ou "menor" (é negativa). Escolha antes de ver os dados}
-
-\item{rotulo_x, rotulo_y}{como chamar as duas variáveis da correlação nos gráficos e nos textos; sem eles, vão os nomes das colunas}
 
 \item{familia}{só nas contagens, e obrigatória nelas: "poisson" (variância igual à média) ou "binomial_negativa" (variância maior que a média)}
 
@@ -89,15 +75,6 @@ Com \code{grupos}, no lugar de \verb{$coeficientes} vêm:
 \item \code{resultado$reta_unica}: a reta de todas as observações juntas
 }
 
-Na correlação, as partes são outras:
-\itemize{
-\item \code{resultado$teste}: o coeficiente, o intervalo de confiança, a estatística do teste (t ou S) e o p
-\item \code{resultado$coeficientes}: o r e o ρ lado a lado, para comparar
-\item \code{resultado$resumo}: n, média, desvio padrão, mediana, quartis e extremos de cada variável
-\item \code{resultado$pressupostos}: a normalidade de cada variável (Pearson) ou a conta dos empates (Spearman)
-\item \code{resultado$amostra} e \code{resultado$dados}: como na regressão
-}
-
 Nas contagens:
 \itemize{
 \item \code{resultado$teste}: o teste da razão de verossimilhança de cada termo
@@ -122,13 +99,7 @@ Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em médi
 
 A ANCOVA parte da outra ponta: \strong{supõe} retas paralelas e pergunta se as médias dos grupos diferem com a covariável no mesmo valor. Aqui, o paralelismo é a própria pergunta. O modelo guardado é sempre o que se pediu, com uma reta por grupo; a inclinação comum e a reta única ficam ao lado, para as outras duas leituras.
 
-\strong{Sem resposta nem preditor}, com \verb{variavel_x = }, \verb{variavel_y = } e \verb{correlacao = }, mede a correlação: quanto as duas variáveis andam juntas, sem dizer qual explica qual.
-\itemize{
-\item \code{correlacao = "pearson"}: o r, para uma relação em linha reta entre duas medidas com distribuição perto da normal;
-\item \code{correlacao = "spearman"}: o ρ (rho), calculado nos postos, para uma relação que só sobe ou só desce, em linha reta ou não, e para medidas assimétricas ou com valores extremos.
-}
-
-O método vai sempre escrito: a ClaRa mostra os dois coeficientes lado a lado e avisa quando eles se afastam, mas não escolhe. O intervalo de confiança é o da transformação z de Fisher (no Spearman, com o erro padrão de Bonett e Wright, 2000) e tem sempre os dois lados. A figura é a de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
+Para medir quanto duas variáveis andam juntas, sem dizer qual explica qual, use \code{\link[=correlacionar]{correlacionar()}}.
 
 Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 \itemize{
@@ -162,12 +133,6 @@ carregar_dados("abalone_adultos") |>
                        preditor = comprimento_mm,
                        grupos   = sexo)
 
-# Correlação: a captura de solhas acompanha o oxigênio do fundo?
-carregar_dados("solha_baltico_2008_t4") |>
-  relacionar_variaveis(variavel_x = oxigenio_dissolvido_mg_l,
-                       variavel_y = cpue_g,
-                       correlacao = "spearman")
-
 # Contagem: as duas espécies de molinésia têm o mesmo número de parasitos,
 # descontado o local da coleta?
 carregar_dados("molinesias_parasitos") |>
@@ -179,7 +144,5 @@ carregar_dados("molinesias_parasitos") |>
 }
 \references{
 Dunn, P. K.; Smyth, G. K. (1996). Randomized quantile residuals. \emph{Journal of Computational and Graphical Statistics}, 5(3), 236-244.
-
-Bonett, D. G.; Wright, T. A. (2000). Sample size requirements for estimating Pearson, Kendall and Spearman correlations. \emph{Psychometrika}, 65(1), 23-28.
 }
 \concept{Relacionar variáveis}

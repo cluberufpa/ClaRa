@@ -20,13 +20,13 @@ solhas <- carregar_dados("solha_baltico_2008_t4")
 # 2. Pearson: temperatura e profundidade -----------------------------------
 # Duas medidas quase simétricas, com uma tendência perto de uma linha reta.
 temperatura <- solhas |>
-  relacionar_variaveis(variavel_x  = profundidade_m,
-                       variavel_y  = temperatura_fundo_c,
-                       correlacao  = "pearson",
-                       alternativa = "bilateral",         # "maior" ou "menor"
-                       rotulo_x    = "Profundidade (m)",
-                       rotulo_y    = "Temperatura do fundo (°C)",
-                       confianca   = 0.95)
+  correlacionar(variavel_x  = profundidade_m,
+                variavel_y  = temperatura_fundo_c,
+                metodo      = "pearson",
+                alternativa = "bilateral",         # "maior" ou "menor"
+                rotulo_x    = "Profundidade (m)",
+                rotulo_y    = "Temperatura do fundo (°C)",
+                confianca   = 0.95)
 
 temperatura
 
@@ -54,13 +54,13 @@ temperatura |>
 # A captura por unidade de esforço (CPUE) é muito assimétrica e tem várias estações com zero: o r
 # fica abaixo do ρ, que usa só a ordem dos valores.
 captura <- solhas |>
-  relacionar_variaveis(variavel_x  = oxigenio_dissolvido_mg_l,
-                       variavel_y  = cpue_g,
-                       correlacao  = "spearman",
-                       alternativa = "bilateral",
-                       rotulo_x    = "Oxigênio dissolvido no fundo (mg/L)",
-                       rotulo_y    = "CPUE de solha (g)",
-                       confianca   = 0.95)
+  correlacionar(variavel_x  = oxigenio_dissolvido_mg_l,
+                variavel_y  = cpue_g,
+                metodo      = "spearman",
+                alternativa = "bilateral",
+                rotulo_x    = "Oxigênio dissolvido no fundo (mg/L)",
+                rotulo_y    = "CPUE de solha (g)",
+                confianca   = 0.95)
 
 captura
 captura$coeficientes

@@ -109,11 +109,12 @@ ordem_da_ajuda <- c(
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
   "comparar_variancias",
-  "relacionar_variaveis", "grafico_reta", "grafico_dispersao",
+  "correlacionar", "grafico_dispersao",
+  "relacionar_variaveis", "grafico_reta",
   "modelar_curva",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
-  "explorar_semelhancas", "grafico_dendrograma",
+  "comparar_perfis", "explorar_semelhancas", "formar_grupos", "grafico_dendrograma",
   "carregar_dados",
   "medir_efeito", "escrever_resultados", "exibir_teste", "exibir_resumo",
   "grafico_residuos", "grafico_qq",
@@ -346,7 +347,7 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
            is.element(ou_entao(resultado$nomes$analise, ""), c("pcoa", "nmds")) ~
              paste("O mapa das distâncias descreve e não faz teste: não há p nem tamanho de efeito. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_residuos(). Para",
-                   "comparar grupos, use comparar_medias(variaveis = ), a PERMANOVA."),
+                   "comparar grupos, use comparar_perfis(), a PERMANOVA."),
            inherits(resultado, "clara_semelhancas") ~
              paste("A PCA descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_proporcoes()."),

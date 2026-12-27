@@ -689,7 +689,7 @@ imprimir_escalonamento <- function(x) {
   cat("\n# Este mapa e os outros caminhos\n")
   print(x$caminhos)
   cat("\nAs figuras: grafico_dispersao(), o mapa, e grafico_residuos(), que confere as distâncias.\n",
-      "O mapa não testa diferenças. Para comparar grupos: comparar_medias(variaveis = ), a PERMANOVA.\n", sep = "")
+      "O mapa não testa diferenças. Para comparar grupos: comparar_perfis(), a PERMANOVA.\n", sep = "")
   cat("Partes do resultado: $variancia $cargas $variaveis $escores $distancia $caminhos $verificacoes",
       "$amostra $dados $distancias $modelo\n")
 }

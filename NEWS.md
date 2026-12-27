@@ -1,3 +1,12 @@
+# clara 0.40.0
+
+Três funções novas, para cada chamada trazer só os argumentos da sua análise. As contas, as tabelas, as figuras e os textos não mudaram.
+
+- `comparar_perfis(variaveis = , grupos = )`: a PERMANOVA, que saiu de `comparar_medias()`.
+- `formar_grupos(variaveis = , metodo = "hierarquico")` ou `metodo = "kmeans"`: os agrupamentos, que saíram de `explorar_semelhancas()`. Ela fica com os mapas: `"pca"`, `"pcoa"` e `"nmds"`.
+- `correlacionar(variavel_x = , variavel_y = , metodo = "pearson")` ou `metodo = "spearman"`: a correlação, que saiu de `relacionar_variaveis()`. O argumento `correlacao` passa a se chamar `metodo`.
+- Os scripts escritos com as versões 0.26.0 a 0.39.0 precisam trocar o nome da função nessas três análises.
+
 # clara 0.39.0
 
 - Escalonamentos (sessão 17 do plano da V1), sem função nova: `explorar_semelhancas(metodo = "pcoa")`, o métrico, e `metodo = "nmds"`, o não métrico.

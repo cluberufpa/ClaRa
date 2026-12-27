@@ -18,12 +18,12 @@ library(clara)
 peixes <- carregar_dados("peixes_morfometria_multivariada")
 
 peixes_divididos <- peixes |>
-  explorar_semelhancas(variaveis        = c(hl, ld, hh, eh, ev, pre, da, dpl, la, ppl, pa, pd),
-                       metodo           = "kmeans",
-                       padronizar       = TRUE,
-                       numero_grupos    = 3,
-                       grupo_conhecido  = especie,
-                       rotulo_conhecido = "a espécie")
+  formar_grupos(variaveis        = c(hl, ld, hh, eh, ev, pre, da, dpl, la, ppl, pa, pd),
+                metodo           = "kmeans",
+                padronizar       = TRUE,
+                numero_grupos    = 3,
+                grupo_conhecido  = especie,
+                rotulo_conhecido = "a espécie")
 peixes_divididos
 
 # Cada linha é um sorteio dos centros. Acima de 1, a tentativa parou numa
@@ -44,14 +44,14 @@ formas <- carregar_dados("crabs_morfometria") |>
          across(ends_with("_mm"), function(x) x - tamanho))
 
 por_forma <- formas |>
-  explorar_semelhancas(variaveis        = c(largura_lobo_frontal_mm, largura_posterior_mm,
-                                            comprimento_carapaca_mm, largura_carapaca_mm,
-                                            profundidade_corpo_mm),
-                       metodo           = "kmeans",
-                       padronizar       = TRUE,
-                       numero_grupos    = 4,
-                       grupo_conhecido  = forma_sexo,
-                       rotulo_conhecido = "a forma e o sexo")
+  formar_grupos(variaveis        = c(largura_lobo_frontal_mm, largura_posterior_mm,
+                                     comprimento_carapaca_mm, largura_carapaca_mm,
+                                     profundidade_corpo_mm),
+                metodo           = "kmeans",
+                padronizar       = TRUE,
+                numero_grupos    = 4,
+                grupo_conhecido  = forma_sexo,
+                rotulo_conhecido = "a forma e o sexo")
 
 textos <- por_forma |>
   escrever_resultados()
@@ -72,12 +72,12 @@ por_forma |>
 # 4. Barbos: quando não há grupos ------------------------------------------
 # A silhueta não passa da que uma nuvem só daria: fica 1, sem dividir.
 barbos_juntos <- carregar_dados("morfometria_barbo") |>
-  explorar_semelhancas(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
-                                         distancia_pre_dorsal, altura_maxima_corpo,
-                                         diametro_horizontal_olho),
-                       metodo        = "kmeans",
-                       padronizar    = TRUE,
-                       numero_grupos = 1)
+  formar_grupos(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
+                                  distancia_pre_dorsal, altura_maxima_corpo,
+                                  diametro_horizontal_olho),
+                metodo        = "kmeans",
+                padronizar    = TRUE,
+                numero_grupos = 1)
 barbos_juntos$sugestao
 
 # 5. Guardar as figuras ----------------------------------------------------

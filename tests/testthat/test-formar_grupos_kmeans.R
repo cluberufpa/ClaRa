@@ -1,12 +1,12 @@
-# explorar_semelhancas(metodo = "kmeans"): contra kmeans() e silhouette(), e
+# formar_grupos(metodo = "kmeans"): contra kmeans() e silhouette(), e
 # contas feitas à mão.
 
 numericas <- function(d) names(d)[vapply(d, is.numeric, logical(1))]
 dividir <- function(dados, variaveis, k, padronizar = TRUE, conhecido = NULL, ...) {
-  eval(bquote(explorar_semelhancas(
-    dados, .(as.call(c(as.name("c"), lapply(variaveis, as.name)))), metodo = "kmeans",
-    padronizar = padronizar, numero_grupos = k,
-    grupo_conhecido = .(if (!is.null(conhecido)) as.name(conhecido)), ...)))
+  eval(bquote(formar_grupos(
+dados, .(as.call(c(as.name("c"), lapply(variaveis, as.name)))), metodo = "kmeans",
+padronizar = padronizar, numero_grupos = k,
+grupo_conhecido = .(if (!is.null(conhecido)) as.name(conhecido)), ...)))
 }
 pelo_r <- function(x, k) {
   set.seed(1)
@@ -152,12 +152,11 @@ test_that("os erros dizem o que fazer", {
   expect_error(dividir(d, medidas, 3, distancia = "euclidiana"), "euclidiana")
   expect_error(dividir(d, medidas, 3, distancia = "manhattan"), "euclidiana")
   expect_error(dividir(d, medidas, 3, ligacao = "ward"), "hierárquico")
-  expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "kmeans",
-                                    padronizar = TRUE), "quantos grupos")
-  expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "kmeans",
-                                    numero_grupos = 2), "padronizar")
+  expect_error(formar_grupos(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "kmeans",
+                             padronizar = TRUE), "quantos grupos")
+  expect_error(formar_grupos(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "kmeans",
+                             numero_grupos = 2), "padronizar")
   expect_error(dividir(d, medidas, 200), "a 199")
-  expect_error(dividir(d, medidas, 3, componentes = 2), "componentes é da PCA")
   repetidas <- data.frame(a = rep(1:4, 10), b = rep(c(2, 1, 4, 3), 10))
   expect_error(dividir(repetidas, c("a", "b"), 6), "4 observações diferentes")
   r <- dividir(d, medidas, 2)
