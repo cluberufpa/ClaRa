@@ -228,7 +228,10 @@ completa, para quem abre o repositório.
 
 Regras que saem desse desenho:
 - Uma variação da mesma pergunta entra como **argumento** do verbo
-  (`variancias_iguais`, `pareado_por`), nunca como função nova.
+  (`variancias_iguais`, `pareado_por`). Uma técnica com pergunta e parâmetros
+  próprios ganha a sua função: não há número fixo de funções, e o que manda é
+  a chamada ser fácil de entender (decisão do professor, 27/12/2026). Sinal de
+  alerta: argumentos que só valem para uma das análises da função.
 - **Uma função, uma figura** (decisão do professor, outubro de 2026): uma
   mesma função não entrega figuras diferentes conforme um argumento `tipo`.
   Cada figura tem o seu nome: `grafico_medias()` (principal),
