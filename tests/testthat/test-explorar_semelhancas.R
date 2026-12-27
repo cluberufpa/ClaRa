@@ -96,6 +96,8 @@ test_that("os textos acompanham o número de componentes", {
   tres <- escrever_resultados(pca_crabs(3))
   expect_match(tres$retencao, "pode ser acaso")
   expect_match(tres$cargas, "Na CP2, todas as correlações ficam abaixo")
+  expect_no_match(tres$cargas, "outras componentes")
+  expect_match(escrever_resultados(pca_crabs(4))$cargas, "outras componentes estão na tabela")
   # Variáveis sorteadas não têm o que resumir.
   set.seed(3)
   ruido <- as.data.frame(matrix(rnorm(400), 100, dimnames = list(NULL, c("a", "b", "c", "d"))))
@@ -118,6 +120,7 @@ test_that("a tabela traz as cargas e a variação explicada", {
                c("Largura posterior (mm)", "Autovalor", "Variação explicada (%)", "Variação acumulada (%)"))
   expect_equal(tabela$CP1[7], "95,8")
   expect_equal(tabela$CP2[8], "98,8")
+  expect_no_match(escrever_resultados(pca_crabs(2))$nota_tabela, "*", fixed = TRUE)
 })
 
 test_that("o mapa usa os eixos, as setas e as cores pedidos", {

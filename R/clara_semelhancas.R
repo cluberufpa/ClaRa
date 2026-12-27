@@ -314,7 +314,9 @@ verificacoes <- tibble(
               kmo < 0.7  ~ "razoável",
               .default   = "bom: as variáveis têm muito em comum"),
     if_else(isoladas == 0, "nenhuma está isolada", "estas não se resumem com as outras"),
-    if_else(maior_r > 0.999, "duas colunas dizem o mesmo e contam em dobro: deixe uma", "sem colunas repetidas"),
+    case_when(maior_r > 0.999 ~ "duas colunas dizem o mesmo e contam em dobro: deixe uma",
+              maior_r > 0.95  ~ "muito alta: duas colunas dizem quase o mesmo",
+              .default        = "sem colunas repetidas"),
     case_when(razao_var <= 10 ~ "variâncias parecidas",
               <<PADRONIZAR>>  ~ "muito diferentes; a padronização desconta isso",
               .default        = "muito diferentes: as de maior variância dominam as componentes"),
@@ -463,7 +465,9 @@ ler_componente <- function(qual) {
          if (nrow(descem) > 0) paste0("diminui com ", listar(descem)), ".")
 }
 texto_cargas <- paste(vapply(head(lidas, 3), ler_componente, character(1)), collapse = " ")
-texto_cargas <- paste(texto_cargas, "Entre parênteses, a correlação da variável com a componente.")
+texto_cargas <- paste0(texto_cargas,
+                       if (length(lidas) > 3) " As cargas das outras componentes estão na tabela.",
+                       " Entre parênteses, a correlação da variável com a componente.")
 
 # 7. Padronizar mudou o resultado?
 descrever <- function(caminho) {
@@ -540,11 +544,11 @@ texto_sintese <- paste0(
 texto_nota_tabela <- paste0(
   "Correlação de cada variável com as componentes principais (CP). Representação: parte da variação da ",
   "variável guardada pelas componentes da tabela. ",
-  if (<<PADRONIZAR>>) "Variáveis padronizadas." else "Variáveis na escala original.", " *n* = ", amostra$usadas, "."
+  if (<<PADRONIZAR>>) "Variáveis padronizadas." else "Variáveis na escala original.", " n = ", amostra$usadas, "."
 )
 texto_legenda_figura <- paste0(
   "Mapa da análise de componentes principais. Cada ponto é uma observação (*n* = ", amostra$usadas,
-  "), e pontos próximos têm valores parecidos. As setas mostram as variáveis mais bem representadas no plano: ",
+  "), e pontos próximos têm valores parecidos. As setas, quando há, são as variáveis mais bem representadas no plano: ",
   "apontam para onde a variável cresce, e setas próximas indicam variáveis que andam juntas. Nos eixos, a ",
   "porcentagem da variação explicada; os escores estão em desvios padrão."
 )
