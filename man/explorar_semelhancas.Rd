@@ -39,7 +39,7 @@ explorar_semelhancas(
 
 \item{grupo_conhecido}{só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta}
 
-\item{rotulo_conhecido}{o nome do grupo conhecido nas figuras e frases, como "a espécie"; sem ele, vai o nome da coluna}
+\item{rotulo_conhecido}{o nome do grupo conhecido nas figuras e frases, como "a espécie", com o artigo; sem ele, vai "a coluna" e o nome dela}
 
 \item{rotulos}{os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna}
 

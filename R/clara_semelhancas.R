@@ -56,7 +56,7 @@
 #' @param ligacao só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão
 #' @param numero_grupos só nos agrupamentos: em quantos grupos dividir, como 3; 1 deixa a árvore inteira; sem padrão
 #' @param grupo_conhecido só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta
-#' @param rotulo_conhecido o nome do grupo conhecido nas figuras e frases, como "a espécie"; sem ele, vai o nome da coluna
+#' @param rotulo_conhecido o nome do grupo conhecido nas figuras e frases, como "a espécie", com o artigo; sem ele, vai "a coluna" e o nome dela
 #' @param rotulos os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna
 #' @param simulacoes quantas vezes repetir o sorteio: o da análise paralela (padrão 500) ou o das nuvens sem grupos (padrão 100)
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
@@ -180,7 +180,7 @@ explorar_semelhancas <- function(dados,
       ligacao          = ligacao,
       numero_grupos    = as.integer(numero_grupos),
       grupo_conhecido  = conhecido,
-      rotulo_conhecido = ou_entao(rotulo_conhecido, conhecido),
+      rotulo_conhecido = ou_entao(rotulo_conhecido, if (!is.null(conhecido)) paste("a coluna", conhecido)),
       simulacoes       = simulacoes,
       analise          = metodo
     )

@@ -145,8 +145,10 @@ test_that("a tabela traz as vinte variáveis que mais separam", {
                                 "Separação (%)"))
   expect_true("Altura ev" %in% tabela$Variável[1:2])
   expect_match(escrever_resultados(r)$nota_tabela, "as 20 que mais separam, de 35")
-  # Com muitos grupos, só as médias, para caber na página.
-  expect_no_match(exibir_resumo(agrupar(peixes, numericas(peixes), 6))$body$dataset[1, 2], "(", fixed = TRUE)
+  # Com muitos grupos, só as médias e um cabeçalho curto, para caber na página.
+  muitos <- exibir_resumo(agrupar(peixes, numericas(peixes), 6))$body$dataset
+  expect_no_match(muitos[1, 2], "(", fixed = TRUE)
+  expect_match(names(muitos)[2], "^1 \\([0-9]+\\)$")
 })
 
 test_that("o dendrograma desenha todas as uniões, o corte e a faixa", {

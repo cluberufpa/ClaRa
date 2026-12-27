@@ -26,7 +26,7 @@ distancias_clara <- list(
 )
 ligacoes_clara <- list(
   ward     = c(r = "ward.D2",  nome = "ligação de Ward"),
-  media    = c(r = "average",  nome = "ligação média (UPGMA)"),
+  media    = c(r = "average",  nome = "ligação média"),
   completa = c(r = "complete", nome = "ligação completa")
 )
 
@@ -494,7 +494,8 @@ alertas <- c(
     paste0("A silhueta ainda é maior em ", sugestao$melhor_corte, " grupos, o último corte avaliado: pode haver mais.")
   },
   if (nrow(sozinhas) > 0) {
-    paste0(contar(nrow(sozinhas), "observação ficou sozinha num grupo", "observações ficaram sozinhas, cada uma num grupo"),
+    paste0(if (nrow(sozinhas) == 1) "Uma observação ficou sozinha num grupo" else
+             paste("Ficaram sozinhas", nrow(sozinhas), "observações, cada uma num grupo"),
            " (", if_else(nrow(sozinhas) == 1, "linha ", "linhas "), juntar(head(sozinhas$linha_da_base, 5)),
            if (nrow(sozinhas) > 5) " e outras", " da base): confira se é erro de medida ou um caso raro.")
   },
@@ -544,6 +545,7 @@ texto_nota_tabela <- paste0(
   "Média", if (com_dp) " (desvio padrão)", " de cada variável",
   if (quantos > 1) paste0(" em cada grupo. Separação: parte da variação da variável que está entre os grupos; ",
                           "não é um teste, porque foram essas variáveis que formaram os grupos"), ".",
+  if (quantos > 3) " No alto, o número de cada grupo e, entre parênteses, quantas observações ele tem.",
   if (mostradas < nrow(variaveis)) paste0(" Na tabela, ", if (quantos > 1) paste0("as ", mostradas, " que mais separam") else
     paste0("as ", mostradas, " primeiras"), ", de ", nrow(variaveis), ".")
 )
@@ -551,7 +553,7 @@ texto_legenda_figura <- paste0(
   "Dendrograma do agrupamento hierárquico de ", amostra$usadas, " observações (<<NOME_DISTANCIA>>, <<NOME_LIGACAO>>",
   if (<<PADRONIZAR>>) ", variáveis padronizadas", "). Quanto mais alta a união, mais diferentes são os grupos que ela junta.",
   if (quantos > 1) paste0(" As cores são os ", quantos, " grupos formados, e a linha tracejada, o corte."),
-  if (!is.null(conhecido)) " Os traços embaixo mostram <<ROTULO_CONHECIDO>> de cada observação, fora da conta."
+  if (!is.null(conhecido)) " Os traços embaixo mostram, para cada observação, <<ROTULO_CONHECIDO>>, fora da conta."
 )
 
 # 13. Todas as frases, numa lista com partes nomeadas.
@@ -576,6 +578,7 @@ list(
 receitas_tabela_resumo$hierarquico <- function(resultado) {
   um_so  <- nrow(resultado$grupos) == 1
   com_dp <- nrow(resultado$grupos) <= 5
+  curto  <- nrow(resultado$grupos) > 3
   paste0('<<NUMEROS>>
 
 # 2. As variáveis da tabela: ', if (um_so) "na ordem da análise" else "as que mais separam os grupos primeiro", ', até vinte.
@@ -590,7 +593,8 @@ tabela <- <<RESULTADO>>$perfil |>
   filter(variavel %in% variaveis$variavel) |>
   mutate(
     variavel = factor(variavel, levels = variaveis$variavel),
-    coluna   = paste0(', if (um_so) '"Todas (n = "' else '"Grupo ", grupo, " (n = "', ', n, ")"),
+    coluna   = paste0(', if (um_so) '"Todas (n = ", n, ")"' else if (!curto) '"Grupo ", grupo, " (n = ", n, ")"' else
+                 'grupo, " (", n, ")"', '),
     texto    = ', if (com_dp)
       'paste0(com_virgula(media, <<CASAS>>), " (", if_else(is.na(dp), "–", com_virgula(dp, <<CASAS>>)), ")")' else
       'com_virgula(media, <<CASAS>>)', '
@@ -604,7 +608,11 @@ tabela <- <<RESULTADO>>$perfil |>
 
 # 4. A tabela no tema escolhido.
 tabela |>
-  <<TEMA>> <<NOTA>>')
+  <<TEMA>>', if (nrow(resultado$grupos) > 2) paste0(' |>
+  # Colunas mais estreitas, para a tabela caber na página.
+  padding(padding.left = 2, padding.right = 2, part = "all") |>
+  fontsize(size = ', if (nrow(resultado$grupos) > 9) 8 else 9, ', part = "all") |>
+  autofit(add_w = 0.03)'), ' <<NOTA>>')
 }
 
 
