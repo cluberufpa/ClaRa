@@ -296,9 +296,11 @@ pressupostos <- valores |>
 #'
 #' Nas contagens de [relacionar_variaveis()] com `familia = ` e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
 #'
+#' Na PCA de [explorar_semelhancas()], é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o *biplot*). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3% vale menos que a mesma distância no de 90%.
+#'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() devolveu
+#' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() ou explorar_semelhancas() devolveu
 #' @param rotulo_x texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -310,6 +312,8 @@ pressupostos <- valores |>
 #' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
 #' @param casas casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos
+#' @param eixos só na PCA: as duas componentes do mapa (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
+#' @param setas só na PCA: quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
 #' @param tamanho_texto tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -344,6 +348,8 @@ grafico_dispersao <- function(resultado,
                               rotulo_cores        = NULL,
                               cores               = c("ocean", "cinza"),
                               casas               = 2,
+                              eixos               = c(1, 2),
+                              setas               = 10,
                               tamanho_texto       = 12,
                               fonte               = c("sans", "serif"),
                               mostrar_codigo      = FALSE) {
@@ -352,9 +358,10 @@ grafico_dispersao <- function(resultado,
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
-  conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem"),
+  conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas"),
                      paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
-                           "correlacao = \"pearson\" ou \"spearman\", e as curvas de modelar_curva()."))
+                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e a PCA de",
+                           "explorar_semelhancas()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
     stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)
   }
@@ -384,6 +391,13 @@ grafico_dispersao <- function(resultado,
     stop("casas aceita um número inteiro, como 1 ou 2.", call. = FALSE)
   }
   vetor_cores <- escolher_cores(cores)
+
+  # O mapa da PCA (em clara_semelhancas.R).
+  if (inherits(resultado, "clara_semelhancas")) {
+    return(grafico_dispersao_pca(
+      resultado, nome_resultado, eixos, setas, rotulo_x, rotulo_y, titulo, explicacao, coluna_cores,
+      rotulo_cores, vetor_cores, tamanho_texto, fonte, mostrar_codigo))
+  }
 
   # As contagens com um preditor numérico (em clara_contagem.R).
   if (inherits(resultado, "clara_contagem")) {

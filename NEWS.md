@@ -1,3 +1,15 @@
+# clara 0.36.0
+
+- Função nova, `explorar_semelhancas()` (sessão 14 do plano da V1; a quinta das cinco permitidas até ela): que observações se parecem, e que variáveis as separam? O primeiro método é a análise de componentes principais (`metodo = "pca"`).
+  - `padronizar = TRUE` ou `FALSE` e `componentes = ` vão sempre escritos. `$caminhos` mostra a CP1 com e sem padronizar; `$retencao`, quantas componentes manteriam a análise paralela e a regra do autovalor maior que 1.
+  - `$verificacoes` traz oito conferências: observações por variável, KMO, variáveis isoladas, colunas quase repetidas, variâncias muito diferentes, eixo geral (tamanho), soma fixa (porcentagens) e observação que domina o mapa. O alerta diz o que fazer em cada caso.
+  - Só entram as linhas completas; as que saem são contadas por variável. Nada é estimado.
+  - Um grupo não entra na conta: só colore os pontos. A PCA não testa diferenças, e `exibir_teste()`, `medir_efeito()` e os gráficos de resíduos dizem isso.
+- `grafico_dispersao()` desenha o mapa da PCA, com os pontos e as setas das variáveis. `eixos = ` escolhe as componentes, e `setas = `, quantas variáveis aparecem (0 tira todas).
+- `grafico_proporcoes()` desenha a variação explicada por componente, com a linha do acaso.
+- O pacote passa a usar o `ggrepel`, para os nomes das variáveis não se cobrirem.
+- Exemplo novo: `exemplos/pca.R`.
+
 # clara 0.35.0
 
 - Regressões de contagem (sessão 13 do plano da V1), sem função nova: em `relacionar_variaveis()`, o argumento `familia = "poisson"` ou `"binomial_negativa"` diz que a resposta é uma contagem.

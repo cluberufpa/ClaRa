@@ -31,6 +31,7 @@
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =
+#    clara_semelhancas.R ........ explorar_semelhancas(): a PCA
 #    clara_qualquer_analise.R ... medir_efeito(), escrever_resultados(),
 #                                 grafico_residuos(), grafico_qq(),
 #                                 salvar_tabelas(), salvar_figuras(),
@@ -63,6 +64,7 @@
 #' @importFrom effectsize eta_squared
 #' @importFrom emmeans emmeans
 #' @importFrom flextable flextable
+#' @importFrom ggrepel geom_text_repel
 #' @importFrom multcompView multcompLetters
 #' @importFrom MASS glm.nb
 #' @importFrom nlme lme

@@ -17,13 +17,15 @@ grafico_dispersao(
   rotulo_cores = NULL,
   cores = c("ocean", "cinza"),
   casas = 2,
+  eixos = c(1, 2),
+  setas = 10,
   tamanho_texto = 12,
   fonte = c("sans", "serif"),
   mostrar_codigo = FALSE
 )
 }
 \arguments{
-\item{resultado}{o que relacionar_variaveis() devolveu, com \code{correlacao = "pearson"} ou \code{"spearman"}, ou o que modelar_curva() devolveu}
+\item{resultado}{o que relacionar_variaveis() devolveu, com \code{correlacao = "pearson"} ou \code{"spearman"}, ou o que modelar_curva() ou explorar_semelhancas() devolveu}
 
 \item{rotulo_x}{texto do eixo x; sem ele, vai o da análise}
 
@@ -47,6 +49,10 @@ grafico_dispersao(
 
 \item{casas}{casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos}
 
+\item{eixos}{só na PCA: as duas componentes do mapa (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira}
+
+\item{setas}{só na PCA: quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações}
+
 \item{tamanho_texto}{tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham}
 
 \item{fonte}{"sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos}
@@ -63,6 +69,8 @@ A figura principal da correlação: cada ponto é uma observação, com uma medi
 Com o resultado de \code{\link[=modelar_curva]{modelar_curva()}}, desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 
 Nas contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com \verb{familia = } e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
+
+Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o \emph{biplot}). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3\% vale menos que a mesma distância no de 90\%.
 
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }

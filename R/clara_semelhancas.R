@@ -1,0 +1,826 @@
+# =============================================================================
+#  ClaRa: explorar semelhanças (várias variáveis de uma vez)
+# =============================================================================
+#
+#  explorar_semelhancas() olha muitas variáveis ao mesmo tempo: que
+#  observações se parecem, e que variáveis as separam? O método é escrito na
+#  chamada, em metodo = . Por enquanto há um:
+#
+#  - "pca": a análise de componentes principais, que resume as variáveis em
+#    poucos eixos e desenha as observações num mapa.
+#
+#  A PCA descreve e não testa. Por isso não há coluna de grupos aqui: um
+#  grupo só colore os pontos, em grafico_dispersao(colorir_por = ). As figuras
+#  são grafico_dispersao() (o mapa, com as setas das variáveis) e
+#  grafico_proporcoes() (a variação que cada componente explica).
+# =============================================================================
+
+
+# A análise --------------------------------------------------------------------
+
+# explorar_semelhancas() -------------------------------------------------------
+#' Que observações se parecem, e que variáveis as separam?
+#'
+#' Reúne várias medidas das mesmas observações (as medidas do corpo de cada peixe, a química de cada amostra de água) e mostra o que elas dizem juntas. Descreve a amostra e não testa diferença nenhuma.
+#'
+#' Com `metodo = "pca"`, faz a análise de componentes principais. Cada componente é uma soma ponderada das variáveis: a primeira (CP1) é a que mais espalha as observações; a segunda (CP2) é a que mais espalha o que sobrou, e assim por diante. Quando as variáveis andam juntas, poucas componentes guardam quase toda a variação.
+#'
+#' Duas escolhas vão sempre escritas:
+#'
+#' - `padronizar = TRUE` dá o mesmo peso a todas as variáveis (a PCA da matriz de correlação). É o que serve a unidades ou escalas diferentes. Com `FALSE` (matriz de covariância), pesa mais a variável que varia mais; só faz sentido quando todas têm a mesma unidade e essa diferença interessa. `$caminhos` mostra as duas lado a lado.
+#' - `componentes = ` diz quantas ler. Comece com 2 e veja `$retencao`: a análise paralela conta as componentes que passam do que o acaso daria, e a regra do autovalor maior que 1 costuma ficar com mais. Nenhuma das duas sabe qual componente interessa: nas medidas do corpo, a primeira costuma ser o tamanho, e a forma aparece nas seguintes, mesmo pequenas.
+#'
+#' Quando não usar: para saber se grupos diferem, use um teste, porque as cores no mapa não testam nada; para prever uma resposta, use [relacionar_variaveis()] ou [prever_ocorrencia()]; com duas variáveis, a correlação basta. Se quase nenhuma variável se correlaciona com outra, não há o que resumir.
+#'
+#' @param dados a tabela, uma linha por observação
+#' @param variaveis as colunas numéricas, três ou mais, como c(comprimento_mm, altura_mm, largura_mm)
+#' @param metodo o método; por enquanto, "pca"
+#' @param padronizar TRUE (matriz de correlação) ou FALSE (matriz de covariância); sem padrão, porque muda o resultado
+#' @param componentes quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão
+#' @param rotulos os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna
+#' @param simulacoes quantas vezes a análise paralela embaralha os dados (padrão 500)
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $: `$variancia` (uma linha por componente: autovalor, proporção da variação, acumulada e o limite do acaso), `$retencao` (quantas componentes cada regra manteria), `$cargas` (variável por componente: o coeficiente, a correlação da variável com a componente e a contribuição em %), `$variaveis` (média, desvio padrão, faltantes e quanto da variável as componentes lidas representam), `$escores` (a posição de cada observação), `$verificacoes`, `$caminhos` (padronizada ou não), `$amostra`, `$dados` e `$modelo` (o de `prcomp()`).
+#'
+#'   A observação sem alguma das variáveis fica de fora, e `$variaveis$faltantes` mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
+#'
+#'   O sinal de uma componente é arbitrário. A ClaRa o fixa: a variável de maior coeficiente fica positiva.
+#'
+#' @examples
+#' # Dez medidas de 100 barbos.
+#' resultado <- morfometria_barbo |>
+#'   explorar_semelhancas(variaveis   = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                        distancia_pre_dorsal, altura_maxima_corpo,
+#'                                        diametro_horizontal_olho),
+#'                        metodo      = "pca",
+#'                        padronizar  = TRUE,
+#'                        componentes = 2)
+#' resultado
+#'
+#' # O mapa: a população só colore os pontos.
+#' resultado |>
+#'   grafico_dispersao(colorir_por  = populacao,
+#'                     rotulo_cores = "População")
+#'
+#' @concept Explorar semelhanças
+#' @export
+explorar_semelhancas <- function(dados,
+                                 variaveis,
+                                 metodo,
+                                 padronizar,
+                                 componentes,
+                                 rotulos        = NULL,
+                                 simulacoes     = 500,
+                                 mostrar_codigo = FALSE) {
+
+  # Guardamos os nomes como o aluno os escreveu.
+  nome_dados <- nome_do_objeto(substitute(dados), padrao = "dados")
+  if (missing(variaveis)) {
+    stop("Diga as variáveis, três ou mais, como variaveis = c(comprimento_mm, altura_mm, largura_mm).",
+         call. = FALSE)
+  }
+  variaveis <- nomes_das_colunas(substitute(variaveis), "variaveis")
+
+  # As escolhas que mudam o resultado não têm padrão: são escritas.
+  if (missing(metodo)) stop("Escreva o método: metodo = \"pca\".", call. = FALSE)
+  metodo <- escolher_opcao(metodo, "pca", "metodo")
+  if (missing(padronizar)) {
+    stop("Escreva padronizar = TRUE (mesmo peso para todas as variáveis; é o que serve a unidades ",
+         "diferentes) ou padronizar = FALSE (pesa mais a que varia mais).", call. = FALSE)
+  }
+  conferir_sim_ou_nao(padronizar, "padronizar")
+  if (missing(componentes)) {
+    stop("Escreva quantas componentes ler, como componentes = 2. Depois, veja em resultado$retencao ",
+         "quantas a análise paralela manteria.", call. = FALSE)
+  }
+  conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
+  if (!numero_inteiro(simulacoes) || simulacoes < 100) {
+    stop("simulacoes aceita um número inteiro a partir de 100, como 500.", call. = FALSE)
+  }
+  conferir_colunas_semelhancas(dados, variaveis, componentes)
+  rotulos <- completar_rotulos(rotulos, variaveis)
+
+  # Rodamos a receita, mostrando o código antes, se o aluno pediu.
+  resultado <- executar_receita(
+    receita = preencher_receita(receita_pca, list(
+      DADOS       = nome_dados,
+      VARIAVEIS   = escrever_colunas(variaveis),
+      PADRONIZAR  = padronizar,
+      MATRIZ      = if (padronizar) "cor" else "cov",
+      NOME_MATRIZ = if (padronizar) "correlação" else "covariância",
+      COMPONENTES = componentes,
+      SIMULACOES  = format(simulacoes, scientific = FALSE)
+    )),
+    objetos        = rlang::set_names(list(dados), nome_dados),
+    pacotes        = c("dplyr", "tidyr"),
+    mostrar_codigo = mostrar_codigo
+  )
+
+  # Anotamos o que foi analisado; as outras funções vão precisar.
+  resultado$nomes <- list(
+    dados       = nome_dados,
+    variaveis   = variaveis,
+    rotulos     = rotulos,
+    metodo      = metodo,
+    padronizar  = padronizar,
+    componentes = as.integer(componentes),
+    simulacoes  = simulacoes,
+    analise     = metodo
+  )
+  structure(resultado, class = "clara_semelhancas")
+}
+
+# TRUE para um número inteiro só, como 2.
+numero_inteiro <- function(x) {
+  is.numeric(x) && length(x) == 1 && is.finite(x) && x == round(x)
+}
+
+# As colunas como código R, em linhas que cabem na tela.
+escrever_colunas <- function(colunas) {
+  linhas <- strwrap(toString(colunas), width = 70)
+  paste0("c(", paste(linhas, collapse = "\n                 "), ")")
+}
+
+# Confere se as colunas existem e se servem à PCA.
+conferir_colunas_semelhancas <- function(dados, variaveis, componentes) {
+  if (!is.data.frame(dados)) stop("dados precisa ser uma tabela.", call. = FALSE)
+  faltam <- setdiff(variaveis, names(dados))
+  if (length(faltam)) {
+    stop("Coluna não encontrada nos dados: ", toString(faltam), ".", call. = FALSE)
+  }
+  if (any(make.names(variaveis) != variaveis)) {
+    stop("Use nomes de coluna sem espaços nem símbolos, como peso_g. Renomeie com rename().",
+         call. = FALSE)
+  }
+  if (anyDuplicated(variaveis)) {
+    stop("A mesma coluna aparece duas vezes: ",
+         toString(unique(variaveis[duplicated(variaveis)])), ".", call. = FALSE)
+  }
+  if (length(variaveis) < 3) {
+    stop("A PCA resume três variáveis ou mais. Com duas, use relacionar_variaveis() com ",
+         "correlacao = \"pearson\".", call. = FALSE)
+  }
+  numericas <- vapply(dados[variaveis], is.numeric, logical(1))
+  if (!all(numericas)) {
+    stop("A PCA pede variáveis numéricas; ", toString(variaveis[!numericas]), " não é. Um grupo ",
+         "não entra na conta: use-o para colorir os pontos, em grafico_dispersao(colorir_por = ).",
+         call. = FALSE)
+  }
+  if (any(vapply(dados[variaveis], function(x) any(is.infinite(x)), logical(1)))) {
+    stop("Há valor infinito numa das variáveis; o logaritmo de zero, por exemplo, dá -Inf. ",
+         "Confira a transformação no preparo.", call. = FALSE)
+  }
+  completas <- stats::complete.cases(dados[variaveis])
+  if (sum(completas) < 5) {
+    faltantes <- colSums(is.na(dados[variaveis]))
+    pior <- names(which.max(faltantes))
+    stop("Só ", sum(completas), " linhas têm todas as variáveis, e a PCA precisa de pelo menos 5.",
+         if (max(faltantes) > 0) paste0(" A coluna com mais valores faltando é ", pior, " (",
+                                        max(faltantes), "): tente sem ela."), call. = FALSE)
+  }
+  constantes <- vapply(dados[completas, variaveis], function(x) diff(range(x)) == 0, logical(1))
+  if (any(constantes)) {
+    stop("Sem variação nas linhas usadas: ", toString(variaveis[constantes]),
+         ". Uma coluna que não varia não separa as observações; tire-a.", call. = FALSE)
+  }
+  maximo <- min(length(variaveis), sum(completas) - 1)
+  if (!numero_inteiro(componentes) || componentes < 1 || componentes > maximo) {
+    stop("componentes aceita um número inteiro de 1 a ", maximo, ", como 2.", call. = FALSE)
+  }
+}
+
+
+# A receita da PCA -------------------------------------------------------------
+
+receita_pca <- '
+# 1. As observações com todas as variáveis. A PCA não aceita valor faltando:
+#    a linha incompleta fica de fora, e nada é estimado no lugar.
+dados_analise <- <<DADOS>> |>
+  as_tibble() |>
+  mutate(linha_da_base = row_number()) |>
+  filter(!if_any(<<VARIAVEIS>>, is.na))
+medidas <- dados_analise |>
+  select(<<VARIAVEIS>>)
+amostra <- tibble(
+  total     = nrow(<<DADOS>>),
+  usadas    = nrow(dados_analise),
+  excluidas = total - usadas
+)
+
+# 2. A PCA. center = TRUE desconta a média de cada variável. scale. = TRUE
+#    também divide pelo desvio padrão (matriz de correlação); FALSE não divide
+#    (matriz de covariância).
+modelo <- prcomp(medidas, center = TRUE, scale. = <<PADRONIZAR>>)
+
+# Com poucas observações, as últimas componentes não têm variação: ficam só as
+# que têm.
+quantas <- sum(modelo$sdev > 1e-8 * modelo$sdev[1])
+nomes_cp <- paste0("CP", seq_len(quantas))
+
+# O sinal de uma componente é arbitrário: o R pode dar o espelho do mapa. Aqui,
+# a variável de maior coeficiente fica sempre positiva.
+sinal <- apply(modelo$rotation, 2, function(v) sign(v[which.max(round(abs(v), 8))]))
+modelo$rotation <- sweep(modelo$rotation, 2, sinal, "*")
+modelo$x        <- sweep(modelo$x, 2, sinal, "*")
+coeficientes <- modelo$rotation[, seq_len(quantas), drop = FALSE]
+escores      <- modelo$x[, seq_len(quantas), drop = FALSE]
+colnames(coeficientes) <- colnames(escores) <- nomes_cp
+
+# 3. Análise paralela: quanto cada componente explicaria só por acaso?
+#    Embaralhar cada coluna em separado desfaz a relação entre as variáveis e
+#    mantém os valores de cada uma. set.seed() faz a conta se repetir igual.
+#    O autovalor é a variância da componente.
+set.seed(1)
+acaso <- replicate(<<SIMULACOES>>, {
+  embaralhadas <- apply(as.matrix(medidas), 2, sample)
+  eigen(<<MATRIZ>>(embaralhadas), symmetric = TRUE, only.values = TRUE)$values[seq_len(quantas)]
+})
+variancia <- tibble(
+  componente   = factor(nomes_cp, levels = nomes_cp),
+  autovalor    = modelo$sdev[seq_len(quantas)]^2,
+  proporcao    = autovalor / sum(autovalor),
+  acumulada    = cumsum(proporcao),
+  limite_acaso = apply(acaso, 1, quantile, probs = 0.95, names = FALSE)
+)
+
+# Quantas componentes cada regra manteria. Na análise paralela, contam as
+# primeiras, enquanto passam do limite do acaso. O autovalor médio é 1 na
+# matriz de correlação.
+autovalor_medio <- sum(variancia$autovalor) / ncol(medidas)
+retencao <- tibble(
+  regra       = c("análise paralela", if (<<PADRONIZAR>>) "autovalor maior que 1" else "autovalor maior que a média"),
+  componentes = c(sum(cumprod(variancia$autovalor > variancia$limite_acaso)),
+                  sum(variancia$autovalor > autovalor_medio))
+)
+
+# 4. As cargas. coeficiente: o peso da variável na soma que forma a componente.
+#    correlacao: da variável com a componente, de -1 a 1, a mais fácil de ler.
+#    contribuicao: a parte da componente que vem da variável, em %.
+correlacoes <- cor(medidas, escores)
+cargas <- as_tibble(coeficientes) |>
+  mutate(variavel = factor(names(medidas), levels = names(medidas))) |>
+  pivot_longer(-variavel, names_to = "componente", values_to = "coeficiente") |>
+  mutate(
+    componente   = factor(componente, levels = nomes_cp),
+    correlacao   = as.vector(t(correlacoes)),
+    contribuicao = 100 * coeficiente^2
+  )
+
+# 5. Cada variável. representacao: a parte da variação dela que as componentes
+#    lidas guardam (a soma das correlações ao quadrado).
+entre_si <- cor(medidas)
+diag(entre_si) <- NA
+variaveis <- tibble(
+  variavel         = factor(names(medidas), levels = names(medidas)),
+  faltantes        = vapply(<<DADOS>>[names(medidas)], function(x) sum(is.na(x)), integer(1), USE.NAMES = FALSE),
+  media            = vapply(medidas, mean, numeric(1), USE.NAMES = FALSE),
+  dp               = vapply(medidas, sd, numeric(1), USE.NAMES = FALSE),
+  maior_correlacao = apply(abs(entre_si), 1, max, na.rm = TRUE),
+  representacao    = rowSums(correlacoes[, seq_len(<<COMPONENTES>>), drop = FALSE]^2)
+)
+
+# 6. O que conferir antes de ler. O KMO vai de 0 a 1 e compara as correlações
+#    com as que sobram quando se descontam as outras variáveis: alto, as
+#    variáveis têm muito em comum. Sem observações bastantes, não se calcula.
+kmo <- NA_real_
+if (nrow(medidas) > ncol(medidas) && rcond(cor(medidas)) > 1e-12) {
+  inversa  <- solve(cor(medidas))
+  parciais <- -inversa / sqrt(outer(diag(inversa), diag(inversa)))
+  diag(parciais) <- NA
+  kmo <- sum(entre_si^2, na.rm = TRUE) /
+    (sum(entre_si^2, na.rm = TRUE) + sum(parciais^2, na.rm = TRUE))
+}
+somas         <- rowSums(medidas)
+soma_fixa     <- all(medidas >= 0) && min(abs(mean(somas) / c(1, 100) - 1)) < 0.1 && sd(somas) / mean(somas) < 0.05
+razao_var     <- max(variaveis$dp)^2 / min(variaveis$dp)^2
+mesmo_sinal   <- max(sum(correlacoes[, 1] > 0), sum(correlacoes[, 1] < 0))
+por_variavel  <- nrow(medidas) / ncol(medidas)
+pesos         <- 100 * sweep(escores[, 1:2]^2, 2, colSums(escores[, 1:2]^2), "/")
+isoladas      <- sum(variaveis$maior_correlacao < 0.3)
+maior_r       <- max(variaveis$maior_correlacao)
+verificacoes <- tibble(
+  verificacao = c("observações por variável", "KMO", "variáveis sem correlação de 0,3 com outra",
+                  "maior correlação entre duas variáveis", "maior variância dividida pela menor",
+                  "variáveis com o mesmo sinal na CP1", "soma das variáveis em cada linha",
+                  "maior peso de uma observação na CP1 ou na CP2 (%)"),
+  valor   = c(por_variavel, kmo, isoladas, maior_r, razao_var, mesmo_sinal, mean(somas), max(pesos)),
+  leitura = c(
+    case_when(por_variavel <= 1 ~ "mais variáveis que observações: o mapa descreve só esta amostra",
+              por_variavel < 5  ~ "poucas observações: as cargas mudam de uma amostra para outra",
+              .default          = "suficientes"),
+    case_when(is.na(kmo) ~ "não se calcula com estes dados",
+              kmo < 0.5  ~ "baixo: as variáveis têm pouco em comum",
+              kmo < 0.7  ~ "razoável",
+              .default   = "bom: as variáveis têm muito em comum"),
+    if_else(isoladas == 0, "nenhuma está isolada", "estas não se resumem com as outras"),
+    if_else(maior_r > 0.999, "duas colunas dizem o mesmo e contam em dobro: deixe uma", "sem colunas repetidas"),
+    case_when(razao_var <= 10 ~ "variâncias parecidas",
+              <<PADRONIZAR>>  ~ "muito diferentes; a padronização desconta isso",
+              .default        = "muito diferentes: as de maior variância dominam as componentes"),
+    if_else(mesmo_sinal == ncol(medidas), "todas crescem juntas: a CP1 é um eixo geral, como o tamanho",
+            "a CP1 separa variáveis em sentidos opostos"),
+    if_else(soma_fixa, "quase fixa, como em porcentagens: são dados de composição", "não é fixa"),
+    if_else(max(pesos) > 30,
+            paste("alto: confira a linha", dados_analise$linha_da_base[which.max(apply(pesos, 1, max))], "da base"),
+            "nenhuma observação domina")
+  )
+)
+
+# 7. A mesma PCA com e sem a padronização: muda muito?
+resumir_pca <- function(padronizada) {
+  pca <- prcomp(medidas, center = TRUE, scale. = padronizada)
+  proporcao <- pca$sdev^2 / sum(pca$sdev^2)
+  tibble(
+    padronizar    = padronizada,
+    matriz        = if_else(padronizada, "correlação", "covariância"),
+    cp1           = proporcao[1],
+    cp2           = proporcao[2],
+    principal_cp1 = names(medidas)[which.max(round(pca$rotation[, 1]^2, 8))],
+    contribuicao  = 100 * max(pca$rotation[, 1]^2)
+  )
+}
+caminhos <- bind_rows(resumir_pca(TRUE), resumir_pca(FALSE))
+
+# 8. Tudo junto, numa lista com partes nomeadas.
+list(
+  variancia    = variancia,
+  retencao     = retencao,
+  cargas       = cargas,
+  variaveis    = variaveis,
+  escores      = bind_cols(select(dados_analise, linha_da_base), as_tibble(escores)),
+  verificacoes = verificacoes,
+  caminhos     = caminhos,
+  amostra      = amostra,
+  dados        = dados_analise,
+  modelo       = modelo
+)
+'
+
+
+# As receitas da PCA para qualquer análise ------------------------------------
+
+# Os marcadores próprios (ver marcadores_da_analise()).
+marcadores_semelhancas <- function(resultado) {
+  if (!inherits(resultado, "clara_semelhancas")) return(list())
+  nomes <- resultado$nomes
+  list(
+    ROTULOS     = escrever_rotulos(nomes$rotulos),
+    PADRONIZAR  = nomes$padronizar,
+    COMPONENTES = nomes$componentes,
+    SIMULACOES  = format(nomes$simulacoes, scientific = FALSE)
+  )
+}
+
+# As frases da PCA.
+receitas_textos$pca <- '
+# 1. Números com vírgula decimal, e o que se repete nas frases.
+com_virgula <- function(x, casas = <<CASAS>>) {
+  formatC(x, format = "f", digits = casas, decimal.mark = ",")
+}
+porcento <- function(x) paste0(com_virgula(100 * x, 1), "%")
+juntar   <- function(x) str_flatten_comma(x, last = " e ")
+contar   <- function(n, um, varios) paste(n, if_else(n == 1, um, varios))
+
+# 2. As peças do resultado que as frases usam.
+rotulos      <- <<ROTULOS>>
+amostra      <- <<RESULTADO>>$amostra
+variancia    <- <<RESULTADO>>$variancia
+retencao     <- <<RESULTADO>>$retencao
+variaveis    <- <<RESULTADO>>$variaveis |>
+  mutate(rotulo = rotulos[as.character(variavel)])
+caminhos     <- <<RESULTADO>>$caminhos |>
+  mutate(principal = rotulos[principal_cp1])
+verificacoes <- <<RESULTADO>>$verificacoes
+valor_de     <- function(qual) verificacoes$valor[verificacoes$verificacao == qual]
+lidas        <- seq_len(<<COMPONENTES>>)
+paralela     <- retencao$componentes[1]
+autovalor    <- retencao$componentes[2]
+
+# 3. A amostra e a escala das variáveis.
+faltas <- variaveis |> filter(faltantes > 0) |> arrange(desc(faltantes)) |> head(3)
+texto_amostra <- paste0(
+  "A análise de componentes principais (PCA) reuniu ", nrow(variaveis), " variáveis de ",
+  amostra$usadas, " observações, ",
+  if (<<PADRONIZAR>>) "padronizadas para terem o mesmo peso (matriz de correlação)." else
+    "na escala original (matriz de covariância).",
+  if (amostra$excluidas > 0) {
+    paste0(" De ", amostra$total, " linhas da base, ",
+           contar(amostra$excluidas, "ficou", "ficaram"), " de fora por falta de alguma variável; as que mais faltaram: ",
+           juntar(paste0(faltas$rotulo, " (", faltas$faltantes, ")")), ".")
+  }
+)
+
+# 4. Quanto cada componente lida explica.
+texto_variancia <- paste0(
+  if (length(lidas) == 1) "A primeira componente (CP1) explicou " else "As componentes explicaram ",
+  if (length(lidas) == 1) porcento(variancia$proporcao[1]) else
+    juntar(paste0(porcento(variancia$proporcao[lidas]), " (", variancia$componente[lidas], ")")),
+  " da variação",
+  if (length(lidas) > 1) paste0(", num total de ", porcento(variancia$acumulada[max(lidas)])), "."
+)
+
+# 5. Por que esse número de componentes.
+texto_retencao <- paste0(
+  "A análise paralela (<<SIMULACOES>> repetições, percentil 95) manteve ",
+  contar(paralela, "componente", "componentes"), ", e a regra do ", retencao$regra[2], ", ", autovalor, ".",
+  case_when(
+    length(lidas) == paralela ~ "",
+    length(lidas) > paralela ~
+      paste0(" Aqui ", if_else(length(lidas) == 1, "foi lida ", "foram lidas "), length(lidas),
+             ": o que passa da análise paralela pode ser acaso, e a leitura se apoia no que as variáveis significam."),
+    .default = paste0(" Aqui ", if_else(length(lidas) == 1, "foi lida 1.", paste0("foram lidas ", length(lidas), ".")))
+  )
+)
+
+# 6. O que cada componente separa: as variáveis com correlação de pelo menos
+#    0,5 com ela, das mais fortes para as mais fracas, até quatro de cada lado.
+#    As frases vão até a terceira componente; a tabela traz as outras.
+ler_componente <- function(qual) {
+  linhas <- <<RESULTADO>>$cargas |>
+    filter(componente == paste0("CP", qual), abs(correlacao) >= 0.5) |>
+    mutate(rotulo = rotulos[as.character(variavel)]) |>
+    arrange(desc(abs(correlacao)))
+  if (nrow(linhas) == 0) {
+    fracas <- <<RESULTADO>>$cargas |>
+      filter(componente == paste0("CP", qual)) |>
+      mutate(rotulo = rotulos[as.character(variavel)])
+    acima  <- slice_max(fracas, correlacao, n = 1, with_ties = FALSE)
+    abaixo <- slice_min(fracas, correlacao, n = 1, with_ties = FALSE)
+    return(paste0("Na CP", qual, ", todas as correlações ficam abaixo de 0,5, sem o sinal; ela opõe sobretudo ", acima$rotulo,
+                  " (", com_virgula(acima$correlacao), ") a ", abaixo$rotulo, " (", com_virgula(abaixo$correlacao), ")."))
+  }
+  listar <- function(lado) {
+    mais <- nrow(lado) - 4
+    citadas <- paste0(head(lado$rotulo, 4), " (", com_virgula(head(lado$correlacao, 4)), ")")
+    if (mais > 0) juntar(c(citadas, paste("mais", mais))) else juntar(citadas)
+  }
+  sobem  <- filter(linhas, correlacao > 0)
+  descem <- filter(linhas, correlacao < 0)
+  paste0("A CP", qual, " ",
+         if (nrow(sobem) > 0) paste0("cresce com ", listar(sobem)),
+         if (nrow(sobem) > 0 && nrow(descem) > 0) " e ",
+         if (nrow(descem) > 0) paste0("diminui com ", listar(descem)), ".")
+}
+texto_cargas <- paste(vapply(head(lidas, 3), ler_componente, character(1)), collapse = " ")
+texto_cargas <- paste(texto_cargas, "Entre parênteses, a correlação da variável com a componente.")
+
+# 7. Padronizar mudou o resultado?
+descrever <- function(caminho) {
+  paste0("a CP1 explica ", porcento(caminho$cp1), ", e a variável que mais pesa nela é ",
+         caminho$principal, " (", com_virgula(caminho$contribuicao, 0), "% da CP1)")
+}
+texto_caminhos <- paste0("Com a matriz de correlação, ", descrever(caminhos[1, ]),
+                         "; com a de covariância, ", descrever(caminhos[2, ]), ".")
+
+# 8. Os alertas: o que pede cuidado nesta PCA.
+eixo_geral <- valor_de("variáveis com o mesmo sinal na CP1") == nrow(variaveis)
+isoladas   <- variaveis |> filter(maior_correlacao < 0.3)
+mal_vistas <- variaveis |> filter(representacao < 0.3)
+kmo        <- valor_de("KMO")
+alertas <- c(
+  if (paralela == 0) {
+    paste("Nenhuma componente passou do que o acaso daria: estas variáveis quase não têm variação em comum,",
+          "e a PCA não as resume.")
+  },
+  if (!<<PADRONIZAR>> && valor_de("maior variância dividida pela menor") > 10) {
+    paste0("As variâncias são muito diferentes, e ", caminhos$principal[2],
+           " domina a CP1 por variar mais, não por ser mais importante. Com unidades diferentes, padronize.")
+  },
+  if (str_detect(verificacoes$leitura[7], "composição")) {
+    paste("As variáveis somam quase um total fixo, como as porcentagens: quando uma sobe, outras descem",
+          "por força da conta. Leia as cargas como trocas entre partes, e não como aumento de cada uma;",
+          "a alternativa é a PCA dos logaritmos centrados (clr).")
+  },
+  if (valor_de("observações por variável") <= 1) {
+    paste("Há mais variáveis que observações. O mapa descreve esta amostra, mas as cargas podem mudar",
+          "muito em outra.")
+  } else if (valor_de("observações por variável") < 5) {
+    "Há menos de 5 observações por variável: as cargas podem mudar de uma amostra para outra."
+  },
+  if (valor_de("maior peso de uma observação na CP1 ou na CP2 (%)") > 30) {
+    paste0("Uma observação só responde por ", com_virgula(valor_de("maior peso de uma observação na CP1 ou na CP2 (%)"), 0),
+           "% de uma das duas primeiras componentes (", str_remove(verificacoes$leitura[8], "alto: confira a "),
+           "): confira o valor e refaça a PCA sem ela para ver se o mapa muda.")
+  },
+  if (valor_de("maior correlação entre duas variáveis") > 0.999) {
+    "Há duas colunas que dizem o mesmo (correlação acima de 0,999), e por isso contam em dobro: deixe uma."
+  },
+  if (nrow(isoladas) > 0) {
+    paste0("Sem correlação de 0,3 com nenhuma outra: ", juntar(isoladas$rotulo),
+           ". A PCA não resume variável isolada; olhe-a em separado.")
+  },
+  if (!is.na(kmo) && kmo < 0.5) {
+    paste0("O KMO é baixo (", com_virgula(kmo, 2), "): as variáveis têm pouco em comum.")
+  },
+  if (eixo_geral && variancia$proporcao[1] > 0.5) {
+    paste0("Todas as variáveis crescem com a CP1: ela é um eixo geral. Em medidas do corpo, é o tamanho, e ",
+           "as diferenças de forma estão nas componentes seguintes, mesmo quando explicam pouco",
+           if (length(lidas) == 1) "; para lê-las, escreva componentes = 2 ou 3", ".")
+  }
+)
+texto_alerta <- paste(alertas, collapse = " ")
+
+# 9. O que a PCA não diz.
+texto_limites <- paste("A PCA descreve esta amostra e não testa diferenças. Grupos separados no mapa são",
+                       "uma pista, e a comparação entre eles pede um teste.")
+
+# 10. Síntese.
+texto_sintese <- paste0(
+  if (length(lidas) == 1) "Uma componente resumiu " else paste("As", length(lidas), "componentes lidas resumiram "),
+  porcento(variancia$acumulada[max(lidas)]), " da variação das ", nrow(variaveis), " variáveis",
+  if (nrow(mal_vistas) > 0) {
+    paste0("; ", if (nrow(mal_vistas) > 4) contar(nrow(mal_vistas), "variável", "variáveis") else juntar(mal_vistas$rotulo),
+           if_else(nrow(mal_vistas) == 1, " ficou", " ficaram"), " pouco ",
+           if_else(nrow(mal_vistas) == 1, "representada", "representadas"), " (menos de 30%)")
+  }, "."
+)
+
+# 11. A nota da tabela e a legenda da figura.
+texto_nota_tabela <- paste0(
+  "Correlação de cada variável com as componentes principais (CP). Representação: parte da variação da ",
+  "variável guardada pelas componentes da tabela. ",
+  if (<<PADRONIZAR>>) "Variáveis padronizadas." else "Variáveis na escala original.", " *n* = ", amostra$usadas, "."
+)
+texto_legenda_figura <- paste0(
+  "Mapa da análise de componentes principais. Cada ponto é uma observação (*n* = ", amostra$usadas,
+  "), e pontos próximos têm valores parecidos. As setas mostram as variáveis mais bem representadas no plano: ",
+  "apontam para onde a variável cresce, e setas próximas indicam variáveis que andam juntas. Nos eixos, a ",
+  "porcentagem da variação explicada; os escores estão em desvios padrão."
+)
+
+# 12. Todas as frases, numa lista com partes nomeadas.
+list(
+  amostra        = texto_amostra,
+  variancia      = texto_variancia,
+  cargas         = texto_cargas,
+  retencao       = texto_retencao,
+  caminhos       = texto_caminhos,
+  alerta         = texto_alerta,
+  limites        = texto_limites,
+  sintese        = texto_sintese,
+  nota_tabela    = texto_nota_tabela,
+  legenda_figura = texto_legenda_figura
+) |>
+  lapply(as.character)
+'
+
+# A tabela de exibir_resumo(): as cargas e, embaixo, a variação explicada.
+receitas_tabela_resumo$pca <- function(resultado) {
+  lidas <- paste0("CP", seq_len(resultado$nomes$componentes))
+  # Com muitas componentes, a tabela não cabe na página; ficam as seis primeiras.
+  if (length(lidas) > 6) lidas <- lidas[1:6]
+  paste0('<<NUMEROS>>
+
+# 2. Uma linha por variável, com a correlação dela com cada componente.
+rotulos <- <<ROTULOS>>
+lidas   <- c(', paste0('"', lidas, '"', collapse = ", "), ')
+linhas  <- <<RESULTADO>>$cargas |>
+  filter(componente %in% lidas) |>
+  transmute(Variável = rotulos[as.character(variavel)], componente, texto = com_virgula(correlacao, <<CASAS>>)) |>
+  pivot_wider(names_from = componente, values_from = texto) |>
+  mutate(`Representação (%)` = com_virgula(100 * <<RESULTADO>>$variaveis$representacao, 1))
+
+# 3. Embaixo, uma linha por medida das componentes.
+medidas <- <<RESULTADO>>$variancia |>
+  filter(componente %in% lidas) |>
+  transmute(
+    componente,
+    Autovalor                = com_virgula(autovalor, 2),
+    `Variação explicada (%)` = com_virgula(100 * proporcao, 1),
+    `Variação acumulada (%)` = com_virgula(100 * acumulada, 1)
+  ) |>
+  pivot_longer(-componente, names_to = "Variável", values_to = "texto") |>
+  pivot_wider(names_from = componente, values_from = texto) |>
+  mutate(`Representação (%)` = "")
+tabela <- bind_rows(linhas, medidas)
+
+# 4. A tabela no tema escolhido, com uma linha antes das medidas.
+tabela |>
+  <<TEMA>> |>
+  hline(i = nrow(linhas)) <<NOTA>>')
+}
+
+
+# As figuras da PCA ------------------------------------------------------------
+
+# O mapa das observações com as setas das variáveis (biplot), chamado por
+# grafico_dispersao(). Pontos e setas ficam na mesma escala de correlação: os
+# escores são divididos pelo desvio padrão da componente, e os dois eixos têm
+# o mesmo comprimento.
+grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotulo_x, rotulo_y,
+                                  titulo, explicacao, coluna_cores, rotulo_cores, vetor_cores,
+                                  tamanho_texto, fonte, mostrar_codigo) {
+  quantas <- nrow(resultado$variancia)
+  if (!is.numeric(eixos) || length(eixos) != 2 || anyNA(eixos) || eixos[1] == eixos[2] ||
+        !all(is.element(eixos, seq_len(quantas)))) {
+    stop("eixos aceita duas componentes diferentes, de 1 a ", quantas, ", como c(1, 2).", call. = FALSE)
+  }
+  if (!numero_inteiro(setas) || setas < 0) {
+    stop("setas aceita um número inteiro: quantas variáveis ganham seta (0 tira todas).", call. = FALSE)
+  }
+  p     <- length(resultado$nomes$variaveis)
+  setas <- min(setas, p)
+  cp    <- paste0("CP", eixos)
+  proporcoes <- formatC(100 * resultado$variancia$proporcao[eixos], format = "f", digits = 1,
+                        decimal.mark = ",")
+  sem_cor <- !is.null(coluna_cores) && anyNA(resultado$dados[[coluna_cores]])
+  texto_explicacao <- paste0(
+    "Pontos: observações; próximos, têm valores parecidos",
+    if (setas > 0) paste0("; setas: ", if (setas < p)
+      paste0("as ", setas, " variáveis mais bem representadas, de ", p) else "as variáveis",
+      ", no sentido em que crescem"),
+    if (!is.null(coluna_cores)) "; as cores não entram na conta", ".")
+
+  preparo <- c(
+    if (!is.null(coluna_cores)) trecho_de_cores(vetor_cores),
+    paste0('
+# Os escores nas duas componentes, em desvios padrão, ao lado dos dados.
+pontos <- <<RESULTADO>>$dados |>
+  mutate(
+    x = <<RESULTADO>>$escores$<<CPX>> / sd(<<RESULTADO>>$escores$<<CPX>>),
+    y = <<RESULTADO>>$escores$<<CPY>> / sd(<<RESULTADO>>$escores$<<CPY>>)',
+    if (!is.null(coluna_cores)) paste0(',
+    <<GRUPOS>> = ', if (sem_cor) 'coalesce(as.character(<<GRUPOS>>), "sem informação") |>
+      factor(levels = c(levels(factor(<<GRUPOS>>)), "sem informação"))' else 'factor(<<GRUPOS>>)'), '
+  )
+# O mapa é um quadrado com o zero no meio, na mesma escala nos dois eixos.
+limite <- 1.05 * max(abs(c(pontos$x, pontos$y)))'),
+    if (setas > 0) '
+# As setas: a correlação de cada variável com as duas componentes, das mais bem
+# representadas no plano para as menos. Todas crescem no mesmo fator, para
+# caberem entre os pontos.
+rotulos  <- <<ROTULOS>>
+variaveis_do_mapa <- <<RESULTADO>>$cargas |>
+  filter(componente %in% c("<<CPX>>", "<<CPY>>")) |>
+  select(variavel, componente, correlacao) |>
+  pivot_wider(names_from = componente, values_from = correlacao) |>
+  transmute(rotulo = rotulos[as.character(variavel)], x = <<CPX>>, y = <<CPY>>) |>
+  slice_max(x^2 + y^2, n = <<SETAS>>, with_ties = FALSE)
+fator <- 0.75 * limite / max(abs(c(variaveis_do_mapa$x, variaveis_do_mapa$y)))
+# O nome fica na ponta da seta. Os pontos sem nome, ao longo dela, fazem os
+# nomes se afastarem das setas.
+nomes_das_setas <- variaveis_do_mapa |>
+  expand_grid(parte = seq(0.4, 1, by = 0.1)) |>
+  mutate(rotulo = if_else(parte == 1, rotulo, ""),
+         x = fator * parte * x, y = fator * parte * y)'
+  )
+  camadas <- c(
+    "ggplot(pontos, aes(x, y))",
+    '  geom_hline(yintercept = 0, colour = "grey80")',
+    '  geom_vline(xintercept = 0, colour = "grey80")',
+    if (is.null(coluna_cores)) '  geom_point(size = 2, alpha = <<TRANSPARENCIA>>, colour = "#2E7D8F")' else
+      '  geom_point(aes(colour = <<GRUPOS>>), size = 2, alpha = <<TRANSPARENCIA>>)',
+    if (setas > 0) c(
+      '  geom_segment(data = variaveis_do_mapa, aes(x = 0, y = 0, xend = fator * x, yend = fator * y),
+               arrow = arrow(length = unit(0.2, "cm")), colour = "grey25")',
+      '  geom_text_repel(data = nomes_das_setas, aes(label = rotulo),
+                  size = <<TAMANHO_MARCAS>>, colour = "grey15", bg.color = "white", bg.r = 0.15,
+                  segment.colour = "grey60", min.segment.length = 0.5, max.overlaps = Inf,
+                  force = 2, max.time = 2, max.iter = 1e5, seed = 1<<FAMILIA_TEXTO>>)'),
+    if (!is.null(coluna_cores)) "  scale_colour_manual(values = cores)",
+    "  scale_x_continuous(labels = numeros_do_eixo)",
+    "  scale_y_continuous(labels = numeros_do_eixo)",
+    "  coord_equal(xlim = c(-limite, limite), ylim = c(-limite, limite))",
+    paste(c("  labs(",
+            if (!is.null(titulo)) '    title    = "<<TITULO>>",',
+            if (explicacao) '    subtitle = "<<EXPLICACAO>>",',
+            if (!is.null(coluna_cores)) '    colour   = "<<ROTULO_CORES>>",',
+            '    x        = "<<ROTULO_X>>",', '    y        = "<<ROTULO_Y>>"', "  )"), collapse = "\n"),
+    '  theme_classic(base_size = <<TAMANHO>><<FAMILIA_TEMA>>) +
+  theme(
+    plot.title          = element_text(colour = "#0F3B5F"),
+    plot.subtitle       = element_text(size = <<TAMANHO_EXPLICACAO>>, colour = "grey30"),
+    plot.title.position = "plot"
+  )'
+  )
+  receita <- paste(c(trimws(c(preparo, trecho_numeros_do_eixo)),
+                     paste0("# A figura, camada por camada.\n", paste(camadas, collapse = " +\n"))),
+                   collapse = "\n\n")
+  # O painel é quadrado e mais estreito que o das outras figuras: linhas curtas.
+  receita <- preencher_receita(receita, list(
+    EXPLICACAO = paste(strwrap(texto_explicacao, width = round(68 * 12 / tamanho_texto)), collapse = "\\n")
+  ))
+  receita <- preencher_receita(receita, c(
+    list(RESULTADO     = nome_resultado,
+         ROTULOS       = escrever_rotulos(resultado$nomes$rotulos),
+         CPX           = cp[1],
+         CPY           = cp[2],
+         SETAS         = setas,
+         GRUPOS        = coluna_cores,
+         ROTULO_CORES  = ou_entao(rotulo_cores, ou_entao(coluna_cores, "")),
+         ROTULO_X      = ou_entao(rotulo_x, paste0(cp[1], " (", proporcoes[1], "% da variação)")),
+         ROTULO_Y      = ou_entao(rotulo_y, paste0(cp[2], " (", proporcoes[2], "% da variação)")),
+         TRANSPARENCIA = if (nrow(resultado$dados) > 1000) 0.25 else 0.7),
+    marcadores_da_figura(titulo, texto_explicacao, tamanho_texto, fonte)
+  ))
+  executar_receita(
+    receita        = receita,
+    objetos        = rlang::set_names(list(resultado), nome_resultado),
+    pacotes        = c("dplyr", "tidyr", "ggplot2", if (setas > 0) "ggrepel"),
+    mostrar_codigo = mostrar_codigo
+  )
+}
+
+# A variação explicada por componente, chamada por grafico_proporcoes(): uma
+# barra por componente e a linha do que o acaso daria.
+grafico_proporcoes_pca <- function(resultado, nome_resultado, titulo, explicacao, mostrar_geral,
+                                   mostrar_contagens, casas, tamanho_texto, fonte, mostrar_codigo) {
+  total <- nrow(resultado$variancia)
+  mostradas <- min(total, 10)
+  texto_explicacao <- paste0(
+    "Barras: variação explicada por componente; em azul-escuro, as lidas",
+    if (mostrar_geral) "; linha: o que o acaso daria (análise paralela)",
+    if (mostradas < total) paste0(". As ", mostradas, " primeiras de ", total), ".")
+  camadas <- c(
+    "ggplot(barras, aes(x = componente, y = 100 * proporcao))",
+    '  geom_col(aes(fill = lida), width = 0.7, show.legend = FALSE)',
+    if (mostrar_geral) c(
+      '  geom_line(aes(y = 100 * acaso, group = 1), colour = "#E76F51", linetype = "dashed", linewidth = 0.8)',
+      '  geom_point(aes(y = 100 * acaso), colour = "#E76F51", size = 2)'),
+    if (mostrar_contagens)
+      '  geom_text(aes(y = 100 * pmax(proporcao<<COM_ACASO>>), label = texto), vjust = -0.7, size = <<TAMANHO_MARCAS>>, colour = "#0F3B5F"<<FAMILIA_TEXTO>>)',
+    '  scale_fill_manual(values = c("TRUE" = "#0F3B5F", "FALSE" = "#B9D3DA"))',
+    '  scale_y_continuous(labels = function(x) paste0(x, "%"), expand = expansion(mult = c(0, 0.12)))',
+    paste(c("  labs(",
+            if (!is.null(titulo)) '    title    = "<<TITULO>>",',
+            if (explicacao) '    subtitle = "<<EXPLICACAO>>",',
+            '    x        = "Componente principal",', '    y        = "Variação explicada"', "  )"),
+          collapse = "\n"),
+    '  theme_classic(base_size = <<TAMANHO>><<FAMILIA_TEMA>>) +
+  theme(
+    plot.title          = element_text(colour = "#0F3B5F"),
+    plot.subtitle       = element_text(size = <<TAMANHO_EXPLICACAO>>, colour = "grey30"),
+    plot.title.position = "plot"
+  )'
+  )
+  receita <- paste0('
+# A proporção da variação em cada componente e a que o acaso daria, na mesma
+# escala: o limite da análise paralela dividido pela variação total.
+barras <- <<RESULTADO>>$variancia |>
+  mutate(
+    acaso = limite_acaso / sum(autovalor),
+    lida  = row_number() <= <<COMPONENTES>>,
+    texto = paste0(formatC(100 * proporcao, format = "f", digits = <<CASAS>>, decimal.mark = ","), "%")
+  ) |>
+  slice_head(n = <<MOSTRADAS>>)
+
+# A figura, camada por camada.
+', paste(camadas, collapse = " +\n"))
+  receita <- preencher_receita(receita, c(
+    list(RESULTADO   = nome_resultado,
+         COMPONENTES = resultado$nomes$componentes,
+         MOSTRADAS   = mostradas,
+         COM_ACASO   = if (mostrar_geral) ", acaso" else "",
+         CASAS       = casas),
+    marcadores_da_figura(titulo, texto_explicacao, tamanho_texto, fonte)
+  ))
+  executar_receita(
+    receita        = receita,
+    objetos        = rlang::set_names(list(resultado), nome_resultado),
+    pacotes        = c("dplyr", "ggplot2"),
+    mostrar_codigo = mostrar_codigo
+  )
+}
+
+
+# Exibição no console ----------------------------------------------------------
+
+#' @export
+print.clara_semelhancas <- function(x, ...) {
+  lidas <- x$nomes$componentes
+
+  # Título, amostra e a escala das variáveis.
+  cat("\nAnálise de componentes principais (PCA) de ", length(x$nomes$variaveis), " variáveis\n", sep = "")
+  cat(x$amostra$usadas, "observações")
+  if (x$amostra$excluidas > 0) {
+    cat(" (", x$amostra$excluidas, " de ", x$amostra$total, " de fora, por falta de alguma variável)", sep = "")
+  }
+  cat("; ", if (x$nomes$padronizar) "variáveis padronizadas (matriz de correlação)" else
+    "variáveis na escala original (matriz de covariância)", "\n", sep = "")
+
+  # A variação explicada e quantas componentes as regras manteriam.
+  cat("\n# Variação explicada\n")
+  print(utils::head(x$variancia, 10))
+  cat("\n# Quantas componentes cada regra manteria (aqui, ", lidas, ")\n", sep = "")
+  print(x$retencao)
+
+  # As cargas lidas, uma coluna por componente.
+  cat("\n# Correlação de cada variável com as componentes lidas\n")
+  mostradas <- paste0("CP", seq_len(min(lidas, 6)))
+  cargas <- tidyr::pivot_wider(
+    x$cargas[is.element(x$cargas$componente, mostradas), c("variavel", "componente", "correlacao")],
+    names_from = "componente", values_from = "correlacao")
+  print(cargas, n = 40)
+
+  cat("\n# O que conferir\n")
+  print(x$verificacoes)
+
+  # O próximo passo e as partes que podem ser abertas com $.
+  cat("\nAs figuras: grafico_dispersao(), o mapa com as setas, e grafico_proporcoes(), a variação explicada.\n",
+      "A PCA não testa diferenças: um grupo só colore os pontos (colorir_por = ).\n", sep = "")
+  cat("Partes do resultado: $variancia $retencao $cargas $variaveis $escores $verificacoes $caminhos",
+      "$amostra $dados $modelo\n")
+
+  invisible(x)
+}

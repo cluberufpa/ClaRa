@@ -56,7 +56,10 @@ e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm ta
 \code{textos$razao} (a razão de taxas), \code{textos$familia} (por que essa
 família), \code{textos$caminhos} (a conclusão nas duas famílias),
 \code{textos$esforco}, \code{textos$influencia}, a nota da tabela do resumo
-(\code{textos$nota_resumo}) e a legenda da figura.
+(\code{textos$nota_resumo}) e a legenda da figura. Na PCA de
+\code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, vêm \code{textos$amostra}, \code{textos$variancia},
+\code{textos$cargas}, \code{textos$retencao}, \code{textos$caminhos} (com e sem
+padronizar), \code{textos$alerta}, \code{textos$limites} e \code{textos$sintese}.
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

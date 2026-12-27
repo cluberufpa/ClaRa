@@ -56,6 +56,8 @@ inclinação com o intervalo e a letra, e o R²;
 \item \strong{contagens}: uma linha por categoria, com n, o total contado, o esforço,
 os zeros e a contagem média ou taxa estimada, com o intervalo e a letra;
 com preditor numérico, a estimativa no mínimo, na mediana e no máximo;
+\item \strong{PCA}: uma linha por variável, com a correlação dela com cada componente
+lida (até seis); embaixo, o autovalor e a variação explicada;
 \item \strong{descrição}: uma linha por variável e grupo, com a medida escolhida em
 \code{\link[=descrever_variaveis]{descrever_variaveis()}}; nas frequências, uma linha por categoria, com a
 contagem e a porcentagem.

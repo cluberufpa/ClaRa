@@ -19,7 +19,7 @@ grafico_proporcoes(
 )
 }
 \arguments{
-\item{resultado}{o que comparar_proporcoes() devolveu, ou descrever_variaveis() com medida = "frequencias"}
+\item{resultado}{o que comparar_proporcoes() devolveu, descrever_variaveis() com medida = "frequencias" ou explorar_semelhancas()}
 
 \item{evento}{a categoria em destaque, entre aspas; sem ela, vale a de comparar_proporcoes() e, se lá também não houver, a figura mostra todas as categorias}
 
@@ -29,7 +29,7 @@ grafico_proporcoes(
 
 \item{explicacao}{TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo}
 
-\item{mostrar_geral}{TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com \code{referencia}, desenha a proporção esperada; nos pares, a linha que liga as duas medidas}
+\item{mostrar_geral}{TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com \code{referencia}, desenha a proporção esperada; nos pares, a linha que liga as duas medidas; na PCA, a linha do acaso}
 
 \item{mostrar_contagens}{TRUE (padrão) escreve ao lado de cada ponto a porcentagem e a contagem}
 
@@ -53,6 +53,8 @@ Quando a comparação é com uma referência, sem grupos, a figura mostra a prop
 Os intervalos dizem o quanto cada proporção ainda pode variar: com grupos pequenos, eles ficam largos, e um teste sem evidência de diferença não mostra que as proporções sejam iguais.
 
 Nas frequências de descrever_variaveis(), que não têm intervalo de confiança, a figura é de barras: a porcentagem de cada categoria ou, com classes, um histograma, com um painel por grupo.
+
+Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, cada barra é a variação que uma componente explica, até a décima, e a linha tracejada é o que o acaso daria, pela análise paralela: interessam as barras que passam dela.
 }
 \examples{
 # Fraude na venda de espadarte por local (Dufflocq et al., 2022).

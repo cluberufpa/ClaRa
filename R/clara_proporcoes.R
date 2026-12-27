@@ -556,12 +556,14 @@ teste <- tibble(
 #'
 #' Nas frequências de descrever_variaveis(), que não têm intervalo de confiança, a figura é de barras: a porcentagem de cada categoria ou, com classes, um histograma, com um painel por grupo.
 #'
-#' @param resultado o que comparar_proporcoes() devolveu, ou descrever_variaveis() com medida = "frequencias"
+#' Na PCA de [explorar_semelhancas()], cada barra é a variação que uma componente explica, até a décima, e a linha tracejada é o que o acaso daria, pela análise paralela: interessam as barras que passam dela.
+#'
+#' @param resultado o que comparar_proporcoes() devolveu, descrever_variaveis() com medida = "frequencias" ou explorar_semelhancas()
 #' @param evento a categoria em destaque, entre aspas; sem ela, vale a de comparar_proporcoes() e, se lá também não houver, a figura mostra todas as categorias
 #' @param rotulo_grupos texto do eixo dos grupos (ou das categorias, com `referencia`); sem ele, vai o de comparar_proporcoes()
 #' @param titulo título da figura (padrão: sem título)
 #' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
-#' @param mostrar_geral TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com `referencia`, desenha a proporção esperada; nos pares, a linha que liga as duas medidas
+#' @param mostrar_geral TRUE (padrão) desenha a proporção do evento no conjunto, com o seu intervalo (só com um evento em destaque); com `referencia`, desenha a proporção esperada; nos pares, a linha que liga as duas medidas; na PCA, a linha do acaso
 #' @param mostrar_contagens TRUE (padrão) escreve ao lado de cada ponto a porcentagem e a contagem
 #' @param casas casas decimais das porcentagens escritas (padrão 1)
 #' @param tamanho_texto tamanho base do texto (padrão 12); as marcas e a explicação acompanham
@@ -606,7 +608,7 @@ grafico_proporcoes <- function(resultado,
 
   # Este gráfico desenha o resultado de comparar_proporcoes() e as frequências
   # de descrever_variaveis().
-  if (!identical(resultado$nomes$analise, "descricao_frequencias")) {
+  if (!is.element(ou_entao(resultado$nomes$analise, ""), c("descricao_frequencias", "pca"))) {
     conferir_resultado(resultado, "clara_proporcoes",
                        "grafico_proporcoes() desenha o resultado de comparar_proporcoes().")
   }
@@ -620,6 +622,18 @@ grafico_proporcoes <- function(resultado,
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   if (!is.numeric(casas) || length(casas) != 1 || casas < 0) {
     stop("casas aceita um número inteiro, como 0 ou 1.", call. = FALSE)
+  }
+
+  # A variação explicada por componente (em clara_semelhancas.R).
+  if (resultado$nomes$analise == "pca") {
+    if (!is.null(evento) || !is.null(rotulo_grupos)) {
+      stop("Na PCA, a figura mostra a variação de cada componente: tire evento e rotulo_grupos.",
+           call. = FALSE)
+    }
+    return(grafico_proporcoes_pca(
+      resultado, nome_resultado, titulo, explicacao, mostrar_geral, mostrar_contagens, casas,
+      tamanho_texto, fonte, mostrar_codigo
+    ))
   }
 
   # As frequências de descrever_variaveis() são desenhadas em barras.
