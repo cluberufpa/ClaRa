@@ -344,6 +344,8 @@ pressupostos <- valores |>
 #'
 #' Com o resultado de [modelar_curva()], desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 #'
+#' Na regressão múltipla de [modelar_resposta()], há um painel por preditor numérico. Cada ponto é a observação sem o efeito dos outros preditores, a linha é o efeito daquele preditor, com os outros na média, e no alto vão o coeficiente e o p. Os preditores de categorias não têm painel: estão na tabela dos coeficientes.
+#'
 #' Nas contagens de [relacionar_variaveis()] com `familia = ` e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
 #'
 #' Na PCA de [explorar_semelhancas()], é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o *biplot*). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3% vale menos que a mesma distância no de 90%.
@@ -354,7 +356,7 @@ pressupostos <- valores |>
 #'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que correlacionar(), modelar_curva(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
+#' @param resultado o que correlacionar(), modelar_curva(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
 #' @param rotulo_x texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -415,9 +417,10 @@ grafico_dispersao <- function(resultado,
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
   conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas",
-                                  "clara_permanova"),
+                                  "clara_permanova", "clara_multipla"),
                      paste("grafico_dispersao() desenha a correlação de correlacionar(), as curvas de",
-                           "modelar_curva() e os mapas de explorar_semelhancas(), formar_grupos() e",
+                           "modelar_curva(), os preditores de modelar_resposta() e os mapas de",
+                           "explorar_semelhancas(), formar_grupos() e",
                            "comparar_perfis()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
     stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)
@@ -462,6 +465,14 @@ grafico_dispersao <- function(resultado,
   # As contagens com um preditor numérico (em clara_contagem.R).
   if (inherits(resultado, "clara_contagem")) {
     return(grafico_dispersao_contagem(
+      resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
+      mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
+      tamanho_texto, fonte, mostrar_codigo))
+  }
+
+  # Vários preditores, um painel para cada (em clara_multipla.R).
+  if (inherits(resultado, "clara_multipla")) {
+    return(grafico_dispersao_multipla(
       resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
       mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
       tamanho_texto, fonte, mostrar_codigo))

@@ -60,6 +60,8 @@ confiança, W e p;
 o desvio padrão, a referência, o qui-quadrado (ou z, no Bonett) e p;
 \item \strong{regressão}: os coeficientes (intercepto e inclinação), com o erro
 padrão, o intervalo de confiança, t e p;
+\item \strong{regressão múltipla}: os coeficientes, um por preditor ou categoria, com o
+intervalo de confiança, o coeficiente padronizado (β), t e p;
 \item \strong{retas por grupo}: o F, os GL e o p das inclinações e, se elas não
 diferem, das alturas;
 \item \strong{correlação}: n, o coeficiente (r ou ρ), o intervalo de confiança e p

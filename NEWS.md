@@ -1,3 +1,14 @@
+# clara 0.41.0
+
+- Função nova, `modelar_resposta()` (sessão 18 do plano da V1): a regressão linear múltipla, com dois ou mais preditores, numéricos ou de categorias.
+  - `referencia = c(especie = "Adelie")` vai sempre escrita quando há um preditor de categorias.
+  - `$preditores` traz o teste de cada um com os outros no modelo, o R² parcial e o VIF (nas categorias, o GVIF na mesma régua). O texto diz o que fazer quando o VIF é alto.
+  - `$caminhos` põe lado a lado cada coeficiente com os outros preditores, sem eles, com o p robusto (HC3) e sem a linha de maior distância de Cook.
+  - Não há seleção automática: `$comparacao` mostra o R² ajustado e o AIC do modelo sem cada preditor, e a escolha é de quem conhece o assunto.
+  - São recusados, com a explicação: coluna constante, preditor que já está inteiro nos outros, categorias demais ou com menos de 3 observações, e poucas linhas para os coeficientes.
+- `grafico_dispersao()` desenha um painel por preditor numérico, com os outros na média.
+- Exemplo novo: `exemplos/regressao_multipla.R`.
+
 # clara 0.40.0
 
 Três funções novas, para cada chamada trazer só os argumentos da sua análise. As contas, as tabelas, as figuras e os textos não mudaram.

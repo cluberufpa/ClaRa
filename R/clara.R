@@ -25,6 +25,7 @@
 #    clara_variancias.R ......... comparar_variancias(): uma e duas variâncias
 #    clara_regressao.R .......... relacionar_variaveis(), grafico_reta()
 #    clara_retas.R .............. uma reta por grupo: grupos =
+#    clara_multipla.R ........... modelar_resposta(): vários preditores juntos
 #    clara_correlacao.R ......... correlacionar(), grafico_dispersao()
 #    clara_contagem.R ......... as contagens: familia =
 #    clara_curvas.R ............. modelar_curva(): seis curvas com nome

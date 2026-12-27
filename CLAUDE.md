@@ -34,6 +34,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_fatores_parcelas.R    as parcelas subdivididas (parcela = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
+    clara_multipla.R            modelar_resposta(): vários preditores juntos
     clara_correlacao.R          correlacionar() e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_semelhancas.R         explorar_semelhancas(): a PCA, a PCoA e o NMDS
@@ -69,6 +70,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     escalonamentos.R            PCoA e NMDS (macroinvertebrados, pinguins)
     permanova.R                 PERMANOVA (macroinvertebrados, barbos, trutas)
     curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
+    regressao_multipla.R        vários preditores (barbo, pinguins, camarão)
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)

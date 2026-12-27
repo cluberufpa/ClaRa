@@ -49,6 +49,8 @@ médio, que leva a letra;
 de variação (CV);
 \item \strong{regressão}: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 padrão dos resíduos e o teste F);
+\item \strong{regressão múltipla}: uma linha por preditor, com o teste F, o R² parcial
+e o VIF;
 \item \strong{retas por grupo}: uma linha por grupo, com n, o intercepto, a
 inclinação com o intervalo e a letra, e o R²;
 \item \strong{correlação}: uma linha por variável, com média ± desvio padrão

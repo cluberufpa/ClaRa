@@ -30,6 +30,7 @@
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 #' - **variâncias**: a razão dos desvios padrão, a das variâncias e a dos CV. Não há faixas de "pequeno" e "grande" para elas: a leitura diz a diferença em porcentagem.
 #' - **regressão**: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
+#' - **regressão múltipla**: R² do modelo e R² parcial de cada preditor, a parte do que os outros deixaram sem explicar que ele explica.
 #' - **retas por grupo**: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
 #' - **contagens** (`familia = `): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.
@@ -121,7 +122,10 @@ receitas_efeito <- list()
 #'   [descrever_variaveis()], que não testa nada, vêm `textos$amostra`,
 #'   `textos$descricao`, `textos$alerta`, `textos$sintese`, a nota da tabela
 #'   e a legenda da figura. Em [modelar_curva()], vêm também `textos$equacao`,
-#'   `textos$ajuste` e `textos$extremos`. Nas contagens (`familia = `), vêm
+#'   `textos$ajuste` e `textos$extremos`. Em [modelar_resposta()],
+#'   `textos$coeficientes`, `textos$sem_evidencia`, `textos$colinearidade`,
+#'   `textos$caminhos` (sem os outros e com eles), `textos$selecao`,
+#'   `textos$limites` e `textos$nota_resumo`. Nas contagens (`familia = `), vêm
 #'   `textos$razao` (a razão de taxas), `textos$familia` (por que essa
 #'   família), `textos$caminhos` (a conclusão nas duas famílias),
 #'   `textos$esforco`, `textos$influencia`, a nota da tabela do resumo
@@ -396,6 +400,8 @@ receitas_qq       <- list()
 #'   o desvio padrão, a referência, o qui-quadrado (ou z, no Bonett) e p;
 #' - **regressão**: os coeficientes (intercepto e inclinação), com o erro
 #'   padrão, o intervalo de confiança, t e p;
+#' - **regressão múltipla**: os coeficientes, um por preditor ou categoria, com o
+#'   intervalo de confiança, o coeficiente padronizado (β), t e p;
 #' - **retas por grupo**: o F, os GL e o p das inclinações e, se elas não
 #'   diferem, das alturas;
 #' - **correlação**: n, o coeficiente (r ou ρ), o intervalo de confiança e p
@@ -526,6 +532,8 @@ exibir_teste <- function(resultado,
 #'   de variação (CV);
 #' - **regressão**: o ajuste do modelo numa linha (n, R², R² ajustado, erro
 #'   padrão dos resíduos e o teste F);
+#' - **regressão múltipla**: uma linha por preditor, com o teste F, o R² parcial
+#'   e o VIF;
 #' - **retas por grupo**: uma linha por grupo, com n, o intercepto, a
 #'   inclinação com o intervalo e a letra, e o R²;
 #' - **correlação**: uma linha por variável, com média ± desvio padrão
