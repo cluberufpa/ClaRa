@@ -38,6 +38,8 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_semelhancas.R         explorar_semelhancas(): a PCA
     clara_agrupamentos.R        o hierárquico, o k-means e grafico_dendrograma()
+    clara_escalonamentos.R      a PCoA, o NMDS e as distâncias entre espécies
+    clara_medias_permanova.R    a PERMANOVA: comparar_medias(variaveis = )
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -64,6 +66,8 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     pca.R                       PCA (caranguejos, Lago Vitória, truta-do-lago)
     agrupamentos.R              dendrograma (presas marinhas, caranguejos)
     kmeans.R                    k-means (três peixes, caranguejos, barbos)
+    escalonamentos.R            PCoA e NMDS (macroinvertebrados, pinguins)
+    permanova.R                 PERMANOVA (macroinvertebrados, barbos, trutas)
     curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
@@ -217,6 +221,8 @@ completa, para quem abre o repositório.
 | Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
 | Que observações formam grupos? | `explorar_semelhancas(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
 | Como dividir muitas observações em grupos? | `explorar_semelhancas(metodo = "kmeans")` | `grafico_dispersao()` | nenhum; k-means, v0.38.0 |
+| Que observações se parecem, pela distância que eu escolher? | `explorar_semelhancas(metodo = "pcoa" ou "nmds")` | `grafico_dispersao()`, `grafico_residuos()` | nenhum; escalonamentos, v0.39.0 |
+| Os grupos diferem em várias variáveis juntas? | `comparar_medias(variaveis = )` | `grafico_dispersao()`, `grafico_boxplot()` | PERMANOVA com a dispersão, v0.39.0 |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -488,6 +494,20 @@ Regras que saem desse desenho:
   - o centro no mapa é a média dos escores do grupo, igual à projeção do centro;
   - o que o método supõe (grupos arredondados, parecidos em tamanho e
     espalhamento) se confere em `$verificacoes`, com avisos e sem teste.
+- Escalonamentos e PERMANOVA (27/12/2026, v0.39.0), sem função nova:
+  - PCoA e NMDS são `metodo` de `explorar_semelhancas()`: a pergunta é a mesma da PCA.
+    A PERMANOVA é `comparar_medias(variaveis = )`: é a ANOVA de um fator com muitas
+    respostas, e a soma de quadrados da euclidiana é a soma das ANOVAs;
+  - `trecho_distancia()`, `trecho_pcoa` e `trecho_variaveis_no_mapa` servem aos
+    escalonamentos, ao hierárquico com espécies e à PERMANOVA;
+  - com Bray-Curtis, as colunas se chamam "variáveis" nas frases (podem ser ácidos
+    graxos); só com Jaccard, "espécies";
+  - no hierárquico com espécies, a nuvem sem grupos é sorteada nos eixos da PCoA, e
+    não há Ward;
+  - o contorno é a envoltória dos pontos, e não uma elipse de confiança;
+  - um fator só. Blocos, medidas repetidas e interação pedem permutação restrita e
+    ficam para depois da V1: são recusados com a explicação;
+  - `p_minimo` é o p corrigido do melhor sorteio possível de cada par.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

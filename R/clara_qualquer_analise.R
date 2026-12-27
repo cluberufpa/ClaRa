@@ -25,6 +25,7 @@
 #' - **ANOVA**: η² é a fração da variação da resposta que acompanha os grupos; ω² corrige o exagero do η² em amostras pequenas.
 #' - **ANOVA com subamostras**: η² e ω² das médias por unidade e a correlação intraclasse, a parte da variação dentro dos grupos que está entre as unidades.
 #' - **parcelas subdivididas**: η² parcial, cada efeito sobre o erro do seu teste, e η² generalizado, sobre os dois erros juntos, que permite comparar os efeitos entre si.
+#' - **PERMANOVA**: R², a parte da variação das distâncias que está entre os grupos, e ω², descontado o acaso.
 #' - **teste t**: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 #' - **medianas**: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 #' - **variâncias**: a razão dos desvios padrão, a das variâncias e a dos CV. Não há faixas de "pequeno" e "grande" para elas: a leitura diz a diferença em porcentagem.
@@ -132,7 +133,10 @@ receitas_efeito <- list()
 #'   `textos$grupos`, `textos$perfil`, `textos$conhecido`, `textos$arvore` e
 #'   `textos$caminhos` (as outras ligações). No k-means, em lugar de
 #'   `textos$arvore`, vêm `textos$comecos` (os centros sorteados) e
-#'   `textos$forma` (o que o método supõe dos grupos).
+#'   `textos$forma` (o que o método supõe dos grupos). Na PCoA e no NMDS,
+#'   `textos$ajuste` (a variação dos eixos ou o stress). Na PERMANOVA,
+#'   `textos$dispersao`, `textos$conclusao` (as duas respostas juntas) e
+#'   `textos$pseudorreplicacao`, que não é para o artigo.
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -243,6 +247,8 @@ receitas_textos <- list()
 #' Resíduos contra os valores ajustados (as médias dos grupos): cada grupo forma uma faixa vertical. Faixas de alturas parecidas indicam variâncias parecidas; uma faixa muito mais alta que as outras pede cautela. O gráfico completa o teste de Levene: o teste dá um p, o gráfico mostra qual grupo se afasta e quanto.
 #'
 #' Na regressão, os ajustados são os valores da reta e os resíduos formam uma nuvem só, com uma curva que a acompanha: pontos espalhados em torno do zero indicam que a reta serve; uma curva em U pede outro modelo, e um funil (a nuvem abrindo) indica variância que muda ao longo da reta, o que o Breusch-Pagan testa. Nas curvas de [modelar_curva()], a leitura é a mesma; na potência, os resíduos são os da reta dos logaritmos.
+#'
+#' Na PCoA e no NMDS de [explorar_semelhancas()], confere o mapa: um ponto por par de observações, com a distância medida e a que ficou no mapa (o diagrama de Shepard).
 #'
 #' Nas contagens, os resíduos são os quantílicos: se a família descreve bem os dados, eles se espalham como uma normal padrão, quase todos entre -3 e 3.
 #'
@@ -529,6 +535,9 @@ exibir_teste <- function(resultado,
 #'   com preditor numérico, a estimativa no mínimo, na mediana e no máximo;
 #' - **PCA**: uma linha por variável, com a correlação dela com cada componente
 #'   lida (até seis); embaixo, o autovalor e a variação explicada;
+#' - **PCoA e NMDS**: uma linha por variável, com a correlação dela com cada eixo,
+#'   das mais bem representadas no mapa (até vinte);
+#' - **PERMANOVA**: uma linha por grupo, com o n, o espalhamento e a letra dos pares;
 #' - **agrupamentos**: uma linha por variável, das que mais separam os grupos para
 #'   as que menos (até vinte), com a média em cada grupo formado;
 #' - **descrição**: uma linha por variável e grupo, com a medida escolhida em
@@ -615,7 +624,8 @@ exibir_resumo <- function(resultado,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
     pacotes           = c("dplyr",
                           if (inherits(resultado, c("clara_fatores", "clara_proporcoes")) ||
-                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca", "hierarquico", "kmeans"))) "tidyr",
+                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca", "hierarquico", "kmeans",
+                                                                      "pcoa", "nmds"))) "tidyr",
                           "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()

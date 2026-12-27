@@ -1,3 +1,20 @@
+# clara 0.39.0
+
+- Escalonamentos (sessão 17 do plano da V1), sem função nova: `explorar_semelhancas(metodo = "pcoa")`, o métrico, e `metodo = "nmds"`, o não métrico.
+  - `distancia`, `dimensoes` e, conforme a distância, `padronizar` ou `transformar` vão sempre escritos.
+  - A PCoA relata os autovalores negativos; com a euclidiana, dá o mesmo mapa da PCA. O NMDS traz o stress, com a leitura, e avisa quando não converge, quando há poucas observações e quando o stress perto de zero é um mapa degenerado.
+  - `$caminhos` compara o mapa com o do outro método (Procrustes) e com outro número de dimensões. `grafico_residuos()` desenha a distância no mapa contra a medida.
+- Distâncias novas: `"bray_curtis"`, com `transformar = "raiz"` ou `"nenhuma"`, e `"jaccard"`, só pela presença. Servem também ao agrupamento hierárquico, sem Ward e com a PCoA no mapa. Valores negativos, linhas só com zeros e variáveis padronizadas são recusados, com o que fazer.
+- PERMANOVA em `comparar_medias(variaveis = , grupos = )`: os grupos diferem quando se olham todas as variáveis juntas?
+  - `distancia`, `permutacoes` e `semente` vão sempre escritos.
+  - A dispersão (`betadisper()`) é testada junto, e `$conclusao` junta as duas respostas: posição, espalhamento, as duas ou nenhuma.
+  - `unidade = ` faz a média das subamostras e sorteia as unidades; `$caminhos` mostra ao lado a pseudorreplicação. Medidas repetidas, blocos e dois fatores ainda não entram.
+  - Os pares trazem o p corrigido e o menor p que o par poderia ter: com 3 contra 3, ele não desce de 0,1.
+- `grafico_dispersao()` ganha `contorno = `, que cerca os pontos de cada grupo; `grafico_boxplot()` desenha o espalhamento da PERMANOVA.
+- `variaveis = starts_with("n_")` pega todas as colunas com o mesmo começo de nome.
+- O pacote passa a usar o `vegan`.
+- Exemplos novos: `exemplos/escalonamentos.R` e `exemplos/permanova.R`.
+
 # clara 0.38.0
 
 - Agrupamento por k-means (sessão 16 do plano da V1), sem função nova: `explorar_semelhancas(metodo = "kmeans")`.

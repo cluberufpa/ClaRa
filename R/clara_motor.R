@@ -315,6 +315,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
     identical(resultado$nomes$analise, "hierarquico") ~ "grafico_dendrograma()",
     inherits(resultado, "clara_semelhancas") ~ "grafico_dispersao()",
+    inherits(resultado, "clara_permanova") ~ "grafico_dispersao()",
     inherits(resultado, "clara_contagem") && resultado$nomes$numerico ~ "grafico_dispersao()",
     inherits(resultado, "clara_contagem") ~ "grafico_medias()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
@@ -342,9 +343,16 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
            identical(resultado$nomes$analise, "kmeans") ~
              paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados() e grafico_dispersao()."),
+           is.element(ou_entao(resultado$nomes$analise, ""), c("pcoa", "nmds")) ~
+             paste("O mapa das distâncias descreve e não faz teste: não há p nem tamanho de efeito. Use",
+                   "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_residuos(). Para",
+                   "comparar grupos, use comparar_medias(variaveis = ), a PERMANOVA."),
            inherits(resultado, "clara_semelhancas") ~
              paste("A PCA descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_proporcoes()."),
+           inherits(resultado, "clara_permanova") ~
+             paste("A PERMANOVA tira o p de permutações e não supõe resíduos normais: o que conferir é o",
+                   "espalhamento dos grupos, em grafico_boxplot() e em resultado$dispersao."),
            nome_funcao == "medir_efeito" && inherits(resultado, "clara_curva") ~
              paste("Numa curva, os próprios parâmetros, com o intervalo de confiança, dizem o",
                    "tamanho do que se mediu: veja resultado$coeficientes e, para o R²,",

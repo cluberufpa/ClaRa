@@ -27,8 +27,10 @@
 
 # As distâncias e as ligações, com o nome no R e o das frases.
 distancias_clara <- list(
-  euclidiana = c(r = "euclidean", nome = "distância euclidiana"),
-  manhattan  = c(r = "manhattan", nome = "distância de Manhattan")
+  euclidiana   = c(r = "euclidean", nome = "distância euclidiana"),
+  manhattan    = c(r = "manhattan", nome = "distância de Manhattan"),
+  bray_curtis  = c(r = "bray",      nome = "distância de Bray-Curtis"),
+  jaccard      = c(r = "jaccard",   nome = "distância de Jaccard")
 )
 ligacoes_clara <- list(
   ward     = c(r = "ward.D2",  nome = "ligação de Ward"),
@@ -39,10 +41,6 @@ ligacoes_clara <- list(
 # Confere a distância, a ligação e o número de grupos, que não têm padrão:
 # mudam o resultado e por isso vão escritos.
 conferir_escolhas_hierarquico <- function(distancia, ligacao, numero_grupos, usadas) {
-  if (is.null(distancia)) {
-    stop("Escreva a distância: distancia = \"euclidiana\" (a de todo dia, em linha reta) ou ",
-         "\"manhattan\" (a soma das diferenças).", call. = FALSE)
-  }
   if (is.null(ligacao)) {
     stop("Escreva a ligação, a regra que mede a distância entre dois grupos: ligacao = \"ward\" ",
          "(grupos compactos), \"media\" ou \"completa\".", call. = FALSE)
@@ -55,10 +53,9 @@ conferir_escolhas_hierarquico <- function(distancia, ligacao, numero_grupos, usa
     stop("A ligação simples não entra: ela encadeia as observações, e os grupos saem com quase ",
          "todas num só e as outras sozinhas. Use \"ward\", \"media\" ou \"completa\".", call. = FALSE)
   }
-  escolher_opcao(distancia, names(distancias_clara), "distancia")
   escolher_opcao(ligacao, names(ligacoes_clara), "ligacao")
   if (ligacao == "ward" && distancia != "euclidiana") {
-    stop("A ligação de Ward mede variância e pede a distância euclidiana. Com \"manhattan\", use ",
+    stop("A ligação de Ward mede variância e pede a distância euclidiana. Com \"", distancia, "\", use ",
          "ligacao = \"media\" ou \"completa\".", call. = FALSE)
   }
   if (!numero_inteiro(numero_grupos) || numero_grupos < 1 || numero_grupos > usadas - 1) {
@@ -274,10 +271,7 @@ amostra <- tibble(
   excluidas = total - usadas
 )
 
-# 2. A escala das variáveis e a distância entre cada par de observações.
-#    scale() desconta a média e divide pelo desvio padrão.
-na_escala  <- <<ESCALA>>(medidas)
-distancias <- dist(na_escala, method = "<<DISTANCIA_R>>")
+<<TRECHO_DISTANCIA>>
 
 <<MAPA_ANTES>>
 
@@ -292,13 +286,7 @@ distancias <- dist(na_escala, method = "<<DISTANCIA_R>>")
 #    nuvem só? Sorteamos nuvens normais com as mesmas correlações dos dados e
 #    guardamos a maior silhueta de cada uma. set.seed() repete a conta igual.
 #    Com mais de 500 observações, as nuvens têm 500: basta, e é mais rápido.
-partes <- svd(scale(na_escala, scale = FALSE) / sqrt(nrow(na_escala) - 1))
-pontos <- min(nrow(na_escala), 500)
-set.seed(1)
-sem_grupos <- replicate(<<SIMULACOES>>, {
-  sorteio <- matrix(rnorm(pontos * length(partes$d)), nrow = pontos)
-  nuvem   <- <<ESCALA>>(sorteio %*% (partes$d * t(partes$v)))
-  d       <- dist(nuvem, method = "<<DISTANCIA_R>>")
+<<SORTEAR>>
   <<NUVEM>>
 })
 sugestao <- avaliacao |>
@@ -338,22 +326,22 @@ perfil <- medidas |>
     n           = n(),
     media       = mean(valor),
     dp          = sd(valor),
-    afastamento = (media - first(geral)) / first(dp_geral),
+    afastamento = if (first(dp_geral) == 0) 0 else (media - first(geral)) / first(dp_geral),
     .by = c(variavel, grupo)
   ) |>
   arrange(variavel, grupo)
 
 # Cada variável. separacao: a parte da variação dela que está entre os grupos,
 # em %. Serve para ler o perfil, e não é um teste.
-entre_si <- cor(medidas)
-diag(entre_si) <- NA
+<<ENTRE_SI>>
 variaveis <- tibble(
   variavel         = factor(names(medidas), levels = names(medidas)),
   faltantes        = vapply(<<DADOS>>[names(medidas)], function(x) sum(is.na(x)), integer(1), USE.NAMES = FALSE),
   media            = vapply(medidas, mean, numeric(1), USE.NAMES = FALSE),
   dp               = vapply(medidas, sd, numeric(1), USE.NAMES = FALSE),
-  maior_correlacao = apply(abs(entre_si), 1, max, na.rm = TRUE),
-  separacao        = vapply(medidas, function(x) 100 * var(ave(x, formado)) / var(x), numeric(1), USE.NAMES = FALSE)
+  <<MAIOR_CORRELACAO>>
+  separacao        = vapply(medidas, function(x) if (var(x) == 0) 0 else 100 * var(ave(x, formado)) / var(x),
+                            numeric(1), USE.NAMES = FALSE)
 )
 
 # 8. A concordância entre duas divisões (índice de Rand ajustado): 1, os
@@ -375,17 +363,14 @@ concordar <- function(a, b) {
 <<CONFERIR>>
 sozinhas    <- sum(grupos$n == 1)
 fora        <- 100 * mean(observacoes$silhueta < 0)
-maior_r     <- max(variaveis$maior_correlacao)
-razao_var   <- max(variaveis$dp)^2 / min(variaveis$dp)^2
-mesmo_sinal <- max(sum(correlacoes[, 1] > 0), sum(correlacoes[, 1] < 0))
+<<CONTAS_DAS_MEDIDAS>>
 verificacoes <- tibble(
   verificacao = c("silhueta média dos grupos", "maior silhueta, de 2 a 8 grupos",
                   "maior silhueta de uma nuvem sem grupos", "grupos de uma observação só",
                   "observações mais perto de outro grupo (%)", <<VERIFICACAO>>
-                  "maior correlação entre duas variáveis", "maior variância dividida pela menor",
-                  "variáveis com o mesmo sinal na CP1"),
+                  <<VERIFICACOES_DAS_MEDIDAS>>),
   valor   = c(if (<<NUMERO_GRUPOS>> > 1) mean(observacoes$silhueta) else NA, sugestao$silhueta, sugestao$limite_acaso,
-              sozinhas, fora, <<VALOR>> maior_r, razao_var, mesmo_sinal),
+              sozinhas, fora, <<VALOR>> <<VALORES_DAS_MEDIDAS>>),
   leitura = c(
     case_when(is.na(valor[1])  ~ "com um grupo só, não há o que medir",
               valor[1] > 0.70  ~ "grupos bem separados",
@@ -399,14 +384,7 @@ verificacoes <- tibble(
     case_when(is.na(fora) ~ "com um grupo só, não há o que medir", fora == 0 ~ "nenhuma",
               fora <= 10 ~ "poucas, na fronteira", .default = "muitas: a fronteira entre os grupos é incerta"),
     <<LEITURA>>
-    case_when(maior_r > 0.999 ~ "duas colunas dizem o mesmo e contam em dobro: deixe uma",
-              maior_r > 0.95  ~ "muito alta: duas colunas dizem quase o mesmo e pesam em dobro",
-              .default        = "sem colunas repetidas"),
-    case_when(razao_var <= 10 ~ "variâncias parecidas",
-              <<PADRONIZAR>>  ~ "muito diferentes; a padronização desconta isso",
-              .default        = "muito diferentes: as de maior variância decidem os grupos"),
-    if_else(mesmo_sinal == ncol(medidas), "todas crescem juntas: há um eixo geral, como o tamanho",
-            "as variáveis não crescem todas juntas")
+    <<LEITURAS_DAS_MEDIDAS>>
   )
 )
 
@@ -432,6 +410,74 @@ list(
 )
 '
 
+# O que só faz sentido com medidas (distância euclidiana ou de Manhattan) e o
+# que entra no lugar com espécies (Bray-Curtis ou Jaccard).
+trechos_medidas <- list(SORTEAR = '
+partes <- svd(scale(na_escala, scale = FALSE) / sqrt(nrow(na_escala) - 1))
+pontos <- min(nrow(na_escala), 500)
+set.seed(1)
+sem_grupos <- replicate(<<SIMULACOES>>, {
+  sorteio <- matrix(rnorm(pontos * length(partes$d)), nrow = pontos)
+  nuvem   <- <<ESCALA>>(sorteio %*% (partes$d * t(partes$v)))
+  d       <- dist(nuvem, method = "<<DISTANCIA_R>>")', ENTRE_SI = '
+entre_si <- cor(medidas)
+diag(entre_si) <- NA', MAIOR_CORRELACAO = '
+maior_correlacao = apply(abs(entre_si), 1, max, na.rm = TRUE),', CONTAS_DAS_MEDIDAS = '
+maior_r     <- max(variaveis$maior_correlacao)
+razao_var   <- max(variaveis$dp)^2 / min(variaveis$dp)^2
+mesmo_sinal <- max(sum(correlacoes[, 1] > 0), sum(correlacoes[, 1] < 0))',
+VERIFICACOES_DAS_MEDIDAS = '
+"maior correlação entre duas variáveis", "maior variância dividida pela menor",
+                  "variáveis com o mesmo sinal na CP1"',
+VALORES_DAS_MEDIDAS = "maior_r, razao_var, mesmo_sinal", LEITURAS_DAS_MEDIDAS = '
+case_when(maior_r > 0.999 ~ "duas colunas dizem o mesmo e contam em dobro: deixe uma",
+              maior_r > 0.95  ~ "muito alta: duas colunas dizem quase o mesmo e pesam em dobro",
+              .default        = "sem colunas repetidas"),
+    case_when(razao_var <= 10 ~ "variâncias parecidas",
+              <<PADRONIZAR>>  ~ "muito diferentes; a padronização desconta isso",
+              .default        = "muito diferentes: as de maior variância decidem os grupos"),
+    if_else(mesmo_sinal == ncol(medidas), "todas crescem juntas: há um eixo geral, como o tamanho",
+            "as variáveis não crescem todas juntas")')
+trechos_medidas <- lapply(trechos_medidas, trimws)
+
+trechos_especies <- list(SORTEAR = '
+#    Com esta distância, a nuvem é sorteada nos eixos do mapa (PCoA), com o
+#    mesmo espalhamento em cada um.
+desvios <- sqrt(positivos / (nrow(na_escala) - 1))
+pontos  <- min(nrow(na_escala), 500)
+set.seed(1)
+sem_grupos <- replicate(<<SIMULACOES>>, {
+  nuvem <- matrix(rnorm(pontos * length(desvios), sd = rep(desvios, each = pontos)), nrow = pontos)
+  d     <- dist(nuvem)', ENTRE_SI = "", MAIOR_CORRELACAO = '
+aparece_em       = vapply(medidas, function(x) sum(x > 0), integer(1), USE.NAMES = FALSE),',
+CONTAS_DAS_MEDIDAS = '
+nada_comum  <- 100 * mean(distancias > 1 - 1e-12)
+raras       <- sum(variaveis$aparece_em == 1)',
+VERIFICACOES_DAS_MEDIDAS = '
+"pares sem nada em comum (%)", "variáveis que aparecem numa observação só"',
+VALORES_DAS_MEDIDAS = "nada_comum, raras", LEITURAS_DAS_MEDIDAS = '
+if_else(nada_comum <= 20, "poucos", "muitos: entre eles a distância é sempre 1"),
+    if_else(raras == 0, "nenhuma", "raras: afastam a sua amostra e dizem pouco das outras")')
+trechos_especies <- lapply(trechos_especies, trimws)
+
+# Com espécies, a troca é de ligação e de transformação, e não de escala.
+refazer_especies <- '
+# 9. Outra ligação<<OU_OUTRA>> daria os mesmos grupos?
+refazer <- function(ligacao, d = distancias, escala = "<<TRANSFORMAR>>") {
+  arvore <- hclust(d, method = ligacao)
+  tibble(
+    ligacao      = c(average = "media", complete = "completa")[[ligacao]],
+    transformar  = escala,
+    cofenetica   = cor(d, cophenetic(arvore)),
+    tamanhos     = toString(table(separar(arvore, <<NUMERO_GRUPOS>>))),
+    concordancia = concordar(formado, separar(arvore, <<NUMERO_GRUPOS>>))
+  )
+}
+caminhos <- bind_rows(
+  lapply(<<LIGACOES_POSSIVEIS>>, refazer)<<OUTRA_TRANSFORMACAO>>
+)
+'
+
 # A comparação com um grupo conhecido, que não entra na conta.
 trecho_conhecido <- '
 # O grupo conhecido não entrou na conta: aqui só se compara com ele.
@@ -450,12 +496,29 @@ concordancia <- NA_real_
 # Monta a receita do método, com os passos numerados na ordem em que ficaram,
 # e a roda. Chamada por explorar_semelhancas(); no k-means, distancia e ligacao
 # são NULL.
-agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar, distancia, ligacao,
-                                numero_grupos, grupo_conhecido, simulacoes, mostrar_codigo) {
+agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar, distancia, transformar,
+                                ligacao, numero_grupos, grupo_conhecido, simulacoes, mostrar_codigo) {
   possiveis <- ligacoes_clara
   if (!identical(distancia, "euclidiana")) possiveis$ward <- NULL
-  receita <- preencher_receita(receita_agrupamentos, c(trechos_agrupamentos[[metodo]], list(
-    MAPA             = trecho_mapa,
+  distancia <- ou_entao(distancia, "euclidiana")
+  especies  <- de_especies(distancia)
+  trechos   <- trechos_agrupamentos[[metodo]]
+  if (especies) {
+    # O mapa é a PCoA da mesma distância, e vem antes: a nuvem sem grupos parte
+    # dos eixos dele.
+    trechos$MAPA_ANTES  <- "<<MAPA>>"
+    trechos$MAPA_DEPOIS <- ""
+    outra <- if (identical(transformar, "raiz")) "nenhuma" else "raiz"
+    trechos$REFAZER <- preencher_receita(refazer_especies, list(
+      TRANSFORMAR = ou_entao(transformar, "nenhuma"),
+      OU_OUTRA    = if (distancia == "jaccard") "" else ", ou a outra transformação,",
+      OUTRA_TRANSFORMACAO = if (distancia == "jaccard") "" else paste0(
+        ',\n  refazer("<<LIGACAO_R>>", vegdist(', if (outra == "raiz") "sqrt(medidas)" else "medidas",
+        ', method = "bray"), "', outra, '")')))
+  }
+  receita <- preencher_receita(receita_agrupamentos, c(trechos, if (especies) trechos_especies else trechos_medidas, list(
+    TRECHO_DISTANCIA = trecho_distancia(distancia, padronizar, transformar),
+    MAPA             = if (especies) paste0(trecho_pcoa, trecho_variaveis_no_mapa) else trecho_mapa,
     TRECHO_CONHECIDO = if (is.null(grupo_conhecido)) trecho_sem_conhecido else trecho_conhecido)))
   receita <- numerar_passos(receita)
   executar_receita(
@@ -465,7 +528,7 @@ agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar
       PADRONIZAR         = padronizar,
       ESCALA             = if (padronizar) "scale" else "as.matrix",
       OUTRA_ESCALA       = if (padronizar) "as.matrix" else "scale",
-      DISTANCIA_R        = distancias_clara[[ou_entao(distancia, "euclidiana")]][["r"]],
+      DISTANCIA_R        = distancias_clara[[distancia]][["r"]],
       LIGACAO_R          = if (!is.null(ligacao)) ligacoes_clara[[ligacao]][["r"]],
       LIGACOES_POSSIVEIS = escrever_vetor(vapply(possiveis, `[[`, "", "r")),
       NUMERO_GRUPOS      = numero_grupos,
@@ -473,7 +536,7 @@ agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar
       SIMULACOES         = format(simulacoes, scientific = FALSE)
     )),
     objetos        = rlang::set_names(list(dados), nome_dados),
-    pacotes        = c("dplyr", "tidyr", "cluster"),
+    pacotes        = c("dplyr", "tidyr", "cluster", if (especies) "vegan"),
     mostrar_codigo = mostrar_codigo
   )
 }
@@ -538,8 +601,8 @@ passou       <- sugestao$silhueta > sugestao$limite_acaso
 # 3. A amostra e como os grupos foram feitos.
 faltas <- variaveis |> filter(faltantes > 0) |> arrange(desc(faltantes)) |> head(3)
 texto_amostra <- paste0(
-  "<<O_METODO>> comparou ", amostra$usadas, " observações por ", nrow(variaveis), " variáveis, ",
-  if (<<PADRONIZAR>>) "padronizadas para terem o mesmo peso" else "na escala original",
+  "<<O_METODO>> comparou ", amostra$usadas, " observações por ", nrow(variaveis), " <<VARIAVEIS_OU_ESPECIES>>, ",
+  "<<COMO_ENTRARAM>>",
   ", com a <<COM_QUE>>.",
   if (amostra$excluidas > 0) {
     paste0(" De ", amostra$total, " linhas da base, ",
@@ -621,8 +684,7 @@ texto_conhecido <- if (is.null(conhecido) || quantos == 1) "" else {
 # 9. Os alertas: o que pede cuidado neste agrupamento.
 sozinhas <- <<RESULTADO>>$observacoes |>
   filter(n() == 1, .by = grupo)
-eixo_geral <- valor_de("variáveis com o mesmo sinal na CP1") == nrow(variaveis) &&
-  <<RESULTADO>>$variancia$proporcao[1] > 0.5
+<<EIXO_GERAL>>
 alertas <- c(
   if (!passou || sugestao$silhueta <= 0.25) {
     paste0("Os dados não mostram grupos claros: ",
@@ -646,19 +708,7 @@ alertas <- c(
     paste0(com_virgula(valor_de("observações mais perto de outro grupo (%)"), 0),
            "% das observações estão mais perto de outro grupo que do seu: a fronteira é incerta.")
   },
-  if (eixo_geral) {
-    paste("Todas as variáveis crescem juntas: há um eixo geral. Em medidas do corpo, é o tamanho, e os grupos",
-          "tendem a separar grandes de pequenos. Para agrupar pela forma, tire o tamanho no preparo: o logaritmo",
-          "de cada medida menos a média dos logaritmos da linha.")
-  },
-  if (!<<PADRONIZAR>> && valor_de("maior variância dividida pela menor") > 10) {
-    mais_varia <- variaveis$rotulo[which.max(variaveis$dp)]
-    paste0("As variâncias são muito diferentes, e ", mais_varia,
-           " pesa mais nas distâncias por variar mais. Com unidades diferentes, padronize.")
-  },
-  if (valor_de("maior correlação entre duas variáveis") > 0.999) {
-    "Há duas colunas que dizem o mesmo (correlação acima de 0,999), e por isso contam em dobro: deixe uma."
-  }<<ALERTAS_DO_METODO>>
+  <<ALERTAS_DAS_VARIAVEIS>><<ALERTAS_DO_METODO>>
 )
 texto_alerta <- paste(alertas, collapse = " ")
 
@@ -712,6 +762,34 @@ list(
   lapply(as.character)
 '
 
+# Os alertas que mudam com o tipo de dado: medidas ou espécies.
+frases_medidas <- list(EIXO_GERAL = '
+eixo_geral <- valor_de("variáveis com o mesmo sinal na CP1") == nrow(variaveis) &&
+  <<RESULTADO>>$variancia$proporcao[1] > 0.5', ALERTAS_DAS_VARIAVEIS = '
+if (eixo_geral) {
+    paste("Todas as variáveis crescem juntas: há um eixo geral. Em medidas do corpo, é o tamanho, e os grupos",
+          "tendem a separar grandes de pequenos. Para agrupar pela forma, tire o tamanho no preparo: o logaritmo",
+          "de cada medida menos a média dos logaritmos da linha.")
+  },
+  if (!<<PADRONIZAR>> && valor_de("maior variância dividida pela menor") > 10) {
+    mais_varia <- variaveis$rotulo[which.max(variaveis$dp)]
+    paste0("As variâncias são muito diferentes, e ", mais_varia,
+           " pesa mais nas distâncias por variar mais. Com unidades diferentes, padronize.")
+  },
+  if (valor_de("maior correlação entre duas variáveis") > 0.999) {
+    "Há duas colunas que dizem o mesmo (correlação acima de 0,999), e por isso contam em dobro: deixe uma."
+  }')
+frases_medidas <- lapply(frases_medidas, trimws)
+frases_especies <- list(EIXO_GERAL = "", ALERTAS_DAS_VARIAVEIS = trimws('
+if (valor_de("pares sem nada em comum (%)") > 20) {
+    paste0("Em ", com_virgula(valor_de("pares sem nada em comum (%)"), 0), "% dos pares não há nada em comum: ",
+           "a distância é 1 em todos, e a árvore não sabe quem está mais longe.")
+  },
+  if (valor_de("variáveis que aparecem numa observação só") > nrow(variaveis) / 3) {
+    paste0(valor_de("variáveis que aparecem numa observação só"), " das ", nrow(variaveis),
+           " <<VARIAVEIS_OU_ESPECIES>> aparecem numa observação só: diga no texto se ficaram ou saíram.")
+  }'))
+
 trechos_frases <- list()
 
 trechos_frases$hierarquico <- list(
@@ -725,14 +803,11 @@ texto_arvore <- paste0(
   ": ela diz quanto a árvore respeita as distâncias entre as observações, e não se há grupos nem quantos."
 )
 nomes_ligacoes <- c(ward = "a ligação de Ward", media = "a ligação média", completa = "a ligação completa")
-outras <- caminhos |>
-  filter(ligacao != "<<LIGACAO>>" | padronizar != <<PADRONIZAR>>) |>
-  mutate(nome = if_else(padronizar == <<PADRONIZAR>>, nomes_ligacoes[ligacao],
-                        if_else(padronizar, "as variáveis padronizadas", "as variáveis na escala original")))
+<<AS_OUTRAS>>
 texto_caminhos <- if (quantos == 1) "" else {
   paste0("Com o mesmo número de grupos, a concordância (Rand ajustado) foi de ",
          juntar(paste0(com_virgula(outras$concordancia), " com ", outras$nome)), ". ",
-         if (min(outras$concordancia[outras$padronizar == <<PADRONIZAR>>]) >= 0.8) {
+         if (min(outras$concordancia[outras$mesma_escala]) >= 0.8) {
            "Os grupos quase não dependem da ligação."
          } else {
            "Os grupos mudam com a ligação: diga qual foi usada e não os trate como definitivos."
@@ -740,8 +815,8 @@ texto_caminhos <- if (quantos == 1) "" else {
 }
 ', LEGENDA = '
 texto_legenda_figura <- paste0(
-  "Dendrograma do agrupamento hierárquico de ", amostra$usadas, " observações (<<NOME_DISTANCIA>>, <<NOME_LIGACAO>>",
-  if (<<PADRONIZAR>>) ", variáveis padronizadas", "). Quanto mais alta a união, mais diferentes são os grupos que ela junta.",
+  "Dendrograma do agrupamento hierárquico de ", amostra$usadas, " observações (<<NOME_DISTANCIA>>, <<NOME_LIGACAO>><<ESCALA_NA_LEGENDA>>",
+  "). Quanto mais alta a união, mais diferentes são os grupos que ela junta.",
   if (quantos > 1) paste0(" As cores são os ", quantos, " grupos formados, e a linha tracejada, o corte."),
   if (!is.null(conhecido)) " Os traços embaixo mostram, para cada observação, <<ROTULO_CONHECIDO>>, fora da conta."
 )
@@ -811,8 +886,29 @@ texto_legenda_figura <- paste0(
 )
 ')
 
-receitas_textos$hierarquico <- numerar_passos(preencher_receita(frases_agrupamentos, trechos_frases$hierarquico))
-receitas_textos$kmeans      <- numerar_passos(preencher_receita(frases_agrupamentos, trechos_frases$kmeans))
+frases_agrupamento <- function(resultado) {
+  nomes    <- resultado$nomes
+  especies <- de_especies(nomes$distancia)
+  numerar_passos(preencher_receita(frases_agrupamentos, c(
+    trechos_frases[[nomes$metodo]],
+    if (especies) frases_especies else frases_medidas,
+    list(
+      AS_OUTRAS = if (especies) 'outras <- caminhos |>
+  mutate(mesma_escala = transformar == "<<TRANSFORMAR>>") |>
+  filter(ligacao != "<<LIGACAO>>" | !mesma_escala) |>
+  mutate(nome = if_else(mesma_escala, nomes_ligacoes[ligacao],
+                        if_else(transformar == "raiz", "a raiz quadrada dos valores", "os valores sem transformação")))' else
+        'outras <- caminhos |>
+  mutate(mesma_escala = padronizar == <<PADRONIZAR>>) |>
+  filter(ligacao != "<<LIGACAO>>" | !mesma_escala) |>
+  mutate(nome = if_else(mesma_escala, nomes_ligacoes[ligacao],
+                        if_else(padronizar, "as variáveis padronizadas", "as variáveis na escala original")))',
+      VARIAVEIS_OU_ESPECIES = nome_das_variaveis(nomes$distancia),
+      ESCALA_NA_LEGENDA     = if (identical(nomes$transformar, "raiz")) ", valores em raiz quadrada" else
+        if (isTRUE(nomes$padronizar)) ", variáveis padronizadas" else ""))))
+}
+receitas_textos$hierarquico <- frases_agrupamento
+receitas_textos$kmeans      <- frases_agrupamento
 
 # A tabela de exibir_resumo(): o perfil, uma coluna por grupo.
 receitas_tabela_resumo$hierarquico <- function(resultado) {
@@ -1086,7 +1182,8 @@ imprimir_agrupamentos <- function(x) {
   if (x$amostra$excluidas > 0) {
     cat(" (", x$amostra$excluidas, " de ", x$amostra$total, " de fora, por falta de alguma variável)", sep = "")
   }
-  cat("; ", if (x$nomes$padronizar) "variáveis padronizadas" else "variáveis na escala original", "; ",
+  cat("; ", if (de_especies(x$nomes$distancia)) como_entraram(x$nomes) else
+        if (x$nomes$padronizar) "variáveis padronizadas" else "variáveis na escala original", "; ",
       if (e_kmeans) "distância euclidiana; o melhor de 50 começos" else
         paste0(distancias_clara[[x$nomes$distancia]][["nome"]], "; ", ligacoes_clara[[x$nomes$ligacao]][["nome"]]),
       "\n", sep = "")

@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.38.0
+Version: 0.39.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -22,7 +22,9 @@ Description: Funções em português para estudantes de estatística aplicada,
     peso e comprimento, Von Bertalanffy, com comprimento e idade,
     exponencial, logarítmica, polinomial e logística),
     explorar semelhanças entre observações com várias variáveis (análise de
-    componentes principais e agrupamento hierárquico),
+    componentes principais, coordenadas principais, escalonamento não
+    métrico e agrupamentos), comparar grupos por várias variáveis
+    (PERMANOVA),
     medir o tamanho de efeito, desenhar as figuras de
     publicação e de diagnóstico, escrever os resultados em frases e
     montar as tabelas do relatório, com números em português. Cada
@@ -50,6 +52,7 @@ Imports:
     rlang,
     stringr,
     tidyr,
+    vegan,
     withr
 Suggests:
     FSAdata,
@@ -86,6 +89,8 @@ Collate:
     'clara_proporcoes_pares.R'
     'clara_semelhancas.R'
     'clara_agrupamentos.R'
+    'clara_escalonamentos.R'
+    'clara_medias_permanova.R'
     'dados_pacotes.R'
     'clara_dados.R'
     'dados_bagre_racao_isoproteica.R'

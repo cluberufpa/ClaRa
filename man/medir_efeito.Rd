@@ -22,6 +22,7 @@ O p-valor diz se há evidência de diferença; o tamanho de efeito diz quanto el
 \item \strong{ANOVA}: η² é a fração da variação da resposta que acompanha os grupos; ω² corrige o exagero do η² em amostras pequenas.
 \item \strong{ANOVA com subamostras}: η² e ω² das médias por unidade e a correlação intraclasse, a parte da variação dentro dos grupos que está entre as unidades.
 \item \strong{parcelas subdivididas}: η² parcial, cada efeito sobre o erro do seu teste, e η² generalizado, sobre os dois erros juntos, que permite comparar os efeitos entre si.
+\item \strong{PERMANOVA}: R², a parte da variação das distâncias que está entre os grupos, e ω², descontado o acaso.
 \item \strong{teste t}: d de Cohen é a diferença das médias medida em desvios padrão; g de Hedges corrige o exagero do d em amostras pequenas. O sinal segue a ordem da comparação.
 \item \strong{medianas}: ε² dos postos (Kruskal-Wallis) ou a correlação bisserial dos postos (Mann-Whitney).
 \item \strong{variâncias}: a razão dos desvios padrão, a das variâncias e a dos CV. Não há faixas de "pequeno" e "grande" para elas: a leitura diz a diferença em porcentagem.

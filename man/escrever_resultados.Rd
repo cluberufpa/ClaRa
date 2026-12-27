@@ -64,7 +64,10 @@ agrupamentos, \code{textos$quantos} (a silhueta e a nuvem sem grupos),
 \code{textos$grupos}, \code{textos$perfil}, \code{textos$conhecido}, \code{textos$arvore} e
 \code{textos$caminhos} (as outras ligações). No k-means, em lugar de
 \code{textos$arvore}, vêm \code{textos$comecos} (os centros sorteados) e
-\code{textos$forma} (o que o método supõe dos grupos).
+\code{textos$forma} (o que o método supõe dos grupos). Na PCoA e no NMDS,
+\code{textos$ajuste} (a variação dos eixos ou o stress). Na PERMANOVA,
+\code{textos$dispersao}, \code{textos$conclusao} (as duas respostas juntas) e
+\code{textos$pseudorreplicacao}, que não é para o artigo.
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

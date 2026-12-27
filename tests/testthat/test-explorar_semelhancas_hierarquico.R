@@ -190,7 +190,7 @@ test_that("as receitas impressas rodam sozinhas, sem a ClaRa", {
 
 test_that("os erros dizem o que fazer", {
   d <- crabs
-  expect_error(explorar_semelhancas(d, c(a, b), metodo = "nmds"), "kmeans")
+  expect_error(explorar_semelhancas(d, c(a, b), metodo = "tsne"), "kmeans")
   expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",
                                     padronizar = TRUE), "Escreva a distância")
   expect_error(explorar_semelhancas(d, c(largura_posterior_mm, largura_carapaca_mm), metodo = "hierarquico",

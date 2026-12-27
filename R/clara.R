@@ -34,6 +34,8 @@
 #    clara_semelhancas.R ........ explorar_semelhancas(): a PCA
 #    clara_agrupamentos.R ....... o agrupamento hierárquico e
 #                                 grafico_dendrograma()
+#    clara_escalonamentos.R ..... a PCoA, o NMDS e as distâncias entre espécies
+#    clara_medias_permanova.R ... a PERMANOVA: comparar_medias(variaveis = )
 #    clara_qualquer_analise.R ... medir_efeito(), escrever_resultados(),
 #                                 grafico_residuos(), grafico_qq(),
 #                                 salvar_tabelas(), salvar_figuras(),
@@ -74,6 +76,7 @@
 #' @importFrom pwr pwr.anova.test
 #' @importFrom stringr str_wrap
 #' @importFrom tidyr pivot_wider
+#' @importFrom vegan adonis2
 "_PACKAGE"
 
 # Os pacotes acima são usados dentro das receitas, que são texto; o

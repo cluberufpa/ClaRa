@@ -8,9 +8,11 @@ explorar_semelhancas(
   dados,
   variaveis,
   metodo,
-  padronizar,
+  padronizar = NULL,
   componentes = NULL,
   distancia = NULL,
+  transformar = NULL,
+  dimensoes = NULL,
   ligacao = NULL,
   numero_grupos = NULL,
   grupo_conhecido = NULL,
@@ -23,15 +25,19 @@ explorar_semelhancas(
 \arguments{
 \item{dados}{a tabela, uma linha por observação}
 
-\item{variaveis}{as colunas numéricas, três ou mais (nos agrupamentos, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm)}
+\item{variaveis}{as colunas numéricas, três ou mais (fora da PCA, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm); para muitas com o mesmo começo de nome, starts_with("n_")}
 
-\item{metodo}{o método: "pca" (componentes principais), "hierarquico" (agrupamento hierárquico) ou "kmeans" (agrupamento por k-means)}
+\item{metodo}{o método: "pca" (componentes principais), "pcoa" (coordenadas principais), "nmds" (escalonamento não métrico), "hierarquico" (agrupamento hierárquico) ou "kmeans" (agrupamento por k-means)}
 
-\item{padronizar}{TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado}
+\item{padronizar}{TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado. Com "bray_curtis" e "jaccard", não se usa}
 
 \item{componentes}{só na PCA: quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão}
 
-\item{distancia}{só no hierárquico: "euclidiana" ou "manhattan"; sem padrão}
+\item{distancia}{no hierárquico, na PCoA e no NMDS: "euclidiana", "manhattan", "bray_curtis" (abundância) ou "jaccard" (presença); sem padrão}
+
+\item{transformar}{só com "bray_curtis": "raiz" ou "nenhuma"; sem padrão}
+
+\item{dimensoes}{só na PCoA e no NMDS: quantas dimensões ler, 2 ou 3; sem padrão}
 
 \item{ligacao}{só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão}
 
@@ -52,6 +58,8 @@ Devolve uma lista. Cada parte se abre com $: \verb{$variancia} (uma linha por co
 
 Nos agrupamentos: \verb{$grupos} (tamanho e silhueta de cada um), \verb{$perfil} (média, desvio padrão e afastamento da média geral, por variável e grupo), \verb{$variaveis} (com \code{separacao}, a \% da variação que está entre os grupos), \verb{$avaliacao} (a silhueta de 2 a 8 grupos), \verb{$sugestao}, \verb{$observacoes} (o grupo de cada linha), \verb{$conhecido} e \verb{$concordancia} (a comparação com o grupo conhecido), \verb{$caminhos} (outras ligações e a outra escala), \verb{$verificacoes}, \verb{$amostra}, \verb{$dados} (com a coluna \code{grupo_formado}) e \verb{$modelo} (o de \code{hclust()} ou o de \code{kmeans()}). No k-means, vem também \verb{$comecos} (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. \verb{$variancia}, \verb{$cargas} e \verb{$escores} são a PCA das mesmas variáveis, só para o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
 
+Na PCoA e no NMDS: \verb{$variancia} (os eixos), \verb{$cargas} (a correlação de cada variável com cada eixo), \verb{$variaveis}, \verb{$escores}, \verb{$distancia} (cada par de observações, medida e no mapa), \verb{$caminhos} (o outro método e outras dimensões), \verb{$verificacoes}, \verb{$amostra}, \verb{$dados}, \verb{$distancias} e \verb{$modelo} (o de \code{cmdscale()} ou o de \code{metaMDS()}).
+
 A observação sem alguma das variáveis fica de fora, e \verb{$variaveis$faltantes} mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
 
 O sinal de uma componente é arbitrário. A ClaRa o fixa: a variável de maior coeficiente fica positiva.
@@ -67,6 +75,10 @@ Com \code{metodo = "hierarquico"}, faz o agrupamento hierárquico: mede a distâ
 Com \code{metodo = "kmeans"}, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. \verb{$comecos} mostra onde cada um pararia sozinho. A figura é o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}, com os centros.
 
 \strong{Qual dos dois?} O hierárquico mostra a árvore inteira, com grupos dentro de grupos, e serve para poucas observações, para dar nome a cada uma e para quando não se sabe quantos grupos esperar. O k-means serve para muitas observações e grupos sem hierarquia, e pode mudar uma observação de grupo no caminho, o que a árvore não faz. Ele procura grupos arredondados, de tamanho e espalhamento parecidos; grupos compridos ele pode partir ao meio. Quando os dois concordam, os grupos são mais confiáveis: no k-means, \verb{$caminhos} traz a comparação com a ligação de Ward.
+
+Com \code{metodo = "pcoa"} ou \code{"nmds"}, desenha um mapa a partir de uma distância que você escolhe. A PCA só conhece a distância em linha reta; com a abundância de espécies, ela trata a ausência nas duas amostras como semelhança. A PCoA (escalonamento métrico) procura manter as próprias distâncias e diz quanto cada eixo mostra. O NMDS (não métrico) mantém só a ordem delas: serve melhor quando poucas dimensões não bastam para a PCoA, mas os eixos não têm porcentagem, e o fim depende do sorteio do começo. O \strong{stress} diz quanto a ordem se perdeu: até 0,1, bom; até 0,2, serve para a visão geral; acima, o mapa engana. Perto de zero, desconfie: costuma ser falta de dados. Comece pela PCoA, e veja em \verb{$caminhos} se o NMDS concorda.
+
+\strong{Que distância?} \code{"euclidiana"} ou \code{"manhattan"} para medidas, com \verb{padronizar = }; \code{"bray_curtis"} para abundâncias, com \code{transformar = "raiz"} (as muito abundantes pesam menos) ou \code{"nenhuma"}; \code{"jaccard"} quando só importa quem está presente. As duas últimas recusam valores negativos e linhas só com zeros, e servem também ao hierárquico, com ligação média ou completa.
 
 As escolhas dos agrupamentos vão sempre escritas. O k-means usa só \code{padronizar} e \code{numero_grupos}; a distância dele é sempre a euclidiana.
 \itemize{

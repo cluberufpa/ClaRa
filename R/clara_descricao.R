@@ -133,8 +133,19 @@ analises_de_descricao <- c("descricao_medidas", "descricao_frequencias")
 
 # Lê uma coluna ou várias, com ou sem aspas: massa_g, "massa_g",
 # c(massa_g, sexo). Devolve os nomes; sem nada (NULL), nenhum.
-nomes_das_colunas <- function(expressao, nome_argumento) {
+# Com dados, aceita também o começo dos nomes, como starts_with("n_"): numa
+# tabela de espécies, escrever uma a uma não ajuda ninguém.
+nomes_das_colunas <- function(expressao, nome_argumento, dados = NULL) {
   if (is.null(expressao)) return(character())
+  if (is.data.frame(dados) && is.call(expressao) && length(expressao) == 2 &&
+        is.element(deparse(expressao[[1]]), c("starts_with", "dplyr::starts_with")) && is.character(expressao[[2]])) {
+    comeco  <- expressao[[2]]
+    colunas <- names(dados)[startsWith(names(dados), comeco)]
+    if (!length(colunas)) {
+      stop("Nenhuma coluna começa com \"", comeco, "\".", call. = FALSE)
+    }
+    return(colunas)
+  }
   varias <- is.call(expressao) && identical(expressao[[1]], as.name("c"))
   partes <- if (varias) as.list(expressao)[-1] else list(expressao)
   simples <- vapply(partes, function(x) is.symbol(x) || (is.character(x) && length(x) == 1),

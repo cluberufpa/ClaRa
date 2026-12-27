@@ -300,6 +300,8 @@ pressupostos <- valores |>
 #'
 #' Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
 #'
+#' Na PCoA, no NMDS e na PERMANOVA de [comparar_medias()], o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. `contorno = TRUE` cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
+#'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
 #' @param resultado o que relacionar_variaveis() devolveu, com `correlacao = "pearson"` ou `"spearman"`, ou o que modelar_curva() ou explorar_semelhancas() devolveu
@@ -308,14 +310,15 @@ pressupostos <- valores |>
 #' @param titulo título da figura (padrão: sem título)
 #' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
 #' @param mostrar_tendencia TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações. Nas curvas, desenha a curva ajustada
-#' @param mostrar_coeficiente TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n
+#' @param mostrar_coeficiente TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n; no NMDS, o stress
 #' @param mostrar_faixa só nas curvas: TRUE (padrão) desenha o intervalo de confiança da curva
 #' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: sexo), sem aspas ou com aspas; sem ela (NULL, o padrão), todos os pontos têm a mesma cor
 #' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
 #' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
 #' @param casas casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos
-#' @param eixos só em explorar_semelhancas(): as duas componentes do mapa (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
-#' @param setas só em explorar_semelhancas(): quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
+#' @param eixos só nos mapas de várias variáveis: os dois eixos (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
+#' @param setas só nos mapas de várias variáveis: quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
+#' @param contorno só nos mapas de várias variáveis: TRUE cerca os pontos de cada grupo das cores; sem escrever, só a PERMANOVA o desenha
 #' @param tamanho_texto tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham
 #' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
 #' @param mostrar_codigo TRUE imprime o código R antes do gráfico
@@ -352,6 +355,7 @@ grafico_dispersao <- function(resultado,
                               casas               = 2,
                               eixos               = c(1, 2),
                               setas               = 10,
+                              contorno            = NULL,
                               tamanho_texto       = 12,
                               fonte               = c("sans", "serif"),
                               mostrar_codigo      = FALSE) {
@@ -360,10 +364,11 @@ grafico_dispersao <- function(resultado,
   nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
-  conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas"),
+  conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas",
+                                  "clara_permanova"),
                      paste("grafico_dispersao() desenha a correlação, relacionar_variaveis() com",
-                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e o mapa de",
-                           "explorar_semelhancas()."))
+                           "correlacao = \"pearson\" ou \"spearman\", as curvas de modelar_curva() e os mapas de",
+                           "explorar_semelhancas() e da PERMANOVA."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
     stop("Com categorias, a figura das contagens é grafico_medias().", call. = FALSE)
   }
@@ -394,11 +399,14 @@ grafico_dispersao <- function(resultado,
   }
   vetor_cores <- escolher_cores(cores)
 
-  # O mapa da PCA (em clara_semelhancas.R).
-  if (inherits(resultado, "clara_semelhancas")) {
+  # O mapa das observações (em clara_semelhancas.R).
+  if (inherits(resultado, c("clara_semelhancas", "clara_permanova"))) {
     return(grafico_dispersao_pca(
       resultado, nome_resultado, eixos, setas, rotulo_x, rotulo_y, titulo, explicacao, coluna_cores,
-      rotulo_cores, vetor_cores, tamanho_texto, fonte, mostrar_codigo))
+      rotulo_cores, vetor_cores, contorno, mostrar_coeficiente, tamanho_texto, fonte, mostrar_codigo))
+  }
+  if (!is.null(contorno)) {
+    stop("contorno é dos mapas de explorar_semelhancas() e da PERMANOVA: tire-o.", call. = FALSE)
   }
 
   # As contagens com um preditor numérico (em clara_contagem.R).

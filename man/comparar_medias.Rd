@@ -27,6 +27,14 @@ comparar_medias(
   esfericidade = NULL,
   unidade = NULL,
   rotulo_unidade = NULL,
+  variaveis = NULL,
+  rotulos = NULL,
+  distancia = NULL,
+  padronizar = NULL,
+  transformar = NULL,
+  permutacoes = NULL,
+  semente = NULL,
+  ajuste_p = c("holm", "bonferroni", "bh"),
   mostrar_codigo = FALSE
 )
 }
@@ -75,6 +83,22 @@ comparar_medias(
 
 \item{rotulo_unidade}{como chamar a unidade nos gráficos e nos textos (ex.: "Rio"); sem ele, vai o nome da coluna}
 
+\item{variaveis}{na PERMANOVA, as colunas numéricas comparadas juntas, duas ou mais, no lugar de resposta: c(comprimento_mm, altura_mm); para muitas espécies com o mesmo começo de nome, starts_with("n_")}
+
+\item{rotulos}{na PERMANOVA, os nomes das variáveis nas figuras e frases, como c(altura_mm = "Altura (mm)")}
+
+\item{distancia}{na PERMANOVA, a distância entre as observações: "euclidiana" ou "manhattan" (medidas), "bray_curtis" (abundância de espécies) ou "jaccard" (presença e ausência); sem padrão}
+
+\item{padronizar}{na PERMANOVA com "euclidiana" ou "manhattan": TRUE dá o mesmo peso a todas as variáveis; FALSE deixa pesar mais a que varia mais; sem padrão}
+
+\item{transformar}{na PERMANOVA com "bray_curtis": "raiz" (as espécies muito abundantes pesam menos) ou "nenhuma"; sem padrão}
+
+\item{permutacoes}{na PERMANOVA, quantos sorteios dão o p, como 999; sem padrão}
+
+\item{semente}{na PERMANOVA, o número que repete o sorteio igual, como 1; sem padrão}
+
+\item{ajuste_p}{na PERMANOVA, a correção do p dos pares: "holm" (padrão), "bonferroni" ou "bh"}
+
 \item{mostrar_codigo}{TRUE imprime o código R antes do resultado}
 }
 \value{
@@ -105,6 +129,15 @@ Com covariável (ANCOVA), o resumo traz a média da covariável, a média observ
 \item \code{resultado$covariavel_media}: o valor da covariável em que as médias foram ajustadas
 \item \code{resultado$pares}: as comparações de Tukey entre as médias ajustadas
 \item \code{resultado$modelo}: o modelo lm()
+}
+
+Com variaveis (PERMANOVA), o resumo traz o n, a distância média ao centro, a \% de observações mais perto do centro do seu grupo e a letra; e também:
+\itemize{
+\item \code{resultado$permanova} e \code{resultado$dispersao}: o teste da posição e o do espalhamento
+\item \code{resultado$conclusao}: "posicao", "posicao_ou_espalhamento", "so_espalhamento" ou "sem_evidencia"
+\item \code{resultado$pares}: uma PERMANOVA por par, com o p corrigido e o menor p possível
+\item \code{resultado$caminhos}: a conclusão com outra escala, transformação ou distância
+\item \code{resultado$variaveis}: a parte da variação de cada variável que está entre os grupos
 }
 
 Com dois grupos (teste t):
@@ -163,6 +196,8 @@ Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o pes
 Com \strong{individuo}, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
 
 Com \strong{unidade}, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
+
+Com \strong{variaveis} no lugar de resposta, os grupos são comparados por várias medidas juntas (as do corpo, os ácidos graxos, a abundância de cada espécie): é a PERMANOVA. A conta usa as distâncias entre as observações, e o p sai de permutações, que sorteiam de novo os grupos. O teste reage à posição dos grupos e também ao espalhamento deles; por isso a dispersão é testada junto, e \verb{$conclusao} lê as duas respostas. Só se pode sortear o que é independente: com subamostras, escreva unidade, e cada unidade entra com a sua média. Com poucas observações há poucos sorteios, e o p não desce: \verb{$pares$p_minimo} diz até onde. A figura principal é o mapa, \code{\link[=grafico_dispersao]{grafico_dispersao()}}; a do espalhamento, \code{\link[=grafico_boxplot]{grafico_boxplot()}}.
 
 Sem grupos, comparar_medias() responde a duas outras perguntas:
 \itemize{
