@@ -72,7 +72,7 @@ Nas contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com
 
 Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o \emph{biplot}). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3\% vale menos que a mesma distância no de 90\%.
 
-Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só.
+Nos agrupamentos de explorar_semelhancas(), é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
 
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }

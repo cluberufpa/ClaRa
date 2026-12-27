@@ -1,19 +1,25 @@
 # =============================================================================
-#  ClaRa: agrupamentos (explorar_semelhancas(metodo = "hierarquico"))
+#  ClaRa: agrupamentos (explorar_semelhancas() com metodo = "hierarquico" ou
+#  "kmeans")
 # =============================================================================
 #
-#  Que observações se parecem a ponto de formar grupos? O agrupamento
-#  hierárquico une as mais parecidas, passo a passo, até sobrar um conjunto
-#  só; a árvore dessas uniões é o dendrograma, em grafico_dendrograma().
+#  Que observações se parecem a ponto de formar grupos?
 #
-#  O método sempre forma grupos, mesmo quando não há nenhum. Por isso o
+#  - O hierárquico une as mais parecidas, passo a passo, até sobrar um
+#    conjunto só; a árvore dessas uniões é o dendrograma, em
+#    grafico_dendrograma().
+#  - O k-means divide as observações num número de grupos escrito antes: cada
+#    uma vai para o centro mais próximo. A figura é o mapa, em
+#    grafico_dispersao().
+#
+#  Os dois sempre formam grupos, mesmo quando não há nenhum. Por isso o
 #  resultado traz a silhueta de 2 a 8 grupos e a que uma nuvem só, sem grupo
 #  nenhum, daria. Nada aqui é teste.
 #
-#  Para juntar outro método que forme grupos (o k-means), troque só o trecho
-#  que os forma, trecho_arvore: a silhueta, a nuvem sem grupos, o perfil, a
-#  comparação com o grupo conhecido e o mapa partem de `formado` e servem a
-#  qualquer um.
+#  A receita e as frases são uma só, receita_agrupamentos e
+#  frases_agrupamentos. O que muda de um método para outro está nos trechos de
+#  trechos_agrupamentos e trechos_frases, uma lista por método: silhueta,
+#  nuvem sem grupos, perfil, grupo conhecido e mapa partem de `formado`.
 # =============================================================================
 
 
@@ -61,11 +67,34 @@ conferir_escolhas_hierarquico <- function(distancia, ligacao, numero_grupos, usa
   }
 }
 
+# As do k-means: só a escala e o número de grupos. A distância não se escolhe.
+conferir_escolhas_kmeans <- function(distancia, ligacao, numero_grupos, usadas) {
+  if (!is.null(distancia)) {
+    stop("O k-means só usa a distância euclidiana: o centro de cada grupo é a média, o ponto de menor soma ",
+         "de distâncias ao quadrado. Tire distancia. Para a de Manhattan, use metodo = \"hierarquico\".",
+         call. = FALSE)
+  }
+  if (!is.null(ligacao)) {
+    stop("ligacao é do agrupamento hierárquico, que une grupos dois a dois. O k-means leva cada observação ",
+         "ao centro mais próximo: tire ligacao.", call. = FALSE)
+  }
+  if (is.null(numero_grupos)) {
+    stop("Escreva em quantos grupos dividir as observações, como numero_grupos = 3; com 1, elas ficam ",
+         "juntas. Depois, veja resultado$sugestao e resultado$avaliacao.", call. = FALSE)
+  }
+  if (!numero_inteiro(numero_grupos) || numero_grupos < 1 || numero_grupos > usadas - 1) {
+    stop("numero_grupos aceita um número inteiro de 1 (todas juntas, sem divisão) a ", usadas - 1,
+         ", como 3.", call. = FALSE)
+  }
+}
+
 
 # A receita dos agrupamentos ---------------------------------------------------
 
-# O trecho que forma os grupos: o que muda de um método para outro.
-trecho_arvore <- '
+# O que muda de um método para outro, uma lista por método.
+trechos_agrupamentos <- list()
+
+trechos_agrupamentos$hierarquico <- list(MAPA_ANTES = "", FORMAR = '
 # 3. A árvore. Cada observação começa sozinha; a cada passo, unem-se os dois
 #    grupos mais próximos. A ligação diz como medir a distância entre grupos.
 modelo <- hclust(distancias, method = "<<LIGACAO_R>>")
@@ -76,9 +105,161 @@ separar <- function(arvore, quantos) {
   match(grupos, unique(grupos[arvore$order]))
 }
 formado <- separar(modelo, <<NUMERO_GRUPOS>>)
+', AVALIAR = '
+opcoes  <- 2:min(8, nrow(medidas) - 1)
+avaliar <- function(arvore, d) {
+  vapply(opcoes, function(k) mean(silhouette(separar(arvore, k), d)[, "sil_width"]), numeric(1))
+}
+avaliacao <- tibble(
+  numero_grupos = opcoes,
+  silhueta      = avaliar(modelo, distancias),
+  menor_grupo   = vapply(opcoes, function(k) min(table(separar(modelo, k))), integer(1)),
+  escolhido     = numero_grupos == <<NUMERO_GRUPOS>>
+)
+', NUVEM = '
+max(avaliar(hclust(d, method = "<<LIGACAO_R>>"), d))
+', REFAZER = '
+# 9. Outra ligação, ou a outra escala, daria os mesmos grupos?
+refazer <- function(ligacao, padronizada) {
+  d      <- dist(if (padronizada) scale(medidas) else medidas, method = "<<DISTANCIA_R>>")
+  arvore <- hclust(d, method = ligacao)
+  tibble(
+    ligacao      = c(ward.D2 = "ward", average = "media", complete = "completa")[[ligacao]],
+    padronizar   = padronizada,
+    cofenetica   = cor(d, cophenetic(arvore)),
+    tamanhos     = toString(table(separar(arvore, <<NUMERO_GRUPOS>>))),
+    concordancia = concordar(formado, separar(arvore, <<NUMERO_GRUPOS>>))
+  )
+}
+caminhos <- bind_rows(
+  lapply(<<LIGACOES_POSSIVEIS>>, refazer, padronizada = <<PADRONIZAR>>),
+  refazer("<<LIGACAO_R>>", !<<PADRONIZAR>>)
+)
+', MAPA_DEPOIS = "<<MAPA>>", CONFERIR = "cofenetica  <- cor(distancias, cophenetic(modelo))",
+VERIFICACAO = '"correlação cofenética",', VALOR = "cofenetica,", LEITURA = '
+    if_else(cofenetica >= 0.75, "a árvore respeita bem as distâncias",
+            "a árvore deforma as distâncias; isso não diz se há grupos"),', PARTES = "")
+
+# Os números que o kmeans() dá aos grupos são os do sorteio dos centros; aqui
+# eles seguem a CP1, da esquerda para a direita do mapa.
+trechos_agrupamentos$kmeans <- list(MAPA_ANTES = "<<MAPA>>", FORMAR = '
+# 3. O k-means. Sorteia tantas observações quantos são os grupos, para serem os
+#    primeiros centros. Cada observação vai para o centro mais próximo, e cada
+#    centro passa a ser a média das suas observações; repete até nada mudar.
+#    O fim depende do sorteio: são 50 começos, e fica o que deixa menos
+#    variação dentro dos grupos. set.seed() repete a conta igual.
+dividir <- function(x, quantos) {
+  set.seed(1)
+  kmeans(x, centers = quantos, nstart = 50, iter.max = 100)
+}
+modelo <- dividir(na_escala, <<NUMERO_GRUPOS>>)
+
+# O kmeans() numera os grupos conforme o sorteio. Aqui eles vão pela posição
+# média na CP1: o grupo 1 é o mais à esquerda no mapa.
+ordem <- order(tapply(escores[, "CP1"], modelo$cluster, mean))
+modelo$cluster  <- match(modelo$cluster, ordem)
+modelo$centers  <- modelo$centers[ordem, , drop = FALSE]
+modelo$withinss <- modelo$withinss[ordem]
+modelo$size     <- modelo$size[ordem]
+rownames(modelo$centers) <- seq_along(ordem)
+formado <- modelo$cluster
+
+# E se o começo fosse um só? Cada linha é um sorteio dos centros. Quem para
+# acima de 1 vez a melhor ficou numa solução pior.
+set.seed(1)
+comecos <- tibble(
+  comeco         = 1:50,
+  soma_dentro    = replicate(50, kmeans(na_escala, centers = <<NUMERO_GRUPOS>>, iter.max = 100)$tot.withinss),
+  vezes_a_melhor = soma_dentro / min(soma_dentro, modelo$tot.withinss)
+)
+', AVALIAR = '
+#    entre_grupos é a parte da variação que está entre os grupos, em %. Ela
+#    sempre sobe com mais grupos; o cotovelo é onde o ganho passa a ser
+#    pequeno. Ajuda a ler, e não decide.
+opcoes   <- 2:min(8, n_distinct(medidas) - 1)
+divisoes <- lapply(opcoes, function(k) dividir(na_escala, k))
+silhueta_media <- function(grupos, d) mean(silhouette(grupos, d)[, "sil_width"])
+avaliacao <- tibble(
+  numero_grupos = opcoes,
+  silhueta      = vapply(divisoes, function(x) silhueta_media(x$cluster, distancias), numeric(1)),
+  menor_grupo   = vapply(divisoes, function(x) min(x$size), integer(1)),
+  entre_grupos  = vapply(divisoes, function(x) 100 * x$betweenss / x$totss, numeric(1)),
+  ganho         = diff(c(0, entre_grupos)),
+  escolhido     = numero_grupos == <<NUMERO_GRUPOS>>
+)
+', NUVEM = '
+# Nas nuvens, 5 começos bastam: o limite quase não muda com mais.
+  max(vapply(opcoes, function(k) {
+    silhueta_media(kmeans(nuvem, centers = k, nstart = 5, iter.max = 100)$cluster, d)
+  }, numeric(1)))
+', REFAZER = '
+# 9. O agrupamento hierárquico de Ward, ou a outra escala, daria os mesmos
+#    grupos?
+por_ward  <- cutree(hclust(distancias, method = "ward.D2"), k = <<NUMERO_GRUPOS>>)
+por_outra <- dividir(<<OUTRA_ESCALA>>(medidas), <<NUMERO_GRUPOS>>)$cluster
+caminhos <- tibble(
+  metodo       = c("kmeans", "hierarquico", "kmeans"),
+  padronizar   = c(<<PADRONIZAR>>, <<PADRONIZAR>>, !<<PADRONIZAR>>),
+  tamanhos     = c(toString(table(formado)), toString(table(por_ward)), toString(table(por_outra))),
+  concordancia = c(concordar(formado, formado), concordar(formado, por_ward), concordar(formado, por_outra))
+)
+', MAPA_DEPOIS = "", CONFERIR = '
+# O k-means supõe grupos arredondados e de espalhamento parecido. residuos: de
+# cada observação até o seu centro. espalhamento: a distância típica ao centro.
+residuos     <- na_escala - modelo$centers[formado, , drop = FALSE]
+ao_centro    <- sqrt(rowSums(residuos^2))
+observacoes  <- mutate(observacoes, distancia_ao_centro = ao_centro)
+grupos       <- mutate(grupos, espalhamento = sqrt(modelo$withinss / modelo$size))
+divididas    <- <<NUMERO_GRUPOS>> > 1
+piores       <- if (divididas) 100 * mean(comecos$vezes_a_melhor > 1.001) else NA
+razao_n      <- if (divididas) max(grupos$n) / min(grupos$n) else NA
+com_variacao <- grupos$espalhamento[grupos$n > 1]
+razao_espalhamento <- if (divididas) max(com_variacao) / min(com_variacao) else NA
+eixos        <- prcomp(residuos)$sdev
+alongamento  <- if (divididas) eixos[1] / eixos[2] else NA
+mais_longe   <- which.max(ao_centro)
+longe        <- ao_centro[mais_longe] / median(ao_centro)
+', VERIFICACAO = '
+"começos que param numa solução pior (%)", "maior grupo dividido pelo menor",
+                  "maior espalhamento dividido pelo menor", "comprimento dos grupos dividido pela largura",
+                  "maior distância ao centro dividida pela mediana",
+', VALOR = "piores, razao_n, razao_espalhamento, alongamento, longe,\n             ", LEITURA = '
+    case_when(is.na(piores) ~ "com um grupo só, não há o que medir", piores == 0 ~ "qualquer começo chega à mesma solução",
+              piores < 98   ~ "por isso são 50 começos, e fica o melhor",
+              .default      = "quase nenhum começo chega à melhor: os grupos são instáveis"),
+    case_when(is.na(razao_n) ~ "com um grupo só, não há o que medir", razao_n <= 3 ~ "tamanhos parecidos",
+              .default = "tamanhos diferentes, que o k-means tende a igualar: compare com o hierárquico"),
+    case_when(is.na(razao_espalhamento) ~ "com um grupo só, não há o que medir", razao_espalhamento <= 2 ~ "espalhamentos parecidos",
+              .default = "diferentes: o grupo compacto pode receber a borda do espalhado"),
+    case_when(is.na(alongamento) ~ "com um grupo só, não há o que medir", alongamento < 3 ~ "grupos sem um lado muito mais comprido",
+              .default = "grupos compridos, que o k-means pode partir ao meio"),
+    if_else(longe < 5, "nenhuma observação muito longe do seu centro",
+            paste0("confira a linha ", dados_analise$linha_da_base[mais_longe], ": ela puxa o centro do grupo")),
+', PARTES = "comecos      = comecos,")
+
+# A PCA das mesmas variáveis, para o mapa. No k-means, ela vem antes, porque
+# também dá a ordem dos grupos.
+trecho_mapa <- '
+# 10. Um mapa das mesmas variáveis: as componentes principais (PCA), com o
+#     sinal fixado pela variável de maior coeficiente.
+pca      <- prcomp(medidas, center = TRUE, scale. = <<PADRONIZAR>>)
+quantas  <- sum(pca$sdev > 1e-8 * pca$sdev[1])
+nomes_cp <- paste0("CP", seq_len(quantas))
+sinal    <- apply(pca$rotation, 2, function(v) sign(v[which.max(round(abs(v), 8))]))
+escores  <- sweep(pca$x, 2, sinal, "*")[, seq_len(quantas), drop = FALSE]
+colnames(escores) <- nomes_cp
+variancia <- tibble(
+  componente = factor(nomes_cp, levels = nomes_cp),
+  proporcao  = pca$sdev[seq_len(quantas)]^2 / sum(pca$sdev^2)
+)
+correlacoes <- cor(medidas, escores)
+cargas <- as_tibble(correlacoes) |>
+  mutate(variavel = factor(names(medidas), levels = names(medidas))) |>
+  pivot_longer(-variavel, names_to = "componente", values_to = "correlacao") |>
+  mutate(componente = factor(componente, levels = nomes_cp))
 '
 
-receita_hierarquico <- paste0('
+receita_agrupamentos <- '
 # 1. As observações com todas as variáveis. A distância pede todas elas: a
 #    linha incompleta fica de fora, e nada é estimado no lugar.
 dados_analise <- <<DADOS>> |>
@@ -97,20 +278,15 @@ amostra <- tibble(
 #    scale() desconta a média e divide pelo desvio padrão.
 na_escala  <- <<ESCALA>>(medidas)
 distancias <- dist(na_escala, method = "<<DISTANCIA_R>>")
-', trecho_arvore, '
+
+<<MAPA_ANTES>>
+
+<<FORMAR>>
+
 # 4. Quantos grupos? A silhueta de uma observação vai de -1 a 1: perto de 1,
 #    ela está bem no seu grupo; perto de 0, entre dois; negativa, mais perto
-#    do vizinho. A média de todas compara os cortes de 2 a 8 grupos.
-opcoes  <- 2:min(8, nrow(medidas) - 1)
-avaliar <- function(arvore, d) {
-  vapply(opcoes, function(k) mean(silhouette(separar(arvore, k), d)[, "sil_width"]), numeric(1))
-}
-avaliacao <- tibble(
-  numero_grupos = opcoes,
-  silhueta      = avaliar(modelo, distancias),
-  menor_grupo   = vapply(opcoes, function(k) min(table(separar(modelo, k))), integer(1)),
-  escolhido     = numero_grupos == <<NUMERO_GRUPOS>>
-)
+#    do vizinho. A média de todas compara as divisões de 2 a 8 grupos.
+<<AVALIAR>>
 
 # 5. O método forma grupos até onde não há nenhum. Que silhueta sairia de uma
 #    nuvem só? Sorteamos nuvens normais com as mesmas correlações dos dados e
@@ -123,7 +299,7 @@ sem_grupos <- replicate(<<SIMULACOES>>, {
   sorteio <- matrix(rnorm(pontos * length(partes$d)), nrow = pontos)
   nuvem   <- <<ESCALA>>(sorteio %*% (partes$d * t(partes$v)))
   d       <- dist(nuvem, method = "<<DISTANCIA_R>>")
-  max(avaliar(hclust(d, method = "<<LIGACAO_R>>"), d))
+  <<NUVEM>>
 })
 sugestao <- avaliacao |>
   slice_max(silhueta, n = 1, with_ties = FALSE) |>
@@ -191,43 +367,12 @@ concordar <- function(a, b) {
 }
 <<TRECHO_CONHECIDO>>
 
-# 9. Outra ligação, ou a outra escala, daria os mesmos grupos?
-refazer <- function(ligacao, padronizada) {
-  d      <- dist(if (padronizada) scale(medidas) else medidas, method = "<<DISTANCIA_R>>")
-  arvore <- hclust(d, method = ligacao)
-  tibble(
-    ligacao      = c(ward.D2 = "ward", average = "media", complete = "completa")[[ligacao]],
-    padronizar   = padronizada,
-    cofenetica   = cor(d, cophenetic(arvore)),
-    tamanhos     = toString(table(separar(arvore, <<NUMERO_GRUPOS>>))),
-    concordancia = concordar(formado, separar(arvore, <<NUMERO_GRUPOS>>))
-  )
-}
-caminhos <- bind_rows(
-  lapply(<<LIGACOES_POSSIVEIS>>, refazer, padronizada = <<PADRONIZAR>>),
-  refazer("<<LIGACAO_R>>", !<<PADRONIZAR>>)
-)
+<<REFAZER>>
 
-# 10. Um mapa das mesmas variáveis: as componentes principais (PCA), com o
-#     sinal fixado pela variável de maior coeficiente.
-pca      <- prcomp(medidas, center = TRUE, scale. = <<PADRONIZAR>>)
-quantas  <- sum(pca$sdev > 1e-8 * pca$sdev[1])
-nomes_cp <- paste0("CP", seq_len(quantas))
-sinal    <- apply(pca$rotation, 2, function(v) sign(v[which.max(round(abs(v), 8))]))
-escores  <- sweep(pca$x, 2, sinal, "*")[, seq_len(quantas), drop = FALSE]
-colnames(escores) <- nomes_cp
-variancia <- tibble(
-  componente = factor(nomes_cp, levels = nomes_cp),
-  proporcao  = pca$sdev[seq_len(quantas)]^2 / sum(pca$sdev^2)
-)
-correlacoes <- cor(medidas, escores)
-cargas <- as_tibble(correlacoes) |>
-  mutate(variavel = factor(names(medidas), levels = names(medidas))) |>
-  pivot_longer(-variavel, names_to = "componente", values_to = "correlacao") |>
-  mutate(componente = factor(componente, levels = nomes_cp))
+<<MAPA_DEPOIS>>
 
 # 11. O que conferir antes de dar nome aos grupos.
-cofenetica  <- cor(distancias, cophenetic(modelo))
+<<CONFERIR>>
 sozinhas    <- sum(grupos$n == 1)
 fora        <- 100 * mean(observacoes$silhueta < 0)
 maior_r     <- max(variaveis$maior_correlacao)
@@ -236,13 +381,13 @@ mesmo_sinal <- max(sum(correlacoes[, 1] > 0), sum(correlacoes[, 1] < 0))
 verificacoes <- tibble(
   verificacao = c("silhueta média dos grupos", "maior silhueta, de 2 a 8 grupos",
                   "maior silhueta de uma nuvem sem grupos", "grupos de uma observação só",
-                  "observações mais perto de outro grupo (%)", "correlação cofenética",
+                  "observações mais perto de outro grupo (%)", <<VERIFICACAO>>
                   "maior correlação entre duas variáveis", "maior variância dividida pela menor",
                   "variáveis com o mesmo sinal na CP1"),
   valor   = c(if (<<NUMERO_GRUPOS>> > 1) mean(observacoes$silhueta) else NA, sugestao$silhueta, sugestao$limite_acaso,
-              sozinhas, fora, cofenetica, maior_r, razao_var, mesmo_sinal),
+              sozinhas, fora, <<VALOR>> maior_r, razao_var, mesmo_sinal),
   leitura = c(
-    case_when(is.na(valor[1])  ~ "sem corte, não há grupos para medir",
+    case_when(is.na(valor[1])  ~ "com um grupo só, não há o que medir",
               valor[1] > 0.70  ~ "grupos bem separados",
               valor[1] > 0.50  ~ "separação razoável",
               valor[1] > 0.25  ~ "separação fraca: os grupos se encostam",
@@ -251,10 +396,9 @@ verificacoes <- tibble(
     if_else(sugestao$silhueta > sugestao$limite_acaso, "os dados passam dela",
             "os dados não passam dela: os grupos podem ser só o corte de uma nuvem"),
     if_else(sozinhas == 0, "nenhum", "confira se é erro de medida ou um caso raro"),
-    case_when(is.na(fora) ~ "sem corte, não há grupos para medir", fora == 0 ~ "nenhuma",
+    case_when(is.na(fora) ~ "com um grupo só, não há o que medir", fora == 0 ~ "nenhuma",
               fora <= 10 ~ "poucas, na fronteira", .default = "muitas: a fronteira entre os grupos é incerta"),
-    if_else(cofenetica >= 0.75, "a árvore respeita bem as distâncias",
-            "a árvore deforma as distâncias; isso não diz se há grupos"),
+    <<LEITURA>>
     case_when(maior_r > 0.999 ~ "duas colunas dizem o mesmo e contam em dobro: deixe uma",
               maior_r > 0.95  ~ "muito alta: duas colunas dizem quase o mesmo e pesam em dobro",
               .default        = "sem colunas repetidas"),
@@ -277,6 +421,7 @@ list(
   conhecido    = conhecido,
   concordancia = concordancia,
   caminhos     = caminhos,
+  <<PARTES>>
   verificacoes = verificacoes,
   variancia    = variancia,
   cargas       = cargas,
@@ -285,7 +430,7 @@ list(
   dados        = mutate(dados_analise, grupo_formado = factor(formado)),
   modelo       = modelo
 )
-')
+'
 
 # A comparação com um grupo conhecido, que não entra na conta.
 trecho_conhecido <- '
@@ -302,21 +447,26 @@ conhecido    <- NULL
 concordancia <- NA_real_
 '
 
-# Preenche e roda a receita. Chamada por explorar_semelhancas().
-agrupar_hierarquico <- function(dados, nome_dados, variaveis, padronizar, distancia, ligacao,
+# Monta a receita do método, com os passos numerados na ordem em que ficaram,
+# e a roda. Chamada por explorar_semelhancas(); no k-means, distancia e ligacao
+# são NULL.
+agrupar_observacoes <- function(dados, nome_dados, variaveis, metodo, padronizar, distancia, ligacao,
                                 numero_grupos, grupo_conhecido, simulacoes, mostrar_codigo) {
   possiveis <- ligacoes_clara
-  if (distancia != "euclidiana") possiveis$ward <- NULL
-  receita <- preencher_receita(receita_hierarquico, list(
-    TRECHO_CONHECIDO = if (is.null(grupo_conhecido)) trecho_sem_conhecido else trecho_conhecido))
+  if (!identical(distancia, "euclidiana")) possiveis$ward <- NULL
+  receita <- preencher_receita(receita_agrupamentos, c(trechos_agrupamentos[[metodo]], list(
+    MAPA             = trecho_mapa,
+    TRECHO_CONHECIDO = if (is.null(grupo_conhecido)) trecho_sem_conhecido else trecho_conhecido)))
+  receita <- numerar_passos(receita)
   executar_receita(
     receita = preencher_receita(receita, list(
       DADOS              = nome_dados,
       VARIAVEIS          = escrever_colunas(variaveis),
       PADRONIZAR         = padronizar,
       ESCALA             = if (padronizar) "scale" else "as.matrix",
-      DISTANCIA_R        = distancias_clara[[distancia]][["r"]],
-      LIGACAO_R          = ligacoes_clara[[ligacao]][["r"]],
+      OUTRA_ESCALA       = if (padronizar) "as.matrix" else "scale",
+      DISTANCIA_R        = distancias_clara[[ou_entao(distancia, "euclidiana")]][["r"]],
+      LIGACAO_R          = if (!is.null(ligacao)) ligacoes_clara[[ligacao]][["r"]],
       LIGACOES_POSSIVEIS = escrever_vetor(vapply(possiveis, `[[`, "", "r")),
       NUMERO_GRUPOS      = numero_grupos,
       CONHECIDO          = grupo_conhecido,
@@ -326,6 +476,16 @@ agrupar_hierarquico <- function(dados, nome_dados, variaveis, padronizar, distan
     pacotes        = c("dplyr", "tidyr", "cluster"),
     mostrar_codigo = mostrar_codigo
   )
+}
+
+# Numera os passos de uma receita montada em trechos ("# 3. A árvore.") na
+# ordem em que aparecem, e tira as linhas em branco repetidas.
+numerar_passos <- function(receita) {
+  linhas <- strsplit(receita, "\n", fixed = TRUE)[[1]]
+  linhas <- linhas[!(trimws(linhas) == "" & c(FALSE, utils::head(trimws(linhas) == "", -1)))]
+  passos <- grep("^# [0-9]+[.] ", linhas)
+  linhas[passos] <- paste0("# ", seq_along(passos), sub("^# [0-9]+", "", linhas[passos]))
+  paste(linhas, collapse = "\n")
 }
 
 # Confere o grupo conhecido: uma coluna de categorias, fora das variáveis.
@@ -350,8 +510,9 @@ conferir_grupo_conhecido <- function(dados, coluna, variaveis) {
 
 # As receitas dos agrupamentos para qualquer análise ---------------------------
 
-# As frases dos agrupamentos.
-receitas_textos$hierarquico <- '
+# As frases dos agrupamentos. Como na receita, os marcadores guardam o que
+# muda de um método para outro, em trechos_frases.
+frases_agrupamentos <- '
 # 1. Números com vírgula decimal, e o que se repete nas frases.
 com_virgula <- function(x, casas = <<CASAS>>) {
   formatC(x, format = "f", digits = casas, decimal.mark = ",")
@@ -374,12 +535,12 @@ quantos      <- nrow(grupos)
 silhueta     <- valor_de("silhueta média dos grupos")
 passou       <- sugestao$silhueta > sugestao$limite_acaso
 
-# 3. A amostra e como a árvore foi feita.
+# 3. A amostra e como os grupos foram feitos.
 faltas <- variaveis |> filter(faltantes > 0) |> arrange(desc(faltantes)) |> head(3)
 texto_amostra <- paste0(
-  "O agrupamento hierárquico comparou ", amostra$usadas, " observações por ", nrow(variaveis), " variáveis, ",
+  "<<O_METODO>> comparou ", amostra$usadas, " observações por ", nrow(variaveis), " variáveis, ",
   if (<<PADRONIZAR>>) "padronizadas para terem o mesmo peso" else "na escala original",
-  ", com a <<NOME_DISTANCIA>> e a <<NOME_LIGACAO>>.",
+  ", com a <<COM_QUE>>.",
   if (amostra$excluidas > 0) {
     paste0(" De ", amostra$total, " linhas da base, ",
            contar(amostra$excluidas, "ficou", "ficaram"), " de fora por falta de alguma variável; as que mais faltaram: ",
@@ -392,8 +553,8 @@ texto_quantos <- paste0(
   "De 2 a ", max(avaliacao$numero_grupos), " grupos, a maior silhueta média foi ", com_virgula(sugestao$silhueta), ", com ",
   sugestao$melhor_corte, "; uma nuvem só, sem grupos, chegaria a ", com_virgula(sugestao$limite_acaso),
   " (percentil 95 de <<SIMULACOES>> simulações). ",
-  if (quantos == 1) "A árvore não foi cortada." else {
-    paste0("A árvore foi cortada em ", quantos, " grupos, com silhueta média de ", com_virgula(silhueta), " (",
+  if (quantos == 1) "<<NAO_DIVIDIU>>." else {
+    paste0("<<DIVIDIU>> em ", quantos, " grupos, com silhueta média de ", com_virgula(silhueta), " (",
            case_when(!passou ~ "sem passar da nuvem", silhueta > 0.70 ~ "grupos bem separados", silhueta > 0.50 ~ "separação razoável",
                      silhueta > 0.25 ~ "separação fraca", .default = "quase sem separação"), ").")
   }
@@ -455,25 +616,7 @@ texto_conhecido <- if (is.null(conhecido) || quantos == 1) "" else {
     str_replace_all(fixed(".. "), ". ")
 }
 
-# 8. A árvore e as outras ligações.
-texto_arvore <- paste0(
-  "A correlação cofenética foi ", com_virgula(valor_de("correlação cofenética")),
-  ": ela diz quanto a árvore respeita as distâncias entre as observações, e não se há grupos nem quantos."
-)
-nomes_ligacoes <- c(ward = "a ligação de Ward", media = "a ligação média", completa = "a ligação completa")
-outras <- caminhos |>
-  filter(ligacao != "<<LIGACAO>>" | padronizar != <<PADRONIZAR>>) |>
-  mutate(nome = if_else(padronizar == <<PADRONIZAR>>, nomes_ligacoes[ligacao],
-                        if_else(padronizar, "as variáveis padronizadas", "as variáveis na escala original")))
-texto_caminhos <- if (quantos == 1) "" else {
-  paste0("Com o mesmo número de grupos, a concordância (Rand ajustado) foi de ",
-         juntar(paste0(com_virgula(outras$concordancia), " com ", outras$nome)), ". ",
-         if (min(outras$concordancia[outras$padronizar == <<PADRONIZAR>>]) >= 0.8) {
-           "Os grupos quase não dependem da ligação."
-         } else {
-           "Os grupos mudam com a ligação: diga qual foi usada e não os trate como definitivos."
-         })
-}
+<<FRASES_DO_METODO>>
 
 # 9. Os alertas: o que pede cuidado neste agrupamento.
 sozinhas <- <<RESULTADO>>$observacoes |>
@@ -488,10 +631,10 @@ alertas <- c(
            if (quantos > 1) ". Os grupos formados podem ser só pedaços de uma variação contínua." else ".")
   },
   if (quantos > 1 && passou && silhueta <= 0.25) {
-    paste0("Neste corte, os grupos quase não se separam; o de ", sugestao$melhor_corte, " grupos separa melhor.")
+    paste0("Nesta divisão, os grupos quase não se separam; a de ", sugestao$melhor_corte, " grupos separa melhor.")
   },
   if (passou && sugestao$melhor_corte == max(avaliacao$numero_grupos) && nrow(avaliacao) > 1) {
-    paste0("A silhueta ainda é maior em ", sugestao$melhor_corte, " grupos, o último corte avaliado: pode haver mais.")
+    paste0("A silhueta ainda é maior em ", sugestao$melhor_corte, " grupos, o maior número avaliado: pode haver mais.")
   },
   if (nrow(sozinhas) > 0) {
     paste0(if (nrow(sozinhas) == 1) "Uma observação ficou sozinha num grupo" else
@@ -515,7 +658,7 @@ alertas <- c(
   },
   if (valor_de("maior correlação entre duas variáveis") > 0.999) {
     "Há duas colunas que dizem o mesmo (correlação acima de 0,999), e por isso contam em dobro: deixe uma."
-  }
+  }<<ALERTAS_DO_METODO>>
 )
 texto_alerta <- paste(alertas, collapse = " ")
 
@@ -523,14 +666,14 @@ texto_alerta <- paste(alertas, collapse = " ")
 texto_limites <- paste(
   "O agrupamento sempre forma grupos, mesmo quando não há nenhum: eles descrevem esta amostra e são um ponto de",
   "partida. Comparar os grupos por ANOVA nas variáveis que os formaram não prova nada, porque eles foram feitos",
-  "para diferir nelas; um teste pede uma variável que não entrou na conta."
+  "para diferir nelas; um teste pede uma variável que não entrou na conta."<<LIMITES_DO_METODO>>
 )
 
 # 11. Síntese.
 texto_sintese <- paste0(
   if (quantos == 1) {
     if (!passou || sugestao$silhueta <= 0.25) "As observações não formam grupos claros" else
-      paste0("A árvore ficou sem corte, embora a silhueta sugira ", sugestao$melhor_corte, " grupos")
+      paste0("<<FICOU_INTEIRA>>, embora a silhueta sugira ", sugestao$melhor_corte, " grupos")
   } else {
     paste0("As ", amostra$usadas, " observações foram reunidas em ", quantos, " grupos",
            if (!passou) ", mas os dados não mostram grupos claros" else
@@ -549,12 +692,7 @@ texto_nota_tabela <- paste0(
   if (mostradas < nrow(variaveis)) paste0(" Na tabela, ", if (quantos > 1) paste0("as ", mostradas, " que mais separam") else
     paste0("as ", mostradas, " primeiras"), ", de ", nrow(variaveis), ".")
 )
-texto_legenda_figura <- paste0(
-  "Dendrograma do agrupamento hierárquico de ", amostra$usadas, " observações (<<NOME_DISTANCIA>>, <<NOME_LIGACAO>>",
-  if (<<PADRONIZAR>>) ", variáveis padronizadas", "). Quanto mais alta a união, mais diferentes são os grupos que ela junta.",
-  if (quantos > 1) paste0(" As cores são os ", quantos, " grupos formados, e a linha tracejada, o corte."),
-  if (!is.null(conhecido)) " Os traços embaixo mostram, para cada observação, <<ROTULO_CONHECIDO>>, fora da conta."
-)
+<<LEGENDA>>
 
 # 13. Todas as frases, numa lista com partes nomeadas.
 list(
@@ -563,7 +701,7 @@ list(
   grupos         = texto_grupos,
   perfil         = texto_perfil,
   conhecido      = texto_conhecido,
-  arvore         = texto_arvore,
+  <<PARTES_DO_METODO>>
   caminhos       = texto_caminhos,
   alerta         = texto_alerta,
   limites        = texto_limites,
@@ -573,6 +711,107 @@ list(
 ) |>
   lapply(as.character)
 '
+
+trechos_frases <- list()
+
+trechos_frases$hierarquico <- list(
+  O_METODO = "O agrupamento hierárquico", COM_QUE = "<<NOME_DISTANCIA>> e a <<NOME_LIGACAO>>",
+  NAO_DIVIDIU = "A árvore não foi cortada", DIVIDIU = "A árvore foi cortada",
+  FICOU_INTEIRA = "A árvore ficou sem corte", ALERTAS_DO_METODO = "", LIMITES_DO_METODO = "",
+  PARTES_DO_METODO = "arvore         = texto_arvore,", FRASES_DO_METODO = '
+# 8. A árvore e as outras ligações.
+texto_arvore <- paste0(
+  "A correlação cofenética foi ", com_virgula(valor_de("correlação cofenética")),
+  ": ela diz quanto a árvore respeita as distâncias entre as observações, e não se há grupos nem quantos."
+)
+nomes_ligacoes <- c(ward = "a ligação de Ward", media = "a ligação média", completa = "a ligação completa")
+outras <- caminhos |>
+  filter(ligacao != "<<LIGACAO>>" | padronizar != <<PADRONIZAR>>) |>
+  mutate(nome = if_else(padronizar == <<PADRONIZAR>>, nomes_ligacoes[ligacao],
+                        if_else(padronizar, "as variáveis padronizadas", "as variáveis na escala original")))
+texto_caminhos <- if (quantos == 1) "" else {
+  paste0("Com o mesmo número de grupos, a concordância (Rand ajustado) foi de ",
+         juntar(paste0(com_virgula(outras$concordancia), " com ", outras$nome)), ". ",
+         if (min(outras$concordancia[outras$padronizar == <<PADRONIZAR>>]) >= 0.8) {
+           "Os grupos quase não dependem da ligação."
+         } else {
+           "Os grupos mudam com a ligação: diga qual foi usada e não os trate como definitivos."
+         })
+}
+', LEGENDA = '
+texto_legenda_figura <- paste0(
+  "Dendrograma do agrupamento hierárquico de ", amostra$usadas, " observações (<<NOME_DISTANCIA>>, <<NOME_LIGACAO>>",
+  if (<<PADRONIZAR>>) ", variáveis padronizadas", "). Quanto mais alta a união, mais diferentes são os grupos que ela junta.",
+  if (quantos > 1) paste0(" As cores são os ", quantos, " grupos formados, e a linha tracejada, o corte."),
+  if (!is.null(conhecido)) " Os traços embaixo mostram, para cada observação, <<ROTULO_CONHECIDO>>, fora da conta."
+)
+')
+
+trechos_frases$kmeans <- list(
+  O_METODO = "O agrupamento por k-means", COM_QUE = "distância euclidiana",
+  NAO_DIVIDIU = "As observações não foram divididas", DIVIDIU = "Elas foram divididas",
+  FICOU_INTEIRA = "As observações ficaram sem divisão",
+  PARTES_DO_METODO = "comecos        = texto_comecos,\n  forma          = texto_forma,", FRASES_DO_METODO = '
+# 8. Os começos sorteados, a forma dos grupos e o que outro método daria.
+comecos <- <<RESULTADO>>$comecos
+piores  <- sum(comecos$vezes_a_melhor > 1.001)
+texto_comecos <- if (quantos == 1) "" else {
+  paste0("O k-means parte de centros sorteados, e o fim pode mudar com o sorteio; por isso ficou a melhor de 50 tentativas. ",
+         if (piores == 0) "Aqui, todas chegaram à mesma solução." else {
+           pior <- max(comecos$vezes_a_melhor)
+           paste0("Com um começo só, ", piores, " de 50 ", if_else(piores == 1, "teria parado", "teriam parado"),
+                  " numa solução pior, com até ", com_virgula(pior, if (pior < 1.1) 3 else 1),
+                  " vezes a variação dentro dos grupos.")
+         })
+}
+alongamento <- valor_de("comprimento dos grupos dividido pela largura")
+razao_n     <- valor_de("maior grupo dividido pelo menor")
+razao_espalhamento <- valor_de("maior espalhamento dividido pelo menor")
+diferem <- c(if (quantos > 1 && alongamento >= 3) "são compridos",
+             if (quantos > 1 && razao_n > 3) "têm tamanhos diferentes",
+             if (quantos > 1 && razao_espalhamento > 2) "se espalham de modo diferente")
+texto_forma <- if (quantos == 1) "" else {
+  paste0("O k-means procura grupos arredondados, de tamanho e espalhamento parecidos. ",
+         if (length(diferem) == 0) "Os grupos formados não fogem muito disso." else
+           paste0("Os grupos formados ", juntar(diferem), ": compare com o agrupamento hierárquico."))
+}
+caminhos_ward  <- caminhos$concordancia[2]
+caminhos_outra <- caminhos$concordancia[3]
+texto_caminhos <- if (quantos == 1) "" else {
+  paste0("Com o mesmo número de grupos, a concordância (Rand ajustado) foi de ", com_virgula(caminhos_ward),
+         " com o agrupamento hierárquico de Ward e de ", com_virgula(caminhos_outra), " com as variáveis ",
+         if (<<PADRONIZAR>>) "na escala original" else "padronizadas", ". ",
+         if (caminhos_ward >= 0.8) "Os grupos quase não dependem do método." else
+           "Os grupos mudam com o método: diga qual foi usado e não os trate como definitivos.")
+}
+', ALERTAS_DO_METODO = ',
+  if (quantos > 1 && alongamento >= 3) {
+    paste0("Os grupos são compridos (", com_virgula(alongamento, 1), " vezes a largura), e o k-means pode partir um grupo",
+           " comprido ao meio: compare com o agrupamento hierárquico.")
+  },
+  if (valor_de("maior distância ao centro dividida pela mediana") >= 5) {
+    longe <- slice_max(<<RESULTADO>>$observacoes, distancia_ao_centro, n = 1, with_ties = FALSE)
+    paste0("A observação da linha ", longe$linha_da_base, " da base está muito longe do centro do seu grupo e o puxa para ela: ",
+           "confira o valor e refaça a conta sem ela.")
+  },
+  if (quantos > 1 && piores >= 49) {
+    "Quase nenhum começo chegou à melhor solução: pode haver outra ainda melhor, e os grupos são instáveis."
+  }
+', LIMITES_DO_METODO = "", LEGENDA = '
+texto_legenda_figura <- paste0(
+  if (quantos == 1) "Mapa das observações, sem divisão em grupos. " else
+    paste0("Mapa dos ", quantos, " grupos formados por k-means. "),
+  "Cada ponto é uma observação (*n* = ", amostra$usadas, "), e pontos próximos têm valores parecidos. Os eixos são as duas ",
+  "primeiras componentes principais das mesmas variáveis",
+  if (<<PADRONIZAR>>) ", padronizadas", ", com a porcentagem da variação que cada uma explica.",
+  if (quantos > 1) paste0(" As cores são os grupos, e os números, os centros deles. A divisão usou todas as variáveis: ",
+                          "grupos que se cobrem no mapa podem se separar em outras componentes."),
+  " As setas, quando há, apontam para onde cada variável cresce."
+)
+')
+
+receitas_textos$hierarquico <- numerar_passos(preencher_receita(frases_agrupamentos, trechos_frases$hierarquico))
+receitas_textos$kmeans      <- numerar_passos(preencher_receita(frases_agrupamentos, trechos_frases$kmeans))
 
 # A tabela de exibir_resumo(): o perfil, uma coluna por grupo.
 receitas_tabela_resumo$hierarquico <- function(resultado) {
@@ -614,6 +853,8 @@ tabela |>
   fontsize(size = ', if (nrow(resultado$grupos) > 9) 8 else 9, ', part = "all") |>
   autofit(add_w = 0.03)'), ' <<NOTA>>')
 }
+
+receitas_tabela_resumo$kmeans <- receitas_tabela_resumo$hierarquico
 
 
 # grafico_dendrograma() --------------------------------------------------------
@@ -838,16 +1079,18 @@ alturas <- alturas[alturas <= max(arvore$height)]'
 # Chamada por print.clara_semelhancas() (em clara_semelhancas.R).
 imprimir_agrupamentos <- function(x) {
   quantos <- nrow(x$grupos)
-  cat("\nAgrupamento hierárquico por ", length(x$nomes$variaveis), " variáveis\n", sep = "")
+  e_kmeans <- x$nomes$analise == "kmeans"
+  cat("\nAgrupamento ", if (e_kmeans) "por k-means, com " else "hierárquico por ", length(x$nomes$variaveis), " variáveis\n", sep = "")
   cat(x$amostra$usadas, "observações")
   if (x$amostra$excluidas > 0) {
     cat(" (", x$amostra$excluidas, " de ", x$amostra$total, " de fora, por falta de alguma variável)", sep = "")
   }
   cat("; ", if (x$nomes$padronizar) "variáveis padronizadas" else "variáveis na escala original", "; ",
-      distancias_clara[[x$nomes$distancia]][["nome"]], "; ", ligacoes_clara[[x$nomes$ligacao]][["nome"]],
+      if (e_kmeans) "distância euclidiana; o melhor de 50 começos" else
+        paste0(distancias_clara[[x$nomes$distancia]][["nome"]], "; ", ligacoes_clara[[x$nomes$ligacao]][["nome"]]),
       "\n", sep = "")
 
-  cat("\n# Silhueta média de cada corte\n")
+  cat("\n# Silhueta média de cada número de grupos\n")
   print(x$avaliacao)
   cat("\n# O que os dados sugerem (1 = não há grupos claros)\n")
   print(x$sugestao)
@@ -864,8 +1107,9 @@ imprimir_agrupamentos <- function(x) {
   cat("\n# O que conferir\n")
   print(x$verificacoes)
 
-  cat("\nAs figuras: grafico_dendrograma(), a árvore, e grafico_dispersao(), o mapa com os grupos.\n",
+  cat(if (e_kmeans) "\nA figura: grafico_dispersao(), o mapa com os grupos e os centros.\n" else
+        "\nAs figuras: grafico_dendrograma(), a árvore, e grafico_dispersao(), o mapa com os grupos.\n",
       "O método sempre forma grupos, mesmo sem haver nenhum; e não testa diferenças.\n", sep = "")
   cat("Partes do resultado: $grupos $perfil $variaveis $avaliacao $sugestao $observacoes $conhecido",
-      "$concordancia $caminhos $verificacoes $variancia $cargas $escores $amostra $dados $modelo\n")
+      "$concordancia $caminhos", if (e_kmeans) "$comecos", "$verificacoes $variancia $cargas $escores $amostra $dados $modelo\n")
 }

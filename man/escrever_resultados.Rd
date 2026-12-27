@@ -62,7 +62,9 @@ família), \code{textos$caminhos} (a conclusão nas duas famílias),
 padronizar), \code{textos$alerta}, \code{textos$limites} e \code{textos$sintese}. Nos
 agrupamentos, \code{textos$quantos} (a silhueta e a nuvem sem grupos),
 \code{textos$grupos}, \code{textos$perfil}, \code{textos$conhecido}, \code{textos$arvore} e
-\code{textos$caminhos} (as outras ligações).
+\code{textos$caminhos} (as outras ligações). No k-means, em lugar de
+\code{textos$arvore}, vêm \code{textos$comecos} (os centros sorteados) e
+\code{textos$forma} (o que o método supõe dos grupos).
 
 No Quarto, a frase entra no meio do parágrafo com
 \code{`r textos$teste`}.

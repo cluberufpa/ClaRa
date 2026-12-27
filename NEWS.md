@@ -1,3 +1,13 @@
+# clara 0.38.0
+
+- Agrupamento por k-means (sessão 16 do plano da V1), sem função nova: `explorar_semelhancas(metodo = "kmeans")`.
+  - `padronizar` e `numero_grupos` vão sempre escritos. A distância é a euclidiana, porque o centro é uma média: `distancia` e `ligacao` são recusadas, com a explicação.
+  - São 50 começos, com a semente fixa. `$comecos` mostra em que solução cada um pararia sozinho, e os grupos são numerados da esquerda para a direita do mapa.
+  - Quantos grupos: a mesma régua do hierárquico (a silhueta contra a de nuvens sem grupos), com as nuvens agrupadas pelo k-means. `$avaliacao` traz também a parte da variação que está entre os grupos, onde se vê o cotovelo; ele ajuda a ler e não decide. Com `numero_grupos = 1`, ninguém é dividido.
+  - `$caminhos` compara com o agrupamento hierárquico de Ward e com a outra escala. As conferências avisam de grupos compridos, de tamanho ou espalhamento muito diferente e da observação que puxa o centro.
+- `grafico_dispersao()` marca os centros do k-means com o número do grupo, e a legenda dos grupos formados diz quantas observações cada um tem.
+- Exemplo novo: `exemplos/kmeans.R`.
+
 # clara 0.37.0
 
 - Agrupamento hierárquico (sessão 15 do plano da V1), em `explorar_semelhancas(metodo = "hierarquico")`.

@@ -37,7 +37,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_correlacao.R          a correlação (correlacao = ) e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_semelhancas.R         explorar_semelhancas(): a PCA
-    clara_agrupamentos.R        o agrupamento hierárquico e grafico_dendrograma()
+    clara_agrupamentos.R        o hierárquico, o k-means e grafico_dendrograma()
     clara_logistica.R           prever_ocorrencia() e grafico_probabilidade()
     clara_proporcoes.R          comparar_proporcoes() e grafico_proporcoes()
     clara_proporcoes_referencia.R  uma proporção e aderência (referencia = )
@@ -63,6 +63,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     regressao_barbo.R           regressão linear simples (morfometria do barbo)
     pca.R                       PCA (caranguejos, Lago Vitória, truta-do-lago)
     agrupamentos.R              dendrograma (presas marinhas, caranguejos)
+    kmeans.R                    k-means (três peixes, caranguejos, barbos)
     curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
@@ -215,6 +216,7 @@ completa, para quem abre o repositório.
 | Duas variáveis andam juntas? | `relacionar_variaveis(correlacao = )` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
 | Que observações formam grupos? | `explorar_semelhancas(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
+| Como dividir muitas observações em grupos? | `explorar_semelhancas(metodo = "kmeans")` | `grafico_dispersao()` | nenhum; k-means, v0.38.0 |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -468,8 +470,24 @@ Regras que saem desse desenho:
     recupera as espécies (`qfasa_presas`);
   - o grupo conhecido só se compara (Rand ajustado). Sem ANOVA nas variáveis que
     formaram os grupos: a separação vai em %, sem p;
-  - o que muda para o k-means é só `trecho_arvore`: o resto da receita parte de
-    `formado`.
+  - a receita é comum aos dois métodos: o que muda está em `trechos_agrupamentos` e
+    `trechos_frases`, e o resto parte de `formado`.
+- K-means (26/12/2026, v0.38.0): `metodo = "kmeans"` de `explorar_semelhancas()`,
+  na mesma receita do hierárquico (análise `kmeans`). Decisões:
+  - `distancia` e `ligacao` são recusadas: o centro é uma média, e a média só
+    minimiza a distância euclidiana ao quadrado;
+  - 50 começos (`nstart`), com `set.seed(1)` dentro da receita. Nos conjuntos da
+    ClaRa, ficam no máximo 0,3% acima do melhor de 1000. `$comecos` é didático;
+  - nas nuvens, 5 começos: o limite muda menos de 0,01 e a conta é cinco vezes mais
+    rápida;
+  - o cotovelo é uma coluna de `$avaliacao`, não uma figura nem uma regra: não tem
+    critério de parada e aparece também numa nuvem sem grupos;
+  - com `numero_grupos = 1`, o mapa sai sem cores: não há árvore para mostrar;
+  - os grupos são numerados pela posição média na CP1, porque a numeração do
+    `kmeans()` depende do sorteio;
+  - o centro no mapa é a média dos escores do grupo, igual à projeção do centro;
+  - o que o método supõe (grupos arredondados, parecidos em tamanho e
+    espalhamento) se confere em `$verificacoes`, com avisos e sem teste.
 - Curvas (24/12/2026, v0.28.0): `modelar_curva()`, a terceira das cinco funções
   novas permitidas até a V1. `curva = "potencia"` ou `"von_bertalanffy"` é
   obrigatória. O nome não é `ajustar_curva()` porque o EAPADados já exporta uma

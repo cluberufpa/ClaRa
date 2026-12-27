@@ -339,6 +339,9 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
            identical(resultado$nomes$analise, "hierarquico") ~
              paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dendrograma() e grafico_dispersao()."),
+           identical(resultado$nomes$analise, "kmeans") ~
+             paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
+                   "exibir_resumo(), escrever_resultados() e grafico_dispersao()."),
            inherits(resultado, "clara_semelhancas") ~
              paste("A PCA descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
                    "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_proporcoes()."),

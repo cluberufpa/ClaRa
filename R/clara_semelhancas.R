@@ -9,7 +9,8 @@
 #  - "pca": a análise de componentes principais, que resume as variáveis em
 #    poucos eixos e desenha as observações num mapa. Mora neste arquivo.
 #  - "hierarquico": o agrupamento hierárquico, que une as observações
-#    parecidas em grupos. As receitas moram em clara_agrupamentos.R.
+#    parecidas em grupos, e "kmeans", que as divide em torno de centros. As
+#    receitas dos dois moram em clara_agrupamentos.R.
 #
 #  A PCA descreve e não testa. Por isso não há coluna de grupos aqui: um
 #  grupo só colore os pontos, em grafico_dispersao(colorir_por = ). As figuras
@@ -29,12 +30,16 @@
 #'
 #' Com `metodo = "hierarquico"`, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. [grafico_dendrograma()] desenha a árvore, e `numero_grupos = ` diz onde cortá-la.
 #'
-#' Quatro escolhas dos agrupamentos vão sempre escritas:
+#' Com `metodo = "kmeans"`, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. `$comecos` mostra onde cada um pararia sozinho. A figura é o mapa de [grafico_dispersao()], com os centros.
+#'
+#' **Qual dos dois?** O hierárquico mostra a árvore inteira, com grupos dentro de grupos, e serve para poucas observações, para dar nome a cada uma e para quando não se sabe quantos grupos esperar. O k-means serve para muitas observações e grupos sem hierarquia, e pode mudar uma observação de grupo no caminho, o que a árvore não faz. Ele procura grupos arredondados, de tamanho e espalhamento parecidos; grupos compridos ele pode partir ao meio. Quando os dois concordam, os grupos são mais confiáveis: no k-means, `$caminhos` traz a comparação com a ligação de Ward.
+#'
+#' As escolhas dos agrupamentos vão sempre escritas. O k-means usa só `padronizar` e `numero_grupos`; a distância dele é sempre a euclidiana.
 #'
 #' - `padronizar = TRUE`, para as variáveis terem o mesmo peso na distância; `FALSE`, só com a mesma unidade em todas.
 #' - `distancia = "euclidiana"`, em linha reta, ou `"manhattan"`, a soma das diferenças, em que uma variável muito diferente pesa menos.
 #' - `ligacao = "ward"` forma grupos compactos e é o ponto de partida; `"media"` (UPGMA) respeita melhor as distâncias e separa observações estranhas; `"completa"` usa o par mais distante. A ligação simples não entra, porque encadeia as observações num grupo só. `$caminhos` mostra se os grupos mudam com a ligação.
-#' - `numero_grupos = `, em quantos grupos cortar; com 1, a árvore fica inteira. `$avaliacao` traz a silhueta média de 2 a 8 grupos.
+#' - `numero_grupos = `, em quantos grupos cortar; com 1, a árvore fica inteira. `$avaliacao` traz a silhueta média de 2 a 8 grupos e, no k-means, a parte da variação que está entre os grupos, onde se procura o cotovelo.
 #'
 #' **O agrupamento sempre forma grupos, mesmo quando não há nenhum.** Por isso `$sugestao` compara a maior silhueta com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum. Se os dados não passam delas, ou se a silhueta fica até 0,25, a sugestão é 1: não cortar.
 #'
@@ -49,12 +54,12 @@
 #'
 #' @param dados a tabela, uma linha por observação
 #' @param variaveis as colunas numéricas, três ou mais (nos agrupamentos, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm)
-#' @param metodo o método: "pca" (componentes principais) ou "hierarquico" (agrupamento hierárquico)
+#' @param metodo o método: "pca" (componentes principais), "hierarquico" (agrupamento hierárquico) ou "kmeans" (agrupamento por k-means)
 #' @param padronizar TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado
 #' @param componentes só na PCA: quantas componentes ler, nas tabelas e nas frases, como 2; sem padrão
 #' @param distancia só no hierárquico: "euclidiana" ou "manhattan"; sem padrão
 #' @param ligacao só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão
-#' @param numero_grupos só nos agrupamentos: em quantos grupos dividir, como 3; 1 deixa a árvore inteira; sem padrão
+#' @param numero_grupos só nos agrupamentos: em quantos grupos dividir, como 3; 1 não divide; sem padrão
 #' @param grupo_conhecido só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta
 #' @param rotulo_conhecido o nome do grupo conhecido nas figuras e frases, como "a espécie", com o artigo; sem ele, vai "a coluna" e o nome dela
 #' @param rotulos os nomes das variáveis nas tabelas, figuras e frases, como c(massa_g = "Massa (g)"); as que faltarem vão com o nome da coluna
@@ -63,7 +68,7 @@
 #'
 #' @return Devolve uma lista. Cada parte se abre com $: `$variancia` (uma linha por componente: autovalor, proporção da variação, acumulada e o limite do acaso), `$retencao` (quantas componentes cada regra manteria), `$cargas` (variável por componente: o coeficiente, a correlação da variável com a componente e a contribuição em %), `$variaveis` (média, desvio padrão, faltantes e quanto da variável as componentes lidas representam), `$escores` (a posição de cada observação), `$verificacoes`, `$caminhos` (padronizada ou não), `$amostra`, `$dados` e `$modelo` (o de `prcomp()`).
 #'
-#'   Nos agrupamentos: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()`). `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_dispersao()].
+#'   Nos agrupamentos: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()` ou o de `kmeans()`). No k-means, vem também `$comecos` (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_dispersao()].
 #'
 #'   A observação sem alguma das variáveis fica de fora, e `$variaveis$faltantes` mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
 #'
@@ -98,6 +103,16 @@
 #'                        grupo_conhecido = populacao)
 #' agrupados$sugestao
 #'
+#' # O k-means com as mesmas medidas concorda com a árvore?
+#' divididos <- morfometria_barbo |>
+#'   explorar_semelhancas(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                          distancia_pre_dorsal, altura_maxima_corpo,
+#'                                          diametro_horizontal_olho),
+#'                        metodo        = "kmeans",
+#'                        padronizar    = TRUE,
+#'                        numero_grupos = 2)
+#' divididos$caminhos
+#'
 #' @concept Explorar semelhanças
 #' @export
 explorar_semelhancas <- function(dados,
@@ -124,11 +139,11 @@ explorar_semelhancas <- function(dados,
 
   # As escolhas que mudam o resultado não têm padrão: são escritas.
   if (missing(metodo)) {
-    stop("Escreva o método: metodo = \"pca\" (resumir as variáveis num mapa) ou \"hierarquico\" ",
-         "(formar grupos).", call. = FALSE)
+    stop("Escreva o método: metodo = \"pca\" (resumir as variáveis num mapa), \"hierarquico\" ",
+         "(formar grupos, com a árvore) ou \"kmeans\" (formar grupos em torno de centros).", call. = FALSE)
   }
-  if (!is.element(list(metodo), list("pca", "hierarquico"))) {
-    stop("metodo aceita só: \"pca\" ou \"hierarquico\".", call. = FALSE)
+  if (!is.element(list(metodo), list("pca", "hierarquico", "kmeans"))) {
+    stop("metodo aceita só: \"pca\", \"hierarquico\" ou \"kmeans\".", call. = FALSE)
   }
   e_pca <- metodo == "pca"
   # A coluna do grupo conhecido, escrita com ou sem aspas.
@@ -164,11 +179,17 @@ explorar_semelhancas <- function(dados,
   usadas  <- conferir_colunas_semelhancas(dados, variaveis, e_pca)
   rotulos <- completar_rotulos(rotulos, variaveis)
 
-  # O agrupamento hierárquico (em clara_agrupamentos.R).
+  # Os agrupamentos (em clara_agrupamentos.R).
   if (!e_pca) {
-    conferir_escolhas_hierarquico(distancia, ligacao, numero_grupos, usadas)
+    conferir_escolhas <- if (metodo == "kmeans") conferir_escolhas_kmeans else conferir_escolhas_hierarquico
+    conferir_escolhas(distancia, ligacao, numero_grupos, usadas)
+    diferentes <- nrow(unique(stats::na.omit(dados[variaveis])))
+    if (metodo == "kmeans" && diferentes < max(3, numero_grupos)) {
+      stop("Só há ", diferentes, " observações diferentes entre si, pouco para ", max(2, numero_grupos),
+           " grupos: as outras repetem os mesmos valores.", call. = FALSE)
+    }
     if (!is.null(conhecido)) conferir_grupo_conhecido(dados, conhecido, variaveis)
-    resultado <- agrupar_hierarquico(dados, nome_dados, variaveis, padronizar, distancia, ligacao,
+    resultado <- agrupar_observacoes(dados, nome_dados, variaveis, metodo, padronizar, distancia, ligacao,
                                      numero_grupos, conhecido, simulacoes, mostrar_codigo)
     resultado$nomes <- list(
       dados            = nome_dados,
@@ -284,8 +305,8 @@ conferir_colunas_semelhancas <- function(dados, variaveis, e_pca) {
          ". Uma coluna que não varia não separa as observações; tire-a.", call. = FALSE)
   }
   if (!e_pca && sum(completas) > 3000) {
-    stop("São ", sum(completas), " observações, e o agrupamento compara cada par: acima de 3000, fica ",
-         "lento e a árvore não se lê. Agrupe as médias por local, espécie ou data.", call. = FALSE)
+    stop("São ", sum(completas), " observações, e a silhueta compara cada par: acima de 3000, fica ",
+         "lento. Agrupe as médias por local, espécie ou data.", call. = FALSE)
   }
   sum(completas)
 }
@@ -473,13 +494,13 @@ list(
 marcadores_semelhancas <- function(resultado) {
   if (!inherits(resultado, "clara_semelhancas")) return(list())
   nomes <- resultado$nomes
-  if (nomes$analise == "hierarquico") {
+  if (nomes$analise != "pca") {
     return(list(
       ROTULOS          = escrever_rotulos(nomes$rotulos),
       PADRONIZAR       = nomes$padronizar,
       LIGACAO          = nomes$ligacao,
-      NOME_DISTANCIA   = distancias_clara[[nomes$distancia]][["nome"]],
-      NOME_LIGACAO     = ligacoes_clara[[nomes$ligacao]][["nome"]],
+      NOME_DISTANCIA   = if (!is.null(nomes$distancia)) distancias_clara[[nomes$distancia]][["nome"]],
+      NOME_LIGACAO     = if (!is.null(nomes$ligacao)) ligacoes_clara[[nomes$ligacao]][["nome"]],
       ROTULO_CONHECIDO = ou_entao(nomes$rotulo_conhecido, ""),
       SIMULACOES       = format(nomes$simulacoes, scientific = FALSE)
     ))
@@ -741,6 +762,8 @@ grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotul
     vetor_cores  <- cores_dos_grupos(vetor_cores)
   }
   formados <- identical(coluna_cores, "grupo_formado")
+  # Só o k-means tem centros: a árvore não os usa.
+  centros  <- formados && resultado$nomes$analise == "kmeans"
   quantas <- nrow(resultado$variancia)
   if (!is.numeric(eixos) || length(eixos) != 2 || anyNA(eixos) || eixos[1] == eixos[2] ||
         !all(is.element(eixos, seq_len(quantas)))) {
@@ -760,7 +783,7 @@ grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotul
     if (setas > 0) paste0("; setas: ", if (setas < p)
       paste0("as ", setas, " variáveis mais bem representadas, de ", p) else "as variáveis",
       ", no sentido em que crescem"),
-    if (formados) "; cores: os grupos formados" else
+    if (formados) paste0("; cores: os grupos formados", if (centros) "; números: os centros deles") else
       if (!is.null(coluna_cores)) "; as cores não entram na conta", ".")
 
   preparo <- c(
@@ -777,6 +800,12 @@ pontos <- <<RESULTADO>>$dados |>
   )
 # O mapa é um quadrado com o zero no meio, na mesma escala nos dois eixos.
 limite <- 1.05 * max(abs(c(pontos$x, pontos$y)))'),
+    if (formados) '
+nomes_dos_grupos <- paste0(<<RESULTADO>>$grupos$grupo, " (n = ", <<RESULTADO>>$grupos$n, ")")',
+    if (centros) '
+# O centro de cada grupo: a média dos seus pontos, também no mapa.
+centros <- pontos |>
+  summarise(x = mean(x), y = mean(y), .by = grupo_formado)',
     if (setas > 0) '
 # As setas: a correlação de cada variável com as duas componentes, das mais bem
 # representadas no plano para as menos. Todas crescem no mesmo fator, para
@@ -794,7 +823,13 @@ fator <- 0.75 * limite / max(abs(c(variaveis_do_mapa$x, variaveis_do_mapa$y)))
 nomes_das_setas <- variaveis_do_mapa |>
   expand_grid(parte = seq(0.4, 1, by = 0.1)) |>
   mutate(rotulo = if_else(parte == 1, rotulo, ""),
-         x = fator * parte * x, y = fator * parte * y)'
+         x = fator * parte * x, y = fator * parte * y)',
+    if (centros && setas > 0) '
+# Pontos sem nome em volta de cada centro fazem os nomes desviarem dele.
+em_volta <- centros |>
+  expand_grid(dx = c(-0.05, 0, 0.05), dy = c(-0.05, 0, 0.05)) |>
+  transmute(x = x + dx * limite, y = y + dy * limite, rotulo = "")
+nomes_das_setas <- bind_rows(nomes_das_setas, em_volta)'
   )
   camadas <- c(
     "ggplot(pontos, aes(x, y))",
@@ -808,8 +843,10 @@ nomes_das_setas <- variaveis_do_mapa |>
       '  geom_text_repel(data = nomes_das_setas, aes(label = rotulo),
                   size = <<TAMANHO_MARCAS>>, colour = "grey15", bg.color = "white", bg.r = 0.15,
                   segment.colour = "grey60", min.segment.length = 0.5, max.overlaps = Inf,
-                  force = 2, max.time = 2, max.iter = 1e5, seed = 1<<FAMILIA_TEXTO>>)'),
-    if (!is.null(coluna_cores)) "  scale_colour_manual(values = cores)",
+                  force = <<FORCA>>, max.time = 2, max.iter = 1e5, seed = 1<<FAMILIA_TEXTO>>)'),
+    if (centros) '  geom_label(data = centros, aes(label = grupo_formado, colour = grupo_formado),
+             size = <<TAMANHO_CENTROS>>, fontface = "bold", show.legend = FALSE<<FAMILIA_TEXTO>>)',
+    if (!is.null(coluna_cores)) paste0("  scale_colour_manual(values = cores", if (formados) ", labels = nomes_dos_grupos", ")"),
     "  scale_x_continuous(labels = numeros_do_eixo)",
     "  scale_y_continuous(labels = numeros_do_eixo)",
     "  coord_equal(xlim = c(-limite, limite), ylim = c(-limite, limite))",
@@ -842,6 +879,8 @@ nomes_das_setas <- variaveis_do_mapa |>
          ROTULO_CORES  = ou_entao(rotulo_cores, ou_entao(coluna_cores, "")),
          ROTULO_X      = ou_entao(rotulo_x, paste0(cp[1], " (", proporcoes[1], "% da variação)")),
          ROTULO_Y      = ou_entao(rotulo_y, paste0(cp[2], " (", proporcoes[2], "% da variação)")),
+         FORCA = if (centros) "10, box.padding = 0.5" else "2",
+         TAMANHO_CENTROS = round(5 * tamanho_texto / 12, 1),
          TRANSPARENCIA = if (nrow(resultado$dados) > 1000) 0.25 else 0.7),
     marcadores_da_figura(titulo, texto_explicacao, tamanho_texto, fonte)
   ))
@@ -919,7 +958,7 @@ barras <- <<RESULTADO>>$variancia |>
 
 #' @export
 print.clara_semelhancas <- function(x, ...) {
-  if (x$nomes$analise == "hierarquico") {
+  if (x$nomes$analise != "pca") {
     imprimir_agrupamentos(x)
     return(invisible(x))
   }

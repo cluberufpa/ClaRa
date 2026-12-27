@@ -25,7 +25,7 @@ explorar_semelhancas(
 
 \item{variaveis}{as colunas numéricas, três ou mais (nos agrupamentos, duas ou mais), como c(comprimento_mm, altura_mm, largura_mm)}
 
-\item{metodo}{o método: "pca" (componentes principais) ou "hierarquico" (agrupamento hierárquico)}
+\item{metodo}{o método: "pca" (componentes principais), "hierarquico" (agrupamento hierárquico) ou "kmeans" (agrupamento por k-means)}
 
 \item{padronizar}{TRUE (mesmo peso para todas; na PCA, a matriz de correlação) ou FALSE (pesa mais a que varia mais; a de covariância); sem padrão, porque muda o resultado}
 
@@ -35,7 +35,7 @@ explorar_semelhancas(
 
 \item{ligacao}{só no hierárquico: "ward" (só com a euclidiana), "media" ou "completa"; sem padrão}
 
-\item{numero_grupos}{só nos agrupamentos: em quantos grupos dividir, como 3; 1 deixa a árvore inteira; sem padrão}
+\item{numero_grupos}{só nos agrupamentos: em quantos grupos dividir, como 3; 1 não divide; sem padrão}
 
 \item{grupo_conhecido}{só nos agrupamentos, opcional: a coluna de um grupo que já se conhece, como especie, para comparar com os grupos formados; não entra na conta}
 
@@ -50,7 +50,7 @@ explorar_semelhancas(
 \value{
 Devolve uma lista. Cada parte se abre com $: \verb{$variancia} (uma linha por componente: autovalor, proporção da variação, acumulada e o limite do acaso), \verb{$retencao} (quantas componentes cada regra manteria), \verb{$cargas} (variável por componente: o coeficiente, a correlação da variável com a componente e a contribuição em \%), \verb{$variaveis} (média, desvio padrão, faltantes e quanto da variável as componentes lidas representam), \verb{$escores} (a posição de cada observação), \verb{$verificacoes}, \verb{$caminhos} (padronizada ou não), \verb{$amostra}, \verb{$dados} e \verb{$modelo} (o de \code{prcomp()}).
 
-Nos agrupamentos: \verb{$grupos} (tamanho e silhueta de cada um), \verb{$perfil} (média, desvio padrão e afastamento da média geral, por variável e grupo), \verb{$variaveis} (com \code{separacao}, a \% da variação que está entre os grupos), \verb{$avaliacao} (a silhueta de 2 a 8 grupos), \verb{$sugestao}, \verb{$observacoes} (o grupo de cada linha), \verb{$conhecido} e \verb{$concordancia} (a comparação com o grupo conhecido), \verb{$caminhos} (outras ligações e a outra escala), \verb{$verificacoes}, \verb{$amostra}, \verb{$dados} (com a coluna \code{grupo_formado}) e \verb{$modelo} (o de \code{hclust()}). \verb{$variancia}, \verb{$cargas} e \verb{$escores} são a PCA das mesmas variáveis, só para o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
+Nos agrupamentos: \verb{$grupos} (tamanho e silhueta de cada um), \verb{$perfil} (média, desvio padrão e afastamento da média geral, por variável e grupo), \verb{$variaveis} (com \code{separacao}, a \% da variação que está entre os grupos), \verb{$avaliacao} (a silhueta de 2 a 8 grupos), \verb{$sugestao}, \verb{$observacoes} (o grupo de cada linha), \verb{$conhecido} e \verb{$concordancia} (a comparação com o grupo conhecido), \verb{$caminhos} (outras ligações e a outra escala), \verb{$verificacoes}, \verb{$amostra}, \verb{$dados} (com a coluna \code{grupo_formado}) e \verb{$modelo} (o de \code{hclust()} ou o de \code{kmeans()}). No k-means, vem também \verb{$comecos} (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. \verb{$variancia}, \verb{$cargas} e \verb{$escores} são a PCA das mesmas variáveis, só para o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}.
 
 A observação sem alguma das variáveis fica de fora, e \verb{$variaveis$faltantes} mostra qual coluna mais tira linhas. Nada é estimado no lugar do que falta.
 
@@ -64,12 +64,16 @@ Com \code{metodo = "pca"}, faz a análise de componentes principais. Cada compon
 
 Com \code{metodo = "hierarquico"}, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. \code{\link[=grafico_dendrograma]{grafico_dendrograma()}} desenha a árvore, e \verb{numero_grupos = } diz onde cortá-la.
 
-Quatro escolhas dos agrupamentos vão sempre escritas:
+Com \code{metodo = "kmeans"}, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. \verb{$comecos} mostra onde cada um pararia sozinho. A figura é o mapa de \code{\link[=grafico_dispersao]{grafico_dispersao()}}, com os centros.
+
+\strong{Qual dos dois?} O hierárquico mostra a árvore inteira, com grupos dentro de grupos, e serve para poucas observações, para dar nome a cada uma e para quando não se sabe quantos grupos esperar. O k-means serve para muitas observações e grupos sem hierarquia, e pode mudar uma observação de grupo no caminho, o que a árvore não faz. Ele procura grupos arredondados, de tamanho e espalhamento parecidos; grupos compridos ele pode partir ao meio. Quando os dois concordam, os grupos são mais confiáveis: no k-means, \verb{$caminhos} traz a comparação com a ligação de Ward.
+
+As escolhas dos agrupamentos vão sempre escritas. O k-means usa só \code{padronizar} e \code{numero_grupos}; a distância dele é sempre a euclidiana.
 \itemize{
 \item \code{padronizar = TRUE}, para as variáveis terem o mesmo peso na distância; \code{FALSE}, só com a mesma unidade em todas.
 \item \code{distancia = "euclidiana"}, em linha reta, ou \code{"manhattan"}, a soma das diferenças, em que uma variável muito diferente pesa menos.
 \item \code{ligacao = "ward"} forma grupos compactos e é o ponto de partida; \code{"media"} (UPGMA) respeita melhor as distâncias e separa observações estranhas; \code{"completa"} usa o par mais distante. A ligação simples não entra, porque encadeia as observações num grupo só. \verb{$caminhos} mostra se os grupos mudam com a ligação.
-\item \verb{numero_grupos = }, em quantos grupos cortar; com 1, a árvore fica inteira. \verb{$avaliacao} traz a silhueta média de 2 a 8 grupos.
+\item \verb{numero_grupos = }, em quantos grupos cortar; com 1, a árvore fica inteira. \verb{$avaliacao} traz a silhueta média de 2 a 8 grupos e, no k-means, a parte da variação que está entre os grupos, onde se procura o cotovelo.
 }
 
 \strong{O agrupamento sempre forma grupos, mesmo quando não há nenhum.} Por isso \verb{$sugestao} compara a maior silhueta com a de nuvens sorteadas com as mesmas correlações e sem grupo nenhum. Se os dados não passam delas, ou se a silhueta fica até 0,25, a sugestão é 1: não cortar.
@@ -112,6 +116,16 @@ agrupados <- morfometria_barbo |>
                        numero_grupos   = 2,
                        grupo_conhecido = populacao)
 agrupados$sugestao
+
+# O k-means com as mesmas medidas concorda com a árvore?
+divididos <- morfometria_barbo |>
+  explorar_semelhancas(variaveis     = c(comprimento_cabeca, comprimento_pre_anal,
+                                         distancia_pre_dorsal, altura_maxima_corpo,
+                                         diametro_horizontal_olho),
+                       metodo        = "kmeans",
+                       padronizar    = TRUE,
+                       numero_grupos = 2)
+divididos$caminhos
 
 }
 \concept{Explorar semelhanças}

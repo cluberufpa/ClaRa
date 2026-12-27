@@ -130,7 +130,9 @@ receitas_efeito <- list()
 #'   padronizar), `textos$alerta`, `textos$limites` e `textos$sintese`. Nos
 #'   agrupamentos, `textos$quantos` (a silhueta e a nuvem sem grupos),
 #'   `textos$grupos`, `textos$perfil`, `textos$conhecido`, `textos$arvore` e
-#'   `textos$caminhos` (as outras ligações).
+#'   `textos$caminhos` (as outras ligações). No k-means, em lugar de
+#'   `textos$arvore`, vêm `textos$comecos` (os centros sorteados) e
+#'   `textos$forma` (o que o método supõe dos grupos).
 #'
 #'   No Quarto, a frase entra no meio do parágrafo com
 #'   `` `r textos$teste` ``.
@@ -613,7 +615,7 @@ exibir_resumo <- function(resultado,
     objetos           = rlang::set_names(list(resultado), nome_resultado),
     pacotes           = c("dplyr",
                           if (inherits(resultado, c("clara_fatores", "clara_proporcoes")) ||
-                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca", "hierarquico"))) "tidyr",
+                                is.element(resultado$nomes$analise, c("descricao_frequencias", "pca", "hierarquico", "kmeans"))) "tidyr",
                           "flextable"),
     mostrar_codigo    = mostrar_codigo,
     ambiente_do_aluno = parent.frame()
