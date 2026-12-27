@@ -1,0 +1,25 @@
+test_that("artemia_eclosao traz os 18 ensaios da Tabela 3 na unidade real", {
+  x <- carregar_dados("artemia_eclosao")
+  expect_identical(dim(x), c(18L, 5L))
+  expect_false(anyNA(x))
+  expect_setequal(x$fotoperiodo_h, c(0, 12, 24))
+  expect_setequal(x$temperatura_c, c(22, 27, 32))
+  expect_setequal(x$salinidade_ppt, c(28, 33, 38))
+  expect_equal(sum(x$eclosao_pct), 1439.7)
+  expect_equal(x$eclosao_pct[x$fotoperiodo_h == 24 & x$temperatura_c == 32], 84.9)
+  registro <- catalogo_dados[catalogo_dados$nome == "artemia_eclosao", ]
+  expect_identical(registro$codigo, "D65")
+  expect_match(registro$licenca, "CC BY 4.0", fixed = TRUE)
+})
+
+test_that("na artêmia há curva, e o máximo não se relata", {
+  x <- carregar_dados("artemia_eclosao")
+  r <- modelar_superficie(x, resposta = eclosao_pct, preditores = c(fotoperiodo_h, temperatura_c))
+  plano <- lm(eclosao_pct ~ fotoperiodo_h + temperatura_c, x)
+  inteiro <- lm(eclosao_pct ~ poly(fotoperiodo_h, 2) + poly(temperatura_c, 2) + fotoperiodo_h:temperatura_c, x)
+  expect_equal(r$testes$f[2], anova(plano, inteiro)$F[2])
+  expect_equal(round(r$testes$f[2], 2), 26.12)
+  expect_identical(r$ponto$tipo, "máximo")
+  expect_equal(round(c(r$ponto$fotoperiodo_h, r$ponto$temperatura_c), 1), c(23.8, 26.2))
+  expect_identical(r$conclusao, "impreciso")
+})

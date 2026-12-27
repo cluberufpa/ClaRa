@@ -152,4 +152,5 @@ Collate:
     'dados_esgana_gata_ruido.R'
     'dados_anchova_norte_california.R'
     'dados_larvas_peixes_captura.R'
+    'dados_artemia_eclosao.R'
 Config/roxygen2/version: 8.1.0

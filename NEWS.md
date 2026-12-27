@@ -7,6 +7,7 @@
   - `avaliar_falta_de_ajuste = TRUE` compara a superfície com as médias das combinações repetidas. Não é o padrão: só quem fez a coleta sabe se as repetições são unidades separadas.
 - Figura nova, `grafico_contornos()`: a superfície vista de cima, com os pontos medidos por cima e em branco onde não há dados.
 - Exemplo novo: `exemplos/superficie_de_resposta.R`.
+- Conjunto novo, `artemia_eclosao` (D65): eclosão de cistos de artêmia por luz, temperatura e salinidade, em 18 ensaios de um planejamento de Box-Behnken (Arun et al., 2017, CC BY 4.0).
 
 # clara 0.41.0
 

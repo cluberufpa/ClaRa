@@ -1,0 +1,22 @@
+{
+  "codigo": "D65",
+  "registro": "D65_artemia_eclosao",
+  "nome": "artemia_eclosao",
+  "nome_eapadados": "",
+  "fonte_dados": "clara",
+  "rotulo": "Artêmia: eclosão por luz, temperatura e salinidade",
+  "titulo": "D65 - Artêmia: eclosão dos cistos por fotoperíodo, temperatura e salinidade (Arun et al., 2017)",
+  "natureza": "real",
+  "origem": "Arun et al. (2017), Scientific Reports 7:40394, Tabela 3; fatores passados do código (-1, 0, 1) para a unidade real",
+  "unidade_amostral": "garrafa de 600 mL com cistos em incubação, dentro de um aquário com a temperatura controlada",
+  "linhas": 18,
+  "colunas": 5,
+  "analises": "Superfície de resposta; Regressão linear múltipla; Gráfico de dispersão",
+  "analise_principal": "Superfície de resposta",
+  "palavras_chave": "artemia; cisto; eclosão; larvicultura; aquicultura; fotoperíodo; luz; temperatura; salinidade; superfície de resposta; Box-Behnken",
+  "verbo_clara": "modelar_superficie",
+  "licenca": "CC BY 4.0",
+  "referencia": "Arun, V. V. et al. (2017). Multi-response optimization of Artemia hatching process using split-split-plot design based response surface methodology. Scientific Reports, 7, 40394. DOI 10.1038/srep40394",
+  "situacao": "revisado",
+  "limites": "sorteio restrito: um só conjunto de aquários por fotoperíodo e um aquário por temperatura dentro dele; as seis repetições do ponto central estavam no mesmo aquário; a salinidade também variou"
+}

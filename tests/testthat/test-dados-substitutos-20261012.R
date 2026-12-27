@@ -113,7 +113,7 @@ test_that("D46 lagosta: a CPUE cai exponencialmente com o esforço", {
 })
 
 test_that("catálogo traz os verbos da ClaRa que rodam em cada conjunto", {
-  verbos <- c("comparar_medias", "comparar_medianas", "relacionar_variaveis")
+  verbos <- c("comparar_medias", "comparar_medianas", "relacionar_variaveis", "modelar_superficie")
   usados <- unlist(strsplit(catalogo_dados$verbo_clara[nzchar(catalogo_dados$verbo_clara)], "; "))
   expect_true(all(usados %in% verbos))
   expect_identical(catalogo_dados$verbo_clara[catalogo_dados$codigo == "D42"],
