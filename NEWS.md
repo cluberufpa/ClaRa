@@ -1,3 +1,13 @@
+# clara 0.42.0
+
+- Função nova, `modelar_superficie()` (sessão 19 do plano da V1): a superfície de resposta, com dois preditores numéricos, os seus quadrados e a interação.
+  - Os testes vêm em ordem: a superfície inteira, os três termos de segunda ordem juntos (a curva é necessária?), a interação e cada preditor inteiro.
+  - `$ponto` traz o ponto estacionário, e `$conclusao` diz se ele se relata: só quando há curva, ele não é uma sela, está onde há dados e a sua região de confiança (Box e Hunter, 1954) também.
+  - O ajuste usa os preditores de -1 a 1; os coeficientes saem nas duas escalas, e o ponto, na unidade original.
+  - `avaliar_falta_de_ajuste = TRUE` compara a superfície com as médias das combinações repetidas. Não é o padrão: só quem fez a coleta sabe se as repetições são unidades separadas.
+- Figura nova, `grafico_contornos()`: a superfície vista de cima, com os pontos medidos por cima e em branco onde não há dados.
+- Exemplo novo: `exemplos/superficie_de_resposta.R`.
+
 # clara 0.41.0
 
 - Função nova, `modelar_resposta()` (sessão 18 do plano da V1): a regressão linear múltipla, com dois ou mais preditores, numéricos ou de categorias.

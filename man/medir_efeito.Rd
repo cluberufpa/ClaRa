@@ -28,6 +28,7 @@ O p-valor diz se há evidência de diferença; o tamanho de efeito diz quanto el
 \item \strong{variâncias}: a razão dos desvios padrão, a das variâncias e a dos CV. Não há faixas de "pequeno" e "grande" para elas: a leitura diz a diferença em porcentagem.
 \item \strong{regressão}: r de Pearson (o sinal é o da inclinação) e R², a fração da variação da resposta que a reta explica.
 \item \strong{regressão múltipla}: R² do modelo e R² parcial de cada preditor, a parte do que os outros deixaram sem explicar que ele explica.
+\item \strong{superfície de resposta}: R² da superfície e R² parcial dos termos de segunda ordem, da interação e de cada preditor inteiro, com os seus três termos.
 \item \strong{retas por grupo}: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 \item \strong{correlação}: r de Pearson e r², ou ρ de Spearman.
 \item \strong{contagens} (\verb{familia = }): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.

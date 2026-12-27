@@ -55,7 +55,10 @@ e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm ta
 \code{textos$ajuste} e \code{textos$extremos}. Em \code{\link[=modelar_resposta]{modelar_resposta()}},
 \code{textos$coeficientes}, \code{textos$sem_evidencia}, \code{textos$colinearidade},
 \code{textos$caminhos} (sem os outros e com eles), \code{textos$selecao},
-\code{textos$limites} e \code{textos$nota_resumo}. Nas contagens (\verb{familia = }), vêm
+\code{textos$limites} e \code{textos$nota_resumo}. Em \code{\link[=modelar_superficie]{modelar_superficie()}},
+\code{textos$curva}, \code{textos$interacao}, \code{textos$preditores}, \code{textos$ponto} (o
+máximo ou o mínimo, ou por que não se relata), \code{textos$extremos} e
+\code{textos$falta_de_ajuste}. Nas contagens (\verb{familia = }), vêm
 \code{textos$razao} (a razão de taxas), \code{textos$familia} (por que essa
 família), \code{textos$caminhos} (a conclusão nas duas famílias),
 \code{textos$esforco}, \code{textos$influencia}, a nota da tabela do resumo

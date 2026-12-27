@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.41.0
+Version: 0.42.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -20,7 +20,8 @@ Description: Funções em português para estudantes de estatística aplicada,
     e múltipla, uma reta por grupo, correlação de Pearson e de Spearman, contagens pela
     regressão de Poisson ou binomial negativa), modelar curvas (potência, com
     peso e comprimento, Von Bertalanffy, com comprimento e idade,
-    exponencial, logarítmica, polinomial e logística),
+    exponencial, logarítmica, polinomial e logística) e a superfície de
+    resposta de dois preditores,
     explorar semelhanças entre observações com várias variáveis (análise de
     componentes principais, coordenadas principais, escalonamento não
     métrico e agrupamentos), comparar grupos por várias variáveis
@@ -82,6 +83,7 @@ Collate:
     'clara_retas.R'
     'clara_multipla.R'
     'clara_correlacao.R'
+    'clara_superficie.R'
     'clara_contagem.R'
     'clara_curvas.R'
     'clara_logistica.R'

@@ -475,7 +475,8 @@ marcadores_da_analise <- function(resultado) {
     marcadores_unidade(resultado), marcadores_parcela(resultado),
     marcadores_descricao(resultado), marcadores_variancias(resultado),
     marcadores_contagem(resultado), marcadores_semelhancas(resultado),
-    marcadores_permanova(resultado), marcadores_multipla(resultado))
+    marcadores_permanova(resultado), marcadores_multipla(resultado),
+    marcadores_superficie(resultado))
 }
 
 # Tamanho de efeito: η² e ω² parciais dos grupos, a partir do F da tabela da

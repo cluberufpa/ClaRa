@@ -166,7 +166,7 @@ conferir_referencia_multipla <- function(base, categorias, referencia) {
 #' - **Escolher preditores.** A ClaRa ajusta o modelo pedido, inteiro, e não tira os de p alto. O passo a passo (*stepwise*) testa muitos modelos nos mesmos dados e relata só o vencedor, com p e intervalos otimistas. `resultado$comparacao` mostra o R² ajustado e o AIC do modelo sem cada preditor, para comparar, e não para escolher sozinha. Os preditores vêm da pergunta.
 #' - **Causa e efeito.** Sem sorteio dos tratamentos, o coeficiente descreve uma associação. Uma variável que ficou de fora pode explicar parte dela.
 #'
-#' Um grupo e uma covariável, com a pergunta nos grupos, é a ANCOVA: [comparar_medias()], com `covariavel = `, dá as médias ajustadas e as comparações duas a duas. Para saber se a inclinação muda de um grupo para outro, use [relacionar_variaveis()], com `grupos = `: aqui, a inclinação de cada preditor é a mesma em todas as categorias. Com um preditor só, use [relacionar_variaveis()]; se a resposta é uma contagem, ela também, com `familia = `.
+#' Um grupo e uma covariável, com a pergunta nos grupos, é a ANCOVA: [comparar_medias()], com `covariavel = `, dá as médias ajustadas e as comparações duas a duas. Para saber se a inclinação muda de um grupo para outro, use [relacionar_variaveis()], com `grupos = `: aqui, a inclinação de cada preditor é a mesma em todas as categorias. Com um preditor só, use [relacionar_variaveis()]; se a resposta é uma contagem, ela também, com `familia = `. Quando a resposta sobe e depois desce, ou o efeito de um preditor numérico muda com o valor do outro, a reta não basta: use [modelar_superficie()], com os dois.
 #'
 #' @param dados a tabela, com uma linha por observação
 #' @param resposta a coluna numérica que se quer explicar (peso, CPUE em logaritmo...)
@@ -262,6 +262,7 @@ modelar_resposta <- function(dados,
     DADOS       = nome_dados,
     RESPOSTA    = coluna_resposta,
     PREDITORES  = escrever_colunas(preditores),
+    FORMA       = "Relação em linha reta",
     NUMERICOS   = escrever_colunas(numericos),
     FORMULA     = paste(strwrap(paste(preditores, collapse = " + "), width = 70), collapse = "\n               "),
     CONFIANCA   = confianca,
@@ -298,15 +299,18 @@ modelar_resposta <- function(dados,
 
 # A receita de modelar_resposta() ----------------------------------------------
 
-receita_multipla <- "
-# 1. As observações da análise: só as linhas com a resposta e todos os
+# Trechos que servem a todo modelo com mais de um preditor: aqui e na superfície de
+# resposta (clara_superficie.R).
+
+# As linhas completas.
+trecho_linhas_completas <- "# 1. As observações da análise: só as linhas com a resposta e todos os
 #    preditores. linha_da_base guarda a posição de cada uma na tabela original.
 dados_analise <- <<DADOS>> |>
   mutate(linha_da_base = row_number()) |>
-  filter(!is.na(<<RESPOSTA>>), if_all(<<PREDITORES>>, ~ !is.na(.x)))
-<<CATEGORIAS>>
+  filter(!is.na(<<RESPOSTA>>), if_all(<<PREDITORES>>, ~ !is.na(.x)))"
 
-amostra <- tibble(
+# A amostra e as falhas.
+trecho_amostra_completa <- "amostra <- tibble(
   total     = nrow(<<DADOS>>),
   usadas    = nrow(dados_analise),
   excluidas = total - usadas
@@ -317,7 +321,60 @@ colunas    <- names(select(<<DADOS>>, <<RESPOSTA>>, <<PREDITORES>>))
 faltantes  <- tibble(
   coluna = colunas,
   faltam = colSums(is.na(<<DADOS>>[colunas]))
+)"
+
+# Os pressupostos de um lm().
+trecho_pressupostos_lm <- "# 8. Pressupostos. A relação é em linha reta? Se o quadrado dos valores
+#    ajustados melhora o modelo, sobrou uma curva (teste de Tukey). Os resíduos
+#    são normais (Shapiro-Wilk, até 5000 observações) e de variância constante
+#    (Breusch-Pagan)?
+quadrado   <- (fitted(modelo) - mean(fitted(modelo)))^2
+com_curva  <- lm(update(formula(modelo), . ~ . + quadrado), data = dados_analise)
+curvatura  <- anova(modelo, com_curva)[2, ]
+variancia  <- ncvTest(modelo)
+normal     <- if (nobs(modelo) <= 5000) shapiro.test(residuals(modelo))
+
+pressupostos <- tibble(
+  pressuposto = c(\"<<FORMA>>\", \"Normalidade dos resíduos\", \"Variância constante dos resíduos\"),
+  teste       = c(\"Tukey\", \"Shapiro-Wilk\", \"Breusch-Pagan\"),
+  estatistica = c(curvatura$F, if (is.null(normal)) NA else unname(normal$statistic), variancia$ChiSquare),
+  p           = c(curvatura$`Pr(>F)`, if (is.null(normal)) NA else normal$p.value, variancia$p)
 )
+<<INDEPENDENCIA>>
+
+pressupostos <- pressupostos |>
+  mutate(leitura = case_when(
+    is.na(p)    ~ \"não testado\",
+    p >= <<ALFA>> ~ \"sem evidência contra o pressuposto\",
+    .default    = \"pressuposto rejeitado\"
+  ))"
+
+# As observações que merecem conferência.
+trecho_influencia_lm <- "# 9. Influência: observações que puxam o modelo ou ficam longe dele. São sinais
+#    para conferir na planilha, nunca ordens para apagar linhas. Limites usuais:
+#    resíduo padronizado acima de 3, alavancagem acima de 2p/n (p = número de
+#    coeficientes) e distância de Cook acima de 4/n.
+n_usadas <- nobs(modelo)
+
+influencia <- dados_analise |>
+  mutate(
+    residuo_padronizado = rstandard(modelo),
+    alavancagem         = hatvalues(modelo),
+    cook                = cook,
+    residuo_extremo     = abs(residuo_padronizado) > 3,
+    alavancagem_alta    = alavancagem > 2 * length(coef(modelo)) / n_usadas,
+    cook_alto           = cook > 4 / n_usadas
+  ) |>
+  filter(residuo_extremo | alavancagem_alta | cook_alto) |>
+  arrange(desc(cook)) |>
+  select(linha_da_base, <<RESPOSTA>>, <<PREDITORES>>, residuo_padronizado, alavancagem, cook,
+         residuo_extremo, alavancagem_alta, cook_alto)"
+
+receita_multipla <- paste0("
+", trecho_linhas_completas, "
+<<CATEGORIAS>>
+
+", trecho_amostra_completa, "
 
 # 2. O modelo: resposta = intercepto + a soma de coeficiente × preditor. Cada
 #    coeficiente é estimado com os outros preditores no modelo.
@@ -422,50 +479,9 @@ caminhos <- coeficientes |>
     p_sem_a_linha = unname(coef(summary(sem_ela))[-1, 4])
   )
 
-# 8. Pressupostos. A relação é em linha reta? Se o quadrado dos valores
-#    ajustados melhora o modelo, sobrou uma curva (teste de Tukey). Os resíduos
-#    são normais (Shapiro-Wilk, até 5000 observações) e de variância constante
-#    (Breusch-Pagan)?
-quadrado   <- (fitted(modelo) - mean(fitted(modelo)))^2
-com_curva  <- lm(update(formula(modelo), . ~ . + quadrado), data = dados_analise)
-curvatura  <- anova(modelo, com_curva)[2, ]
-variancia  <- ncvTest(modelo)
-normal     <- if (nobs(modelo) <= 5000) shapiro.test(residuals(modelo))
+", trecho_pressupostos_lm, "
 
-pressupostos <- tibble(
-  pressuposto = c(\"Relação em linha reta\", \"Normalidade dos resíduos\", \"Variância constante dos resíduos\"),
-  teste       = c(\"Tukey\", \"Shapiro-Wilk\", \"Breusch-Pagan\"),
-  estatistica = c(curvatura$F, if (is.null(normal)) NA else unname(normal$statistic), variancia$ChiSquare),
-  p           = c(curvatura$`Pr(>F)`, if (is.null(normal)) NA else normal$p.value, variancia$p)
-)
-<<INDEPENDENCIA>>
-
-pressupostos <- pressupostos |>
-  mutate(leitura = case_when(
-    is.na(p)    ~ \"não testado\",
-    p >= <<ALFA>> ~ \"sem evidência contra o pressuposto\",
-    .default    = \"pressuposto rejeitado\"
-  ))
-
-# 9. Influência: observações que puxam o modelo ou ficam longe dele. São sinais
-#    para conferir na planilha, nunca ordens para apagar linhas. Limites usuais:
-#    resíduo padronizado acima de 3, alavancagem acima de 2p/n (p = número de
-#    coeficientes) e distância de Cook acima de 4/n.
-n_usadas <- nobs(modelo)
-
-influencia <- dados_analise |>
-  mutate(
-    residuo_padronizado = rstandard(modelo),
-    alavancagem         = hatvalues(modelo),
-    cook                = cook,
-    residuo_extremo     = abs(residuo_padronizado) > 3,
-    alavancagem_alta    = alavancagem > 2 * length(coef(modelo)) / n_usadas,
-    cook_alto           = cook > 4 / n_usadas
-  ) |>
-  filter(residuo_extremo | alavancagem_alta | cook_alto) |>
-  arrange(desc(cook)) |>
-  select(linha_da_base, <<RESPOSTA>>, <<PREDITORES>>, residuo_padronizado, alavancagem, cook,
-         residuo_extremo, alavancagem_alta, cook_alto)
+", trecho_influencia_lm, "
 
 # 10. A faixa medida de cada preditor numérico: fora dela, prever é extrapolar.
 medidos <- select(dados_analise, <<NUMERICOS>>)
@@ -490,7 +506,7 @@ list(
   faltantes    = faltantes,
   dados        = dados_analise,
   modelo       = modelo
-)"
+)")
 
 trechos_multipla <- list(
   categorias = "
@@ -704,8 +720,10 @@ tibble(
     .default     = \"grande\"
   ))"
 
-receitas_textos$regressao_multipla <- "
-# 1. Números com vírgula decimal, e o p como se escreve em texto científico. Um
+# Trechos das frases que servem também à superfície de resposta.
+
+# Os números, como se escrevem em português.
+trecho_texto_numeros <- "# 1. Números com vírgula decimal, e o p como se escreve em texto científico. Um
 #    coeficiente pequeno ganha as casas que mostram dois algarismos dele.
 com_virgula <- function(x, casas = 2) {
   formatC(x, format = \"f\", digits = casas, decimal.mark = \",\")
@@ -716,7 +734,56 @@ texto_p <- function(p) {
 }
 casas_de <- function(x) pmin(pmax(<<CASAS>>, 1 - floor(log10(abs(x)))), 8)
 medida   <- function(x, referencia = x) mapply(com_virgula, x, casas_de(referencia))
-juntar   <- function(x) str_flatten_comma(x, last = \" e \")
+juntar   <- function(x) str_flatten_comma(x, last = \" e \")"
+
+# A amostra e as linhas de fora.
+trecho_texto_amostra <- "# 3. A amostra e, se linhas ficaram de fora, em que coluna faltavam valores.
+onde <- faltantes |>
+  filter(faltam > 0) |>
+  mutate(texto = paste(faltam, \"em\", coalesce(rotulos[coluna], \"<<ROTULO_RESPOSTA>>\")))
+texto_amostra <- case_when(
+  amostra$excluidas == 0 ~
+    paste0(\"A análise reuniu \", amostra$usadas, \" observações com <<ROTULO_RESPOSTA>> e os \",
+           nrow(preditores), \" preditores: \", juntar(preditores$rotulo), \".\"),
+  .default =
+    paste0(\"Das \", amostra$total, \" observações, \", amostra$excluidas,
+           if_else(amostra$excluidas == 1, \" foi excluída\", \" foram excluídas\"),
+           \" por falta de alguma das variáveis (faltavam \", juntar(onde$texto), \"); a análise usou \", amostra$usadas,
+           \", com <<ROTULO_RESPOSTA>> e os \", nrow(preditores), \" preditores: \", juntar(preditores$rotulo), \".\")
+)"
+
+# O que os testes dos pressupostos mostraram.
+trecho_texto_pressupostos <- "# 12. Pressupostos: o que cada teste mostrou, sem transformar p alto em prova.
+frases_testes <- pressupostos |>
+  mutate(frase = case_when(
+    is.na(p) ~ paste0(pressuposto, \": \", teste, \" não calculado.\"),
+    .default = paste0(pressuposto, \", pelo teste de \", teste, \" (estatística = \", com_virgula(estatistica, 3), \"; \",
+                      texto_p(p), \"): \", if_else(p >= alfa, \"sem evidência contra o pressuposto.\",
+                                               \"o teste rejeitou o pressuposto.\"))))
+texto_pressupostos <- paste(
+  paste(frases_testes$frase, collapse = \" \"),
+  \"Esses testes não comprovam os pressupostos; os gráficos dos resíduos e o delineamento completam a avaliação.\"
+)"
+
+# As observações que passaram dos limites.
+trecho_texto_sinais <- "# 13. Influência: quantas observações conferir. maior é a maior distância de Cook.
+primeiras <- head(influencia$linha_da_base, 8)
+linhas    <- paste0(if_else(length(primeiras) == 1, \"linha \", \"linhas \"), juntar(primeiras), \" da base\",
+                    if_else(nrow(influencia) > 8, \", entre outras\", \"\"))
+maior     <- if (nrow(influencia) == 0) 0 else influencia$cook[1]
+texto_sinais <- case_when(
+  nrow(influencia) == 0 ~
+    \"Nenhuma observação ultrapassou os limites usuais de resíduo, alavancagem ou distância de Cook.\",
+  nrow(influencia) == 1 ~
+    paste0(\"Uma observação (\", linhas, \") ultrapassou um dos limites usuais de resíduo, alavancagem \",
+           \"ou distância de Cook; ela merece conferência na planilha, sem exclusão automática.\"),
+  .default =
+    paste0(nrow(influencia), \" observações (\", linhas, \") ultrapassaram algum dos limites usuais de \",
+           \"resíduo, alavancagem ou distância de Cook; elas merecem conferência na planilha, sem exclusão automática.\")
+)"
+
+receitas_textos$regressao_multipla <- paste0("
+", trecho_texto_numeros, "
 
 # 2. As peças do resultado que as frases usam.
 alfa         <- <<ALFA>>
@@ -736,20 +803,7 @@ pressupostos <- <<RESULTADO>>$pressupostos
 influencia   <- <<RESULTADO>>$influencia
 faixa        <- <<RESULTADO>>$faixa
 
-# 3. A amostra e, se linhas ficaram de fora, em que coluna faltavam valores.
-onde <- faltantes |>
-  filter(faltam > 0) |>
-  mutate(texto = paste(faltam, \"em\", coalesce(rotulos[coluna], \"<<ROTULO_RESPOSTA>>\")))
-texto_amostra <- case_when(
-  amostra$excluidas == 0 ~
-    paste0(\"A análise reuniu \", amostra$usadas, \" observações com <<ROTULO_RESPOSTA>> e os \",
-           nrow(preditores), \" preditores: \", juntar(preditores$rotulo), \".\"),
-  .default =
-    paste0(\"Das \", amostra$total, \" observações, \", amostra$excluidas,
-           if_else(amostra$excluidas == 1, \" foi excluída\", \" foram excluídas\"),
-           \" por falta de alguma das variáveis (faltavam \", juntar(onde$texto), \"); a análise usou \", amostra$usadas,
-           \", com <<ROTULO_RESPOSTA>> e os \", nrow(preditores), \" preditores: \", juntar(preditores$rotulo), \".\")
-)
+", trecho_texto_amostra, "
 
 # 4. O teste do modelo inteiro.
 numeros_f <- paste0(\"(*F*(\", ajuste$gl_modelo, \", \", ajuste$gl_residuos, \") = \", com_virgula(ajuste$f),
@@ -870,39 +924,17 @@ texto_selecao <- paste0(
     \" menor: ele descreve os dados com um preditor a menos, o que é uma comparação, e não uma ordem para tirá-lo.\"))
 )
 
-# 12. Pressupostos: o que cada teste mostrou, sem transformar p alto em prova.
-frases_testes <- pressupostos |>
-  mutate(frase = case_when(
-    is.na(p) ~ paste0(pressuposto, \": \", teste, \" não calculado.\"),
-    .default = paste0(pressuposto, \", pelo teste de \", teste, \" (estatística = \", com_virgula(estatistica, 3), \"; \",
-                      texto_p(p), \"): \", if_else(p >= alfa, \"sem evidência contra o pressuposto.\",
-                                               \"o teste rejeitou o pressuposto.\"))))
-texto_pressupostos <- paste(
-  paste(frases_testes$frase, collapse = \" \"),
-  \"Esses testes não comprovam os pressupostos; os gráficos dos resíduos e o delineamento completam a avaliação.\"
-)
+", trecho_texto_pressupostos, "
 
-# 13. Influência: quantas observações conferir e, se uma delas pesa muito
-#     (Cook acima de 1), o que muda sem ela.
-primeiras <- head(influencia$linha_da_base, 8)
-linhas    <- paste0(if_else(length(primeiras) == 1, \"linha \", \"linhas \"), juntar(primeiras), \" da base\",
-                    if_else(nrow(influencia) > 8, \", entre outras\", \"\"))
-maior     <- if (nrow(influencia) == 0) 0 else influencia$cook[1]
+", trecho_texto_sinais, "
+
+# Se uma observação pesa muito (Cook acima de 1), o que muda sem ela.
 trocam    <- filter(caminhos, sign(sem_a_linha) != sign(com_os_outros) | (p < alfa) != (p_sem_a_linha < alfa))
 sem_ela   <- caminhos |>
   mutate(texto = paste0(rotulo, \", de \", medida(com_os_outros), \" (\", texto_p(p), \") para \",
                         medida(sem_a_linha, com_os_outros), \" (\", texto_p(p_sem_a_linha), \")\"))
 texto_influencia <- paste0(
-  case_when(
-    nrow(influencia) == 0 ~
-      \"Nenhuma observação ultrapassou os limites usuais de resíduo, alavancagem ou distância de Cook.\",
-    nrow(influencia) == 1 ~
-      paste0(\"Uma observação (\", linhas, \") ultrapassou um dos limites usuais de resíduo, alavancagem \",
-             \"ou distância de Cook; ela merece conferência na planilha, sem exclusão automática.\"),
-    .default =
-      paste0(nrow(influencia), \" observações (\", linhas, \") ultrapassaram algum dos limites usuais de \",
-             \"resíduo, alavancagem ou distância de Cook; elas merecem conferência na planilha, sem exclusão automática.\")
-  ),
+  texto_sinais,
   if (isTRUE(maior > 1)) paste0(
     \" A linha \", influencia$linha_da_base[1], \" pesa muito no resultado (distância de Cook de \", com_virgula(maior),
     \", acima de 1). Sem ela, os coeficientes mudam assim: \", str_flatten(sem_ela$texto, collapse = \"; \"), \". \",
@@ -997,7 +1029,7 @@ list(
   nota_resumo    = texto_nota_resumo,
   legenda_figura = texto_legenda_figura
 ) |>
-  lapply(as.character)"
+  lapply(as.character)")
 
 # Os resíduos vêm do modelo, como na regressão simples; muda o que se lê.
 receitas_residuos$regressao_multipla <- gsub(
