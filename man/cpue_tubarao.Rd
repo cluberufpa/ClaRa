@@ -26,8 +26,8 @@ Captura por unidade de esforço (CPUE) de tubarão registrada por embarcação,
 mês e ano, entre 1995 e 2007. \strong{Dados reais próprios}, conforme declaração do professor.
 É um conjunto de dupla utilidade no ecossistema EAPA: serve de exemplo
 canônico para o \strong{teste de Kruskal-Wallis} (comparar a CPUE entre os anos,
-com pós-teste de Dunn e letras de significância) e para \strong{análise de série
-temporal} (CPUE ao longo do tempo, via a coluna \code{data}). A CPUE varia
+com pós-teste de Dunn e letras de significância) e para a \strong{tendência no
+tempo} (\code{\link[=modelar_tendencia]{modelar_tendencia()}}, com a coluna \code{data}). A CPUE varia
 fortemente entre os anos, com tendência de queda ao longo do período.
 }
 \section{Migração para a ClaRa}{

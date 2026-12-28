@@ -110,7 +110,7 @@ ordem_da_ajuda <- c(
   "comparar_medianas", "grafico_medianas",
   "comparar_variancias",
   "correlacionar", "grafico_dispersao",
-  "relacionar_variaveis", "grafico_reta", "modelar_resposta",
+  "relacionar_variaveis", "grafico_reta", "modelar_resposta", "modelar_tendencia",
   "modelar_curva", "modelar_superficie", "grafico_contornos",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
@@ -316,6 +316,7 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_curva") ~ "grafico_dispersao()",
     inherits(resultado, "clara_multipla") ~ "grafico_dispersao()",
     inherits(resultado, "clara_doses") ~ "grafico_dispersao()",
+    inherits(resultado, "clara_tendencia") ~ "grafico_dispersao()",
     inherits(resultado, "clara_superficie") ~ "grafico_contornos()",
     identical(resultado$nomes$analise, "hierarquico") ~ "grafico_dendrograma()",
     inherits(resultado, "clara_semelhancas") ~ "grafico_dispersao()",
@@ -401,7 +402,7 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
              paste("Os resíduos conferem os pressupostos das médias (ANOVA e teste t)",
                    "e da regressão; para olhar as observações de cada grupo, use grafico_boxplot()."),
            .default = paste("Ela serve aos resultados de comparar_medias(), comparar_medianas(),",
-                            "comparar_variancias(), relacionar_variaveis(), modelar_resposta(), modelar_superficie(), modelar_curva(), modelar_doses(), prever_ocorrencia() e",
+                            "comparar_variancias(), relacionar_variaveis(), modelar_resposta(), modelar_superficie(), modelar_curva(), modelar_doses(), modelar_tendencia(), prever_ocorrencia() e",
                             "comparar_proporcoes().")
          ), call. = FALSE)
   }

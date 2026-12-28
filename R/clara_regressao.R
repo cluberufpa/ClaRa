@@ -37,7 +37,7 @@
 #'
 #' Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 #'
-#' - **Pressupostos**: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com `avaliar_autocorrelacao = TRUE`, quando a ordem das linhas é a ordem da coleta.
+#' - **Pressupostos**: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com `avaliar_autocorrelacao = TRUE`, quando a ordem das linhas é a ordem da coleta. Se o preditor é o tempo de um acompanhamento (meses, anos), use [modelar_tendencia()], que já conta com a autocorrelação.
 #' - **Influência**: observações com resíduo padronizado acima de 3, alavancagem acima de 2p/n ou distância de Cook acima de 4/n. São sinais para investigar, nunca ordens para apagar linhas.
 #'
 #' **Quando a resposta é uma contagem** (parasitos num peixe, larvas num arrasto), com `familia = `, ajusta uma regressão de contagens. O preditor pode ser numérico ou de categorias. As contagens não têm variância constante nem distribuição normal, e por isso a reta não serve a elas.

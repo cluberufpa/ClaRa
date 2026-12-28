@@ -31,6 +31,7 @@
 #    clara_contagem.R ......... as contagens: familia =
 #    clara_curvas.R ............. modelar_curva(): seis curvas com nome
 #    clara_doses.R .............. modelar_doses(): polinômios ortogonais
+#    clara_tendencia.R .......... modelar_tendencia(): a tendência no tempo
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =

@@ -346,6 +346,8 @@ pressupostos <- valores |>
 #'
 #' Com o resultado de [modelar_doses()], os pontos claros são as unidades; os escuros, a média de cada dose; e a linha, a curva do grau escolhido, com o intervalo de confiança. O losango marca a dose de máxima ou de mínima, só quando ela se pode relatar.
 #'
+#' Com o resultado de [modelar_tendencia()], o eixo horizontal é o tempo: a linha clara é o valor de cada mês, interrompida onde falta mês; os pontos, o mesmo valor, descontado o mês do ano; e a linha escura, a tendência, com o intervalo de confiança. Se a mudança é em porcentagem, o eixo vertical vai em escala logarítmica, em que a mesma porcentagem por ano é uma reta.
+#'
 #' Na regressão múltipla de [modelar_resposta()], há um painel por preditor numérico. Cada ponto é a observação sem o efeito dos outros preditores, a linha é o efeito daquele preditor, com os outros na média, e no alto vão o coeficiente e o p. Os preditores de categorias não têm painel: estão na tabela dos coeficientes.
 #'
 #' Nas contagens de [relacionar_variaveis()] com `familia = ` e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
@@ -358,7 +360,7 @@ pressupostos <- valores |>
 #'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que correlacionar(), modelar_curva(), modelar_doses(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
+#' @param resultado o que correlacionar(), modelar_curva(), modelar_doses(), modelar_tendencia(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
 #' @param rotulo_x texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -419,9 +421,9 @@ grafico_dispersao <- function(resultado,
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
   conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas",
-                                  "clara_permanova", "clara_multipla", "clara_doses"),
+                                  "clara_permanova", "clara_multipla", "clara_doses", "clara_tendencia"),
                      paste("grafico_dispersao() desenha a correlação de correlacionar(), as curvas de",
-                           "modelar_curva() e de modelar_doses(), os preditores de modelar_resposta() e os mapas de",
+                           "modelar_curva() e de modelar_doses(), a série de modelar_tendencia(), os preditores de modelar_resposta() e os mapas de",
                            "explorar_semelhancas(), formar_grupos() e",
                            "comparar_perfis()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
@@ -485,6 +487,14 @@ grafico_dispersao <- function(resultado,
     return(grafico_dispersao_doses(
       resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
       mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
+      tamanho_texto, fonte, mostrar_codigo))
+  }
+
+  # A tendência no tempo (em clara_tendencia.R).
+  if (inherits(resultado, "clara_tendencia")) {
+    return(grafico_dispersao_tendencia(
+      resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
+      mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores,
       tamanho_texto, fonte, mostrar_codigo))
   }
 

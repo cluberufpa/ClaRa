@@ -1,3 +1,14 @@
+# clara 0.44.0
+
+- Função nova, `modelar_tendencia()` (sessão 23C do plano da V1): num acompanhamento, a resposta aumenta ou diminui ao longo do tempo, descontada a época do ano, e quanto por ano?
+  - O modelo é uma reta no tempo com o mês do ano e autocorrelação entre coletas vizinhas (`nlme::gls()`, AR(1)). Os graus de liberdade são corrigidos pela autocorrelação; `$caminhos` mostra o que daria ignorá-la.
+  - `mudanca = ` vai sempre escrito: `"unidade"` ou `"porcentagem"` (a conta no logaritmo).
+  - A conta é por mês: várias medidas do mês viram uma média. Mês sem dado fica sem dado, e a distância entre as coletas entra na conta. São precisos dois anos; com menos de cinco, a análise avisa.
+  - `pontos = ` acompanha a média de vários pontos, descontado o nível de cada um; `$por_ponto` traz a tendência de cada um, sem teste entre elas.
+  - Não há previsão.
+- `grafico_dispersao()` desenha a série, os valores descontados do mês e a tendência.
+- Exemplo novo: `exemplos/tendencia_no_tempo.R`.
+
 # clara 0.43.0
 
 - Função nova, `modelar_doses()` (sessão 20 do plano da V1): um fator com níveis numéricos (doses, densidades, temperaturas), por polinômios ortogonais, em DIC ou em blocos.

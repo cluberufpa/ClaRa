@@ -1,7 +1,7 @@
 Package: clara
 Type: Package
 Title: O R Escrito com Clareza: Análises por Pergunta da Pesquisa
-Version: 0.43.0
+Version: 0.44.0
 Authors@R: c(
     person("Evaldo", "Martins da Silva", email = "cluber.ufpa@gmail.com",
            role = c("aut", "cre")),
@@ -22,7 +22,7 @@ Description: Funções em português para estudantes de estatística aplicada,
     peso e comprimento, Von Bertalanffy, com comprimento e idade,
     exponencial, logarítmica, polinomial e logística), a resposta às doses de
     um experimento (polinômios ortogonais) e a superfície de resposta de dois
-    preditores,
+    preditores, medir a tendência no tempo de um acompanhamento,
     explorar semelhanças entre observações com várias variáveis (análise de
     componentes principais, coordenadas principais, escalonamento não
     métrico e agrupamentos), comparar grupos por várias variáveis
@@ -88,6 +88,7 @@ Collate:
     'clara_contagem.R'
     'clara_curvas.R'
     'clara_doses.R'
+    'clara_tendencia.R'
     'clara_logistica.R'
     'clara_proporcoes.R'
     'clara_proporcoes_referencia.R'

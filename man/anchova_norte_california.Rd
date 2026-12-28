@@ -38,12 +38,10 @@ os portos devem permanecer explícitos ao interpretar a série.
 }
 \section{Utilidade no ecossistema}{
 
-Na \strong{Trilha}, este é o exemplo da tela de Séries Temporais: permite explorar
-ordem mensal, sazonalidade, tendência e autocorrelação sem esconder os
-desembarques originais. Na \strong{ClaRa}, o conjunto aparece no catálogo para
-leitura e estudo do formato de uma série mensal. A ClaRa ainda não tem verbo
-próprio para séries temporais; não se deve forçar esta série em comparações de
-médias ou regressões que tratem os meses como observações independentes.
+Tendência no tempo, com \code{\link[=modelar_tendencia]{modelar_tendencia()}}, como exemplo de cautela: a queda
+média é de 19\% ao ano, mas veio em degraus, e não um pouco a cada ano. Não se
+deve forçar esta série em comparações de médias ou regressões que tratem os
+meses como observações independentes.
 }
 
 \section{Adaptações}{

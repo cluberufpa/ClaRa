@@ -5,8 +5,8 @@
 #' mês e ano, entre 1995 e 2007. **Dados reais próprios**, conforme declaração do professor.
 #' É um conjunto de dupla utilidade no ecossistema EAPA: serve de exemplo
 #' canônico para o **teste de Kruskal-Wallis** (comparar a CPUE entre os anos,
-#' com pós-teste de Dunn e letras de significância) e para **análise de série
-#' temporal** (CPUE ao longo do tempo, via a coluna `data`). A CPUE varia
+#' com pós-teste de Dunn e letras de significância) e para a **tendência no
+#' tempo** ([modelar_tendencia()], com a coluna `data`). A CPUE varia
 #' fortemente entre os anos, com tendência de queda ao longo do período.
 #'
 #' @format A data frame with 424 observations and 5 variables:

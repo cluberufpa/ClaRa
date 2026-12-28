@@ -26,7 +26,7 @@ grafico_dispersao(
 )
 }
 \arguments{
-\item{resultado}{o que correlacionar(), modelar_curva(), modelar_doses(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu}
+\item{resultado}{o que correlacionar(), modelar_curva(), modelar_doses(), modelar_tendencia(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu}
 
 \item{rotulo_x}{texto do eixo x; sem ele, vai o da análise}
 
@@ -72,6 +72,8 @@ A figura principal da correlação: cada ponto é uma observação, com uma medi
 Com o resultado de \code{\link[=modelar_curva]{modelar_curva()}}, desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 
 Com o resultado de \code{\link[=modelar_doses]{modelar_doses()}}, os pontos claros são as unidades; os escuros, a média de cada dose; e a linha, a curva do grau escolhido, com o intervalo de confiança. O losango marca a dose de máxima ou de mínima, só quando ela se pode relatar.
+
+Com o resultado de \code{\link[=modelar_tendencia]{modelar_tendencia()}}, o eixo horizontal é o tempo: a linha clara é o valor de cada mês, interrompida onde falta mês; os pontos, o mesmo valor, descontado o mês do ano; e a linha escura, a tendência, com o intervalo de confiança. Se a mudança é em porcentagem, o eixo vertical vai em escala logarítmica, em que a mesma porcentagem por ano é uma reta.
 
 Na regressão múltipla de \code{\link[=modelar_resposta]{modelar_resposta()}}, há um painel por preditor numérico. Cada ponto é a observação sem o efeito dos outros preditores, a linha é o efeito daquele preditor, com os outros na média, e no alto vão o coeficiente e o p. Os preditores de categorias não têm painel: estão na tabela dos coeficientes.
 

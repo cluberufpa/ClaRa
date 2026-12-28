@@ -103,7 +103,7 @@ Para medir quanto duas variáveis andam juntas, sem dizer qual explica qual, use
 
 Na regressão, faz a análise na ordem em que a estudamos: as observações, a reta e os seus coeficientes, o ajuste do modelo inteiro, os pressupostos e as observações que merecem conferência.
 \itemize{
-\item \strong{Pressupostos}: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com \code{avaliar_autocorrelacao = TRUE}, quando a ordem das linhas é a ordem da coleta.
+\item \strong{Pressupostos}: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com \code{avaliar_autocorrelacao = TRUE}, quando a ordem das linhas é a ordem da coleta. Se o preditor é o tempo de um acompanhamento (meses, anos), use \code{\link[=modelar_tendencia]{modelar_tendencia()}}, que já conta com a autocorrelação.
 \item \strong{Influência}: observações com resíduo padronizado acima de 3, alavancagem acima de 2p/n ou distância de Cook acima de 4/n. São sinais para investigar, nunca ordens para apagar linhas.
 }
 

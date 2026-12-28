@@ -33,6 +33,7 @@
 #' - **regressão múltipla**: R² do modelo e R² parcial de cada preditor, a parte do que os outros deixaram sem explicar que ele explica.
 #' - **superfície de resposta**: R² da superfície e R² parcial dos termos de segunda ordem, da interação e de cada preditor inteiro, com os seus três termos.
 #' - **doses** ([modelar_doses()]): η² e ω² parciais das doses e η² parcial de cada componente (linear, quadrático, cúbico).
+#' - **tendência no tempo** ([modelar_tendencia()]): a mudança por ano, a do período todo e a do período em desvios padrão da variação entre os meses.
 #' - **retas por grupo**: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 #' - **correlação**: r de Pearson e r², ou ρ de Spearman.
 #' - **contagens** (`familia = `): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.
@@ -133,7 +134,10 @@ receitas_efeito <- list()
 #'   `textos$falta_de_ajuste`. Em [modelar_doses()], `textos$termos` (o
 #'   linear, o quadrático e o cúbico), `textos$grau`, `textos$falta_de_ajuste`,
 #'   `textos$equacao`, `textos$ponto` (a dose de máxima ou de mínima, ou por que
-#'   não se relata) e `textos$tukey`. Nas contagens (`familia = `), vêm
+#'   não se relata) e `textos$tukey`. Em [modelar_tendencia()], `textos$periodo`,
+#'   `textos$mes`, `textos$autocorrelacao`, `textos$pontos` e `textos$caminhos` (o
+#'   que daria ignorar a autocorrelação; é para conferir, e não para o artigo).
+#'   Nas contagens (`familia = `), vêm
 #'   `textos$razao` (a razão de taxas), `textos$familia` (por que essa
 #'   família), `textos$caminhos` (a conclusão nas duas famílias),
 #'   `textos$esforco`, `textos$influencia`, a nota da tabela do resumo
