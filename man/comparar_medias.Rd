@@ -164,6 +164,8 @@ Com \strong{individuo}, os grupos são condições ou ocasiões em que se mediu 
 
 Com \strong{unidade}, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
 
+Se os grupos são \strong{quantidades} escolhidas pelo pesquisador (doses, densidades, temperaturas), a pergunta costuma ser a forma da resposta, e não quais médias diferem: use \code{\link[=modelar_doses]{modelar_doses()}}.
+
 Para comparar os grupos por várias medidas juntas (as do corpo, os ácidos graxos, a abundância de cada espécie), use \code{\link[=comparar_perfis]{comparar_perfis()}}.
 
 Sem grupos, comparar_medias() responde a duas outras perguntas:

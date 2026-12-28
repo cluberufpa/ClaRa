@@ -56,6 +56,8 @@ fatiar <- function(token, limite = 8000) {
   if (nchar(token) <= limite) return(token)
   aspa <- substr(token, 1, 1)
   linhas <- strsplit(substr(token, 2, nchar(token) - 1), "\n", fixed = TRUE)[[1]]
+  # strsplit() esquece a quebra de linha do fim do texto; ela volta aqui.
+  if (endsWith(substr(token, 2, nchar(token) - 1), "\n")) linhas <- c(linhas, "")
   pedacos <- character()
   atual <- character()
   for (l in linhas) {

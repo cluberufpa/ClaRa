@@ -344,6 +344,8 @@ pressupostos <- valores |>
 #'
 #' Com o resultado de [modelar_curva()], desenha a curva ajustada: a linha cheia é a curva, a faixa sombreada é o intervalo de confiança dela, e no canto vão a equação e o R².
 #'
+#' Com o resultado de [modelar_doses()], os pontos claros são as unidades; os escuros, a média de cada dose; e a linha, a curva do grau escolhido, com o intervalo de confiança. O losango marca a dose de máxima ou de mínima, só quando ela se pode relatar.
+#'
 #' Na regressão múltipla de [modelar_resposta()], há um painel por preditor numérico. Cada ponto é a observação sem o efeito dos outros preditores, a linha é o efeito daquele preditor, com os outros na média, e no alto vão o coeficiente e o p. Os preditores de categorias não têm painel: estão na tabela dos coeficientes.
 #'
 #' Nas contagens de [relacionar_variaveis()] com `familia = ` e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
@@ -356,7 +358,7 @@ pressupostos <- valores |>
 #'
 #' Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 #'
-#' @param resultado o que correlacionar(), modelar_curva(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
+#' @param resultado o que correlacionar(), modelar_curva(), modelar_doses(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
 #' @param rotulo_x texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_y texto do eixo y; sem ele, vai o da análise
 #' @param titulo título da figura (padrão: sem título)
@@ -417,9 +419,9 @@ grafico_dispersao <- function(resultado,
 
   # Este gráfico desenha a correlação e as curvas de modelar_curva().
   conferir_resultado(resultado, c("clara_correlacao", "clara_curva", "clara_contagem", "clara_semelhancas",
-                                  "clara_permanova", "clara_multipla"),
+                                  "clara_permanova", "clara_multipla", "clara_doses"),
                      paste("grafico_dispersao() desenha a correlação de correlacionar(), as curvas de",
-                           "modelar_curva(), os preditores de modelar_resposta() e os mapas de",
+                           "modelar_curva() e de modelar_doses(), os preditores de modelar_resposta() e os mapas de",
                            "explorar_semelhancas(), formar_grupos() e",
                            "comparar_perfis()."))
   if (inherits(resultado, "clara_contagem") && !resultado$nomes$numerico) {
@@ -473,6 +475,14 @@ grafico_dispersao <- function(resultado,
   # Vários preditores, um painel para cada (em clara_multipla.R).
   if (inherits(resultado, "clara_multipla")) {
     return(grafico_dispersao_multipla(
+      resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
+      mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
+      tamanho_texto, fonte, mostrar_codigo))
+  }
+
+  # A resposta às doses, com as médias e a curva (em clara_doses.R).
+  if (inherits(resultado, "clara_doses")) {
+    return(grafico_dispersao_doses(
       resultado, nome_resultado, rotulo_x, rotulo_y, titulo, explicacao, mostrar_tendencia,
       mostrar_coeficiente, mostrar_faixa, coluna_cores, rotulo_cores, vetor_cores, casas,
       tamanho_texto, fonte, mostrar_codigo))

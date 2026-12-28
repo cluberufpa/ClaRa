@@ -1,3 +1,13 @@
+# clara 0.43.0
+
+- Função nova, `modelar_doses()` (sessão 20 do plano da V1): um fator com níveis numéricos (doses, densidades, temperaturas), por polinômios ortogonais, em DIC ou em blocos.
+  - O efeito das doses sai dividido em linear, quadrático e cúbico, testados com o erro da ANOVA. Os coeficientes são calculados para as doses do experimento: servem espaços e repetições desiguais.
+  - `grau = ` vai sempre escrito (0, 1, 2 ou 3); `$sugestao` diz o que os testes indicam, e `$falta_de_ajuste`, se a curva escolhida é simples demais.
+  - A dose de máxima ou de mínima traz o intervalo de Fieller, e `$conclusao` diz se ela se relata: só com termo quadrático significativo e com o intervalo inteiro na faixa testada.
+  - `unidade = ` usa a média de cada tanque quando há vários peixes por tanque.
+- `grafico_dispersao()` desenha as unidades, a média de cada dose e a curva.
+- Exemplo novo: `exemplos/polinomios_ortogonais.R`.
+
 # clara 0.42.0
 
 - Função nova, `modelar_superficie()` (sessão 19 do plano da V1): a superfície de resposta, com dois preditores numéricos, os seus quadrados e a interação.

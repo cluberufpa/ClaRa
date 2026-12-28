@@ -58,7 +58,10 @@ e a legenda da figura. Em \code{\link[=modelar_curva]{modelar_curva()}}, vêm ta
 \code{textos$limites} e \code{textos$nota_resumo}. Em \code{\link[=modelar_superficie]{modelar_superficie()}},
 \code{textos$curva}, \code{textos$interacao}, \code{textos$preditores}, \code{textos$ponto} (o
 máximo ou o mínimo, ou por que não se relata), \code{textos$extremos} e
-\code{textos$falta_de_ajuste}. Nas contagens (\verb{familia = }), vêm
+\code{textos$falta_de_ajuste}. Em \code{\link[=modelar_doses]{modelar_doses()}}, \code{textos$termos} (o
+linear, o quadrático e o cúbico), \code{textos$grau}, \code{textos$falta_de_ajuste},
+\code{textos$equacao}, \code{textos$ponto} (a dose de máxima ou de mínima, ou por que
+não se relata) e \code{textos$tukey}. Nas contagens (\verb{familia = }), vêm
 \code{textos$razao} (a razão de taxas), \code{textos$familia} (por que essa
 família), \code{textos$caminhos} (a conclusão nas duas famílias),
 \code{textos$esforco}, \code{textos$influencia}, a nota da tabela do resumo

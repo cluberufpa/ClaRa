@@ -38,6 +38,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_superficie.R          modelar_superficie() e grafico_contornos()
     clara_correlacao.R          correlacionar() e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
+    clara_doses.R               modelar_doses(): polinômios ortogonais
     clara_semelhancas.R         explorar_semelhancas(): a PCA, a PCoA e o NMDS
     clara_agrupamentos.R        formar_grupos() e grafico_dendrograma()
     clara_escalonamentos.R      a PCoA, o NMDS e as distâncias entre espécies
@@ -73,6 +74,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     curvas_da_pesca.R           as seis curvas, cada uma com um conjunto da ClaRa
     regressao_multipla.R        vários preditores (barbo, pinguins, camarão)
     superficie_de_resposta.R    dois preditores com curva (solha, truta, camarão)
+    polinomios_ortogonais.R     um fator com doses (tilápia, whitefish)
     correlacao_solha.R          Pearson e Spearman (solhas do Báltico)
     logistica_cabezon.R         regressão logística e L50 (maturidade do cabezon)
     qui_quadrado_espadarte.R    qui-quadrado e exato de Fisher (fraude no espadarte)
