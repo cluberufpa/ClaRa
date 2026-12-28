@@ -1,0 +1,22 @@
+{
+  "codigo": "D66",
+  "registro": "D66_camarao_saponina",
+  "nome": "camarao_saponina",
+  "nome_eapadados": "",
+  "fonte_dados": "clara",
+  "rotulo": "Camarão: saponina de soja na dieta e hemolinfa",
+  "titulo": "D66 - Camarão: enzimas da hemolinfa em quatro doses de saponina de soja na dieta (Kim et al., 2026)",
+  "natureza": "real",
+  "origem": "Kim, Lee e Han (2026), Zenodo, aba Hemolymph; códigos das dietas (SS0 a SS12) passados para a dose em g/kg",
+  "unidade_amostral": "camarão; a unidade experimental é o tanque, que recebeu a dieta (3 camarões por tanque)",
+  "linhas": 36,
+  "colunas": 7,
+  "analises": "Doses (polinômios ortogonais); ANOVA com subamostras; Gráfico de dispersão",
+  "analise_principal": "Doses (polinômios ortogonais)",
+  "palavras_chave": "camarão; Penaeus vannamei; saponina; soja; dieta; dose; nutrição; aquicultura; hemolinfa; SOD; lisozima; polinômios ortogonais; subamostras",
+  "verbo_clara": "modelar_doses",
+  "licenca": "CC BY 4.0",
+  "referencia": "Kim, S.; Lee, S.; Han, H. S. (2026). Dataset for \"Effects of dietary soybean saponin on growth performance, nutrient digestibility, and hemolymph responses in juvenile Pacific white shrimp, Penaeus vannamei\". Zenodo. DOI 10.5281/zenodo.21988608",
+  "situacao": "revisado",
+  "limites": "os camarões do mesmo tanque são subamostras: use a média do tanque; a SOD foi a única de nove medidas do estudo examinadas com efeito das doses; três tanques por dose"
+}

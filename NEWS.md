@@ -7,6 +7,7 @@
   - `unidade = ` usa a média de cada tanque quando há vários peixes por tanque.
 - `grafico_dispersao()` desenha as unidades, a média de cada dose e a curva.
 - Exemplo novo: `exemplos/polinomios_ortogonais.R`.
+- Conjunto novo, `camarao_saponina` (D66): enzimas da hemolinfa do camarão em quatro doses de saponina de soja na dieta, com três tanques por dose (Kim, Lee e Han, 2026, CC BY 4.0).
 
 # clara 0.42.0
 
