@@ -8,6 +8,8 @@
   - as medidas repetidas são `comparar_medidas_repetidas()`, no lugar de `comparar_medias(individuo = )`.
 - As contagens são `modelar_contagem()`, no lugar de `relacionar_variaveis(familia = )`, que fica com 10 argumentos no lugar de 15. As contas e os textos são os mesmos.
 - O nome de um grupo pode ter hífen ("Ração-1") em todas as análises. As comparações passam a se escrever "B - A" em todas elas; os números e as letras não mudam.
+- `comparar_variancias()` pede `normalidade = ` sempre escrita, sem padrão: a escolha pode mudar a conclusão.
+- O código de `mostrar_codigo = TRUE` roda com qualquer nome de base ou de resultado. Antes, um resultado chamado `teste` ou `modelo`, ou uma base chamada `amostra`, se misturava com as peças do código, e a função dava erro.
 - Os mapas da PCA, da PCoA, do NMDS, dos agrupamentos e da PERMANOVA são `grafico_semelhancas()`, no lugar de `grafico_dispersao()`, que perde `eixos`, `setas` e `contorno`. No NMDS, `mostrar_stress` escreve o stress no canto. As figuras são as mesmas.
 
 # clara 0.44.0

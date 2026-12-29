@@ -88,7 +88,8 @@ crescimento <- carregar_dados("artemia_racao") |>
   comparar_variancias(resposta        = taxa_crescimento_mg_dia,
                       grupos          = racao,
                       rotulo_resposta = "Taxa de crescimento (mg/dia)",
-                      rotulo_grupos   = "Ração")
+                      rotulo_grupos   = "Ração",
+                      normalidade     = TRUE)
 
 textos_crescimento <- crescimento |>
   escrever_resultados()
@@ -102,7 +103,8 @@ femeas <- carregar_dados("pinguins") |>
 massa <- femeas |>
   comparar_variancias(resposta        = massa_g,
                       dp_referencia   = 300,
-                      rotulo_resposta = "Massa (g)")
+                      rotulo_resposta = "Massa (g)",
+                      normalidade     = TRUE)
 massa
 
 grafico_massa <- massa |>

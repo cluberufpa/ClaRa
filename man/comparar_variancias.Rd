@@ -9,7 +9,7 @@ comparar_variancias(
   resposta,
   grupos = NULL,
   dp_referencia = NULL,
-  normalidade = TRUE,
+  normalidade,
   rotulo_resposta = NULL,
   rotulo_grupos = NULL,
   confianca = 0.95,
@@ -26,7 +26,7 @@ comparar_variancias(
 
 \item{dp_referencia}{no lugar de grupos: o desvio padrão de referência, na unidade da resposta (ex.: 300, se a resposta está em gramas e o DP esperado é 300 g). Se a referência for uma variância, tire a raiz: sqrt(90000)}
 
-\item{normalidade}{TRUE (padrão) para concluir pelo teste que supõe distribuição normal (F ou qui-quadrado); FALSE para concluir pelo que não a supõe (Levene ou Bonett)}
+\item{normalidade}{sempre escrita: TRUE para concluir pelo teste que supõe distribuição normal (F ou qui-quadrado); FALSE para concluir pelo que não a supõe (Levene ou Bonett)}
 
 \item{rotulo_resposta}{como chamar a resposta nos gráficos e nos textos (ex.: "Peso (g)"); sem ele, vai o nome da coluna}
 
@@ -64,7 +64,7 @@ O teste compara variâncias, mas os resultados falam em desvio padrão (DP), a r
 
 \strong{A normalidade pesa mais aqui do que no teste t.} O F e o qui-quadrado dependem dela, e aumentar a amostra não resolve: com caudas pesadas, rejeitam cerca de 19 vezes em 100 no lugar de 5, com 10 ou com 100 peixes. Por isso a análise traz sempre dois caminhos, e o argumento \code{normalidade} diz qual dá a conclusão:
 \itemize{
-\item \code{normalidade = TRUE} (padrão): o F, ou o qui-quadrado, conclui, e o outro caminho confere;
+\item \code{normalidade = TRUE}: o F, ou o qui-quadrado, conclui, e o outro caminho confere;
 \item \code{normalidade = FALSE}: com dois grupos, conclui o Levene, que compara as distâncias até a mediana de cada grupo, e o intervalo é o de Bonett (2006); numa amostra, o teste e o intervalo são os de Bonett.
 }
 
@@ -90,6 +90,7 @@ femeas <- subset(pinguins, especie == "Adelie" & sexo == "fêmea")
 femeas |>
   comparar_variancias(resposta        = massa_g,
                       dp_referencia   = 300,
+                      normalidade     = TRUE,
                       rotulo_resposta = "Massa (g)")
 
 }

@@ -20,7 +20,7 @@ test_that("duas variâncias: o F é o do var.test() e o Levene, o do car", {
   for (caso in casos) {
     dados   <- caso[[1]]
     formula <- reformulate(caso[[3]], caso[[2]])
-    r <- comparar_variancias(dados, resposta = !!caso[[2]], grupos = !!caso[[3]])
+    r <- comparar_variancias(dados, resposta = !!caso[[2]], grupos = !!caso[[3]], normalidade = TRUE)
     f      <- var.test(formula, data = dados)
     levene <- car::leveneTest(formula, data = transform(dados, g = 1))
     expect_equal(r$teste$f, unname(f$statistic))
@@ -36,7 +36,7 @@ test_that("duas variâncias: o F é o do var.test() e o Levene, o do car", {
 })
 
 test_that("normalidade = FALSE troca o caminho que conclui, sem mudar os números", {
-  com <- comparar_variancias(camarao_vannamei_biometria, peso_g, origem)
+  com <- comparar_variancias(camarao_vannamei_biometria, peso_g, origem, normalidade = TRUE)
   sem <- comparar_variancias(camarao_vannamei_biometria, peso_g, origem, normalidade = FALSE)
   expect_equal(sem$teste$teste, "Levene")
   expect_equal(sem$caminhos[-3], com$caminhos[-3])
@@ -51,7 +51,7 @@ test_that("normalidade = FALSE troca o caminho que conclui, sem mudar os número
 })
 
 test_that("uma variância: o qui-quadrado e o intervalo do DP batem com a conta à mão", {
-  r <- comparar_variancias(femeas, resposta = massa_g, dp_referencia = 300)
+  r <- comparar_variancias(femeas, resposta = massa_g, dp_referencia = 300, normalidade = TRUE)
   x <- femeas$massa_g
   q <- 72 * var(x) / 300^2
   expect_equal(r$teste$estatistica, q)
@@ -60,7 +60,7 @@ test_that("uma variância: o qui-quadrado e o intervalo do DP batem com a conta 
   expect_equal(c(r$teste$ic_inf, r$teste$ic_sup), sqrt(72 * var(x) / qchisq(c(0.975, 0.025), 72)))
   expect_equal(c(r$caminhos$ic_inf[2], r$caminhos$ic_sup[2]), bonett_dp(x))
 
-  m <- comparar_variancias(machos, resposta = massa_g, dp_referencia = 300)
+  m <- comparar_variancias(machos, resposta = massa_g, dp_referencia = 300, normalidade = TRUE)
   expect_equal(round(c(m$teste$estatistica, m$teste$p), 3), c(96.223, 0.060))
 })
 
@@ -93,15 +93,15 @@ test_that("o p de Bonett e o intervalo dele dizem a mesma coisa", {
 })
 
 test_that("médias muito diferentes trazem o CV; médias parecidas, não", {
-  textos <- escrever_resultados(comparar_variancias(camarao_vannamei_biometria, peso_g, origem))
+  textos <- escrever_resultados(comparar_variancias(camarao_vannamei_biometria, peso_g, origem, normalidade = TRUE))
   expect_match(textos$cv, "18,9% e 16,3%", fixed = TRUE)
   textos <- escrever_resultados(comparar_variancias(captura_pescada_amarela, peso_balanca,
-                                                    periodo_sazonal))
+                                                    periodo_sazonal, normalidade = TRUE))
   expect_equal(textos$cv, "")
 
   # Com valores negativos, não há CV nem coluna dele.
   frio <- transform(artemia_racao, taxa = taxa_crescimento_mg_dia - 4)
-  r <- comparar_variancias(frio, taxa, racao)
+  r <- comparar_variancias(frio, taxa, racao, normalidade = TRUE)
   expect_true(all(is.na(r$resumo$cv)))
   expect_false(is.element("CV (%)", exibir_resumo(r)$col_keys))
   expect_equal(nrow(medir_efeito(r)), 2)
@@ -109,7 +109,7 @@ test_that("médias muito diferentes trazem o CV; médias parecidas, não", {
 })
 
 test_that("sem evidência, a precisão mostra o que os dados não excluem", {
-  textos <- escrever_resultados(comparar_variancias(artemia_racao, taxa_crescimento_mg_dia, racao))
+  textos <- escrever_resultados(comparar_variancias(artemia_racao, taxa_crescimento_mg_dia, racao, normalidade = TRUE))
   expect_match(textos$precisao, "entre 0,49 e 1,98 vezes", fixed = TRUE)
   expect_match(textos$alerta, "não detectou desvio")
 })
@@ -117,7 +117,7 @@ test_that("sem evidência, a precisão mostra o que os dados não excluem", {
 test_that("caminhos opostos: o alerta depende da normalidade", {
   # Um valor extremo em cada caso separa o F do Levene.
   dados <- data.frame(y = c(1:19 / 10, 6, 1:20 / 10), g = rep(c("a", "b"), each = 20))
-  com <- comparar_variancias(dados, y, g)
+  com <- comparar_variancias(dados, y, g, normalidade = TRUE)
   expect_true(com$caminhos$p[1] < 0.05 && com$caminhos$p[2] > 0.05)
   expect_match(escrever_resultados(com)$alerta, "não se sustenta")
   sem <- comparar_variancias(dados, y, g, normalidade = FALSE)
@@ -126,9 +126,9 @@ test_that("caminhos opostos: o alerta depende da normalidade", {
 
 test_that("tabelas, figuras e frases funcionam nos dois casos", {
   casos <- list(
-    comparar_variancias(captura_pescada_amarela, peso_balanca, periodo_sazonal),
+    comparar_variancias(captura_pescada_amarela, peso_balanca, periodo_sazonal, normalidade = TRUE),
     comparar_variancias(captura_pescada_amarela, peso_balanca, periodo_sazonal, normalidade = FALSE),
-    comparar_variancias(femeas, massa_g, dp_referencia = 300),
+    comparar_variancias(femeas, massa_g, dp_referencia = 300, normalidade = TRUE),
     comparar_variancias(femeas, massa_g, dp_referencia = 300, normalidade = FALSE)
   )
   for (r in casos) {
@@ -155,13 +155,13 @@ test_that("a receita copiada dá o mesmo resultado sem a ClaRa", {
   expect_equal(copiada$teste, r$teste)
 
   saida <- capture.output(r <- femeas |>
-    comparar_variancias(massa_g, dp_referencia = 300, mostrar_codigo = TRUE))
+    comparar_variancias(massa_g, dp_referencia = 300, mostrar_codigo = TRUE, normalidade = TRUE))
   copiada <- rodar_receita_copiada(receita_mostrada(saida), list(femeas = femeas))
   expect_equal(copiada$teste, r$teste)
 })
 
 test_that("as linhas sem resposta ou grupo saem e são contadas", {
-  r <- comparar_variancias(subset(pinguins, especie == "Gentoo"), massa_g, sexo)
+  r <- comparar_variancias(subset(pinguins, especie == "Gentoo"), massa_g, sexo, normalidade = TRUE)
   expect_equal(r$amostra$total - r$amostra$usadas, r$amostra$excluidas)
   expect_gt(r$amostra$excluidas, 0)
   expect_match(escrever_resultados(r)$amostra, "foram excluídas")
@@ -169,18 +169,18 @@ test_that("as linhas sem resposta ou grupo saem e são contadas", {
 
 test_that("os erros dizem o que fazer", {
   dados <- data.frame(y = c(1:6, 3:8), g = rep(c("a", "b"), each = 6), igual = 1)
-  expect_error(comparar_variancias(dados, y), "grupos = .*dp_referencia =")
-  expect_error(comparar_variancias(dados, grupos = g), "resposta =")
-  expect_error(comparar_variancias(dados, y, g, dp_referencia = 2), "não as duas")
-  expect_error(comparar_variancias(dados, y, dp_referencia = 0), "maior que zero")
-  expect_error(comparar_variancias(dados, y, dp_referencia = c(1, 2)), "sqrt")
-  expect_error(comparar_variancias(dados, y, dp_referencia = NA_real_), "maior que zero")
-  expect_error(comparar_variancias(dados, y, dp_referencia = 2, rotulo_grupos = "G"), "não há grupos")
+  expect_error(comparar_variancias(dados, y, normalidade = TRUE), "grupos = .*dp_referencia =")
+  expect_error(comparar_variancias(dados, grupos = g, normalidade = TRUE), "resposta =")
+  expect_error(comparar_variancias(dados, y, g, dp_referencia = 2, normalidade = TRUE), "não as duas")
+  expect_error(comparar_variancias(dados, y, dp_referencia = 0, normalidade = TRUE), "maior que zero")
+  expect_error(comparar_variancias(dados, y, dp_referencia = c(1, 2), normalidade = TRUE), "sqrt")
+  expect_error(comparar_variancias(dados, y, dp_referencia = NA_real_, normalidade = TRUE), "maior que zero")
+  expect_error(comparar_variancias(dados, y, dp_referencia = 2, rotulo_grupos = "G", normalidade = TRUE), "não há grupos")
   expect_error(comparar_variancias(dados, y, g, normalidade = "sim"), "TRUE ou FALSE")
-  expect_error(comparar_variancias(dados, nada, g), "Coluna não encontrada")
-  expect_error(comparar_variancias(dados, g, y), "numérica")
-  expect_error(comparar_variancias(dados, igual, g), "não há variação")
-  expect_error(comparar_variancias(dados[1:10, ], y, g), "pelo menos 5.*Confira: b")
-  expect_error(comparar_variancias(subset(dados, g == "a"), y, g), "dois grupos")
-  expect_error(comparar_variancias(pinguins, massa_g, especie), "há 3 com dados.*Levene")
+  expect_error(comparar_variancias(dados, nada, g, normalidade = TRUE), "Coluna não encontrada")
+  expect_error(comparar_variancias(dados, g, y, normalidade = TRUE), "numérica")
+  expect_error(comparar_variancias(dados, igual, g, normalidade = TRUE), "não há variação")
+  expect_error(comparar_variancias(dados[1:10, ], y, g, normalidade = TRUE), "pelo menos 5.*Confira: b")
+  expect_error(comparar_variancias(subset(dados, g == "a"), y, g, normalidade = TRUE), "dois grupos")
+  expect_error(comparar_variancias(pinguins, massa_g, especie, normalidade = TRUE), "há 3 com dados.*Levene")
 })
