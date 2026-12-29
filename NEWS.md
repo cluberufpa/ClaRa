@@ -7,6 +7,7 @@
   - a ANCOVA é `comparar_medias_ajustadas()`, no lugar de `comparar_medias(covariavel = )`;
   - as medidas repetidas são `comparar_medidas_repetidas()`, no lugar de `comparar_medias(individuo = )`.
 - As contagens são `modelar_contagem()`, no lugar de `relacionar_variaveis(familia = )`, que fica com 10 argumentos no lugar de 15. As contas e os textos são os mesmos.
+- Os mapas da PCA, da PCoA, do NMDS, dos agrupamentos e da PERMANOVA são `grafico_semelhancas()`, no lugar de `grafico_dispersao()`, que perde `eixos`, `setas` e `contorno`. No NMDS, `mostrar_stress` escreve o stress no canto. As figuras são as mesmas.
 
 # clara 0.44.0
 

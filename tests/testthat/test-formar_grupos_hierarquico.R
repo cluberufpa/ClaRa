@@ -94,7 +94,7 @@ test_that("com numero_grupos = 1, a árvore fica inteira em tudo", {
   expect_equal(textos$sintese, "As observações não formam grupos claros.")
   expect_equal(names(exibir_resumo(r)$body$dataset), c("Variável", "Todas (n = 100)"))
   expect_null(grafico_dendrograma(r)$labels$colour)
-  expect_null(grafico_dispersao(r)$labels$colour)
+  expect_null(grafico_semelhancas(r)$labels$colour)
   expect_output(print(r), "não há grupos claros")
 })
 
@@ -167,7 +167,7 @@ test_that("o dendrograma desenha todas as uniões, o corte e a faixa", {
   expect_equal(sort(unique(segmentos$yend)), sort(unique(t2$modelo$height)))
   expect_equal(sort(unique(segmentos$x[segmentos$y == 0])), 1:21)
   expect_error(grafico_dendrograma(r, nomes_por = especie), "até 80")
-  mapa <- grafico_dispersao(r, setas = 3)
+  mapa <- grafico_semelhancas(r, setas = 3)
   expect_equal(mapa$labels$colour, "Grupo")
   expect_match(mapa$labels$subtitle, "grupos formados")
   expect_equal(r$variancia$proporcao, {

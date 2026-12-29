@@ -115,7 +115,7 @@ ordem_da_ajuda <- c(
   "modelar_curva", "modelar_superficie", "grafico_contornos",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
-  "comparar_perfis", "explorar_semelhancas", "formar_grupos", "grafico_dendrograma",
+  "comparar_perfis", "explorar_semelhancas", "grafico_semelhancas", "formar_grupos", "grafico_dendrograma",
   "carregar_dados",
   "medir_efeito", "escrever_resultados", "exibir_teste", "exibir_resumo",
   "grafico_residuos", "grafico_qq",
@@ -320,8 +320,8 @@ figura_principal <- function(resultado) {
     inherits(resultado, "clara_tendencia") ~ "grafico_dispersao()",
     inherits(resultado, "clara_superficie") ~ "grafico_contornos()",
     identical(resultado$nomes$analise, "hierarquico") ~ "grafico_dendrograma()",
-    inherits(resultado, "clara_semelhancas") ~ "grafico_dispersao()",
-    inherits(resultado, "clara_permanova") ~ "grafico_dispersao()",
+    inherits(resultado, "clara_semelhancas") ~ "grafico_semelhancas()",
+    inherits(resultado, "clara_permanova") ~ "grafico_semelhancas()",
     inherits(resultado, "clara_contagem") && resultado$nomes$numerico ~ "grafico_dispersao()",
     inherits(resultado, "clara_contagem") ~ "grafico_medias()",
     inherits(resultado, "clara_logistica") ~ "grafico_probabilidade()",
@@ -345,17 +345,17 @@ escolher_receita <- function(receitas, resultado, nome_funcao) {
                     "diferença, use comparar_medias(), comparar_medianas() ou comparar_proporcoes()."),
            identical(resultado$nomes$analise, "hierarquico") ~
              paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
-                   "exibir_resumo(), escrever_resultados(), grafico_dendrograma() e grafico_dispersao()."),
+                   "exibir_resumo(), escrever_resultados(), grafico_dendrograma() e grafico_semelhancas()."),
            identical(resultado$nomes$analise, "kmeans") ~
              paste("O agrupamento descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
-                   "exibir_resumo(), escrever_resultados() e grafico_dispersao()."),
+                   "exibir_resumo(), escrever_resultados() e grafico_semelhancas()."),
            is.element(ou_entao(resultado$nomes$analise, ""), c("pcoa", "nmds")) ~
              paste("O mapa das distâncias descreve e não faz teste: não há p nem tamanho de efeito. Use",
-                   "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_residuos(). Para",
+                   "exibir_resumo(), escrever_resultados(), grafico_semelhancas() e grafico_residuos(). Para",
                    "comparar grupos, use comparar_perfis(), a PERMANOVA."),
            inherits(resultado, "clara_semelhancas") ~
              paste("A PCA descreve e não faz teste: não há p, tamanho de efeito nem resíduos. Use",
-                   "exibir_resumo(), escrever_resultados(), grafico_dispersao() e grafico_proporcoes()."),
+                   "exibir_resumo(), escrever_resultados(), grafico_semelhancas() e grafico_proporcoes()."),
            inherits(resultado, "clara_permanova") ~
              paste("A PERMANOVA tira o p de permutações e não supõe resíduos normais: o que conferir é o",
                    "espalhamento dos grupos, em grafico_boxplot() e em resultado$dispersao."),

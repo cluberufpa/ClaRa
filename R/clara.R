@@ -38,7 +38,8 @@
 #    clara_logistica.R .......... prever_ocorrencia(), grafico_probabilidade()
 #    clara_proporcoes.R ......... comparar_proporcoes(), grafico_proporcoes()
 #    clara_proporcoes_pares.R ... o McNemar: antes = e depois =
-#    clara_semelhancas.R ........ explorar_semelhancas(): a PCA
+#    clara_semelhancas.R ........ explorar_semelhancas() e
+#                                 grafico_semelhancas()
 #    clara_agrupamentos.R ....... formar_grupos() e
 #                                 grafico_dendrograma()
 #    clara_escalonamentos.R ..... a PCoA, o NMDS e as distâncias entre espécies

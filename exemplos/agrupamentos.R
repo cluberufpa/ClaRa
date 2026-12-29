@@ -74,7 +74,7 @@ por_tamanho <- caranguejos |>
 por_tamanho$sugestao
 
 grafico_tamanho <- por_tamanho |>
-  grafico_dispersao()
+  grafico_semelhancas()
 grafico_tamanho
 
 # Tirar o tamanho: o logaritmo de cada medida menos a média dos logaritmos

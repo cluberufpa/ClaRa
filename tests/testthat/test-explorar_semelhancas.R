@@ -125,20 +125,20 @@ test_that("a tabela traz as cargas e a variação explicada", {
 
 test_that("o mapa usa os eixos, as setas e as cores pedidos", {
   r <- pca_crabs()
-  g <- grafico_dispersao(r, eixos = c(2, 3), setas = 2, colorir_por = forma_cor)
+  g <- grafico_semelhancas(r, eixos = c(2, 3), setas = 2, colorir_por = forma_cor)
   expect_match(g$labels$x, "CP2 (3,0% da variação)", fixed = TRUE)
   expect_equal(sd(g$data$x), 1)
   expect_equal(cor(g$data$x, r$escores$CP2), 1)
   expect_equal(nrow(ggplot2::layer_data(g, 4)), 2)
   # Sem setas, só o zero e os pontos.
-  expect_length(grafico_dispersao(r, setas = 0)$layers, 3)
+  expect_length(grafico_semelhancas(r, setas = 0)$layers, 3)
   # Um grupo faltando não tira a observação do mapa.
   sem <- crabs
   sem$sexo[1] <- NA
-  g <- grafico_dispersao(pca_crabs(2, dados = sem), colorir_por = "sexo")
+  g <- grafico_semelhancas(pca_crabs(2, dados = sem), colorir_por = "sexo")
   expect_equal(sum(g$data$sexo == "sem informação"), 1)
   expect_equal(nrow(g$data), 200)
-  expect_error(grafico_dispersao(r, eixos = c(1, 9)), "de 1 a 5")
+  expect_error(grafico_semelhancas(r, eixos = c(1, 9)), "de 1 a 5")
   v <- grafico_proporcoes(r)
   expect_equal(v$data$lida, c(TRUE, TRUE, TRUE, FALSE, FALSE))
   expect_equal(v$data$acaso, r$variancia$limite_acaso / 5)
@@ -151,7 +151,7 @@ test_that("a receita impressa roda sozinha, sem a ClaRa", {
   suppressMessages(suppressWarnings(eval(parse(text = codigo), ambiente)))
   expect_equal(get("variancia", ambiente), r$variancia)
   assign("r", r, ambiente)
-  codigo <- capture.output(grafico_dispersao(r, colorir_por = sexo, mostrar_codigo = TRUE))
+  codigo <- capture.output(grafico_semelhancas(r, colorir_por = sexo, mostrar_codigo = TRUE))
   expect_s3_class(eval(parse(text = codigo), ambiente), "ggplot")
 })
 
@@ -171,5 +171,5 @@ test_that("os erros dizem o que fazer", {
   expect_error(exibir_teste(r), "não faz teste")
   expect_error(medir_efeito(r), "não faz teste")
   expect_error(grafico_residuos(r), "não faz teste")
-  expect_error(grafico_medias(r), "grafico_dispersao")
+  expect_error(grafico_medias(r), "grafico_semelhancas")
 })

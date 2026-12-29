@@ -9,7 +9,7 @@
 #    grafico_dendrograma().
 #  - O k-means divide as observações num número de grupos escrito antes: cada
 #    uma vai para o centro mais próximo. A figura é o mapa, em
-#    grafico_dispersao().
+#    grafico_semelhancas().
 #
 #  Os dois sempre formam grupos, mesmo quando não há nenhum. Por isso o
 #  resultado traz a silhueta de 2 a 8 grupos e a que uma nuvem só, sem grupo
@@ -31,7 +31,7 @@
 #'
 #' Com `metodo = "hierarquico"`, faz o agrupamento hierárquico: mede a distância entre cada par de observações, une as mais próximas e repete até sobrar um conjunto só. [grafico_dendrograma()] desenha a árvore, e `numero_grupos = ` diz onde cortá-la.
 #'
-#' Com `metodo = "kmeans"`, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. `$comecos` mostra onde cada um pararia sozinho. A figura é o mapa de [grafico_dispersao()], com os centros.
+#' Com `metodo = "kmeans"`, divide as observações no número de grupos que você escreve: cada uma fica no grupo do centro mais próximo, e o centro é a média do grupo. Os primeiros centros são sorteados, e um sorteio só pode parar numa solução pior; por isso são 50 começos, com a semente fixa, e fica o melhor. `$comecos` mostra onde cada um pararia sozinho. A figura é o mapa de [grafico_semelhancas()], com os centros.
 #'
 #' **Qual dos dois?** O hierárquico mostra a árvore inteira, com grupos dentro de grupos, e serve para poucas observações, para dar nome a cada uma e para quando não se sabe quantos grupos esperar. O k-means serve para muitas observações e grupos sem hierarquia, e pode mudar uma observação de grupo no caminho, o que a árvore não faz. Ele procura grupos arredondados, de tamanho e espalhamento parecidos; grupos compridos ele pode partir ao meio. Quando os dois concordam, os grupos são mais confiáveis: no k-means, `$caminhos` traz a comparação com a ligação de Ward.
 #'
@@ -64,7 +64,7 @@
 #' @param simulacoes quantas nuvens sem grupos sortear, para comparar a silhueta (padrão 100)
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
-#' @return Devolve uma lista. Cada parte se abre com $: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()` ou o de `kmeans()`). No k-means, vem também `$comecos` (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_dispersao()].
+#' @return Devolve uma lista. Cada parte se abre com $: `$grupos` (tamanho e silhueta de cada um), `$perfil` (média, desvio padrão e afastamento da média geral, por variável e grupo), `$variaveis` (com `separacao`, a % da variação que está entre os grupos), `$avaliacao` (a silhueta de 2 a 8 grupos), `$sugestao`, `$observacoes` (o grupo de cada linha), `$conhecido` e `$concordancia` (a comparação com o grupo conhecido), `$caminhos` (outras ligações e a outra escala), `$verificacoes`, `$amostra`, `$dados` (com a coluna `grupo_formado`) e `$modelo` (o de `hclust()` ou o de `kmeans()`). No k-means, vem também `$comecos` (a variação dentro dos grupos em que cada um dos 50 começos pararia), e os grupos são numerados da esquerda para a direita do mapa. `$variancia`, `$cargas` e `$escores` são a PCA das mesmas variáveis, só para o mapa de [grafico_semelhancas()].
 #'
 #'   A observação sem alguma das variáveis fica de fora, e `$variaveis$faltantes` mostra qual coluna mais tira linhas.
 #'
@@ -1364,8 +1364,8 @@ imprimir_agrupamentos <- function(x) {
   cat("\n# O que conferir\n")
   print(x$verificacoes)
 
-  cat(if (e_kmeans) "\nA figura: grafico_dispersao(), o mapa com os grupos e os centros.\n" else
-        "\nAs figuras: grafico_dendrograma(), a árvore, e grafico_dispersao(), o mapa com os grupos.\n",
+  cat(if (e_kmeans) "\nA figura: grafico_semelhancas(), o mapa com os grupos e os centros.\n" else
+        "\nAs figuras: grafico_dendrograma(), a árvore, e grafico_semelhancas(), o mapa com os grupos.\n",
       "O método sempre forma grupos, mesmo sem haver nenhum; e não testa diferenças.\n", sep = "")
   cat("Partes do resultado: $grupos $perfil $variaveis $avaliacao $sugestao $observacoes $conhecido",
       "$concordancia $caminhos", if (e_kmeans) "$comecos", "$verificacoes $variancia $cargas $escores $amostra $dados $modelo\n")

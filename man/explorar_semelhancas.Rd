@@ -81,8 +81,8 @@ resultado
 
 # O mapa: a população só colore os pontos.
 resultado |>
-  grafico_dispersao(colorir_por  = populacao,
-                    rotulo_cores = "População")
+  grafico_semelhancas(colorir_por  = populacao,
+                      rotulo_cores = "População")
 
 }
 \concept{Explorar semelhanças}

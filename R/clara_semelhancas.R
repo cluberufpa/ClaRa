@@ -15,8 +15,8 @@
 #  clara_agrupamentos.R.
 #
 #  A PCA descreve e não testa. Por isso não há coluna de grupos aqui: um
-#  grupo só colore os pontos, em grafico_dispersao(colorir_por = ). As figuras
-#  são grafico_dispersao() (o mapa, com as setas das variáveis) e
+#  grupo só colore os pontos, em grafico_semelhancas(colorir_por = ). As figuras
+#  são grafico_semelhancas() (o mapa, com as setas das variáveis) e
 #  grafico_proporcoes() (a variação que cada componente explica).
 # =============================================================================
 
@@ -74,8 +74,8 @@
 #'
 #' # O mapa: a população só colore os pontos.
 #' resultado |>
-#'   grafico_dispersao(colorir_por  = populacao,
-#'                     rotulo_cores = "População")
+#'   grafico_semelhancas(colorir_por  = populacao,
+#'                       rotulo_cores = "População")
 #'
 #' @concept Explorar semelhanças
 #' @export
@@ -254,7 +254,7 @@ conferir_colunas_semelhancas <- function(dados, variaveis, metodo, especies = FA
     stop(o_metodo, " pede variáveis numéricas; ", toString(variaveis[!numericas]), " não é. Um grupo ",
          "não entra na conta: use-o ",
          if (metodo == "permanova") "em grupos = ." else
-           if (is.element(metodo, c("pca", "pcoa", "nmds"))) "para colorir os pontos, em grafico_dispersao(colorir_por = )." else
+           if (is.element(metodo, c("pca", "pcoa", "nmds"))) "para colorir os pontos, em grafico_semelhancas(colorir_por = )." else
            "para comparar, em grupo_conhecido = .", call. = FALSE)
   }
   if (any(vapply(dados[variaveis], function(x) any(is.infinite(x)), logical(1)))) {
@@ -726,14 +726,94 @@ tabela |>
 
 # As figuras da PCA ------------------------------------------------------------
 
-# O mapa das observações com as setas das variáveis (biplot), chamado por
-# grafico_dispersao(). Na PCA, pontos e setas ficam na mesma escala de
-# correlação: os escores são divididos pelo desvio padrão da componente. Nos
-# mapas de distâncias (PCoA, NMDS e PERMANOVA), os pontos ficam como estão,
-# porque é a distância entre eles que se lê.
-grafico_dispersao_pca <- function(resultado, nome_resultado, eixos, setas, rotulo_x, rotulo_y,
-                                  titulo, explicacao, coluna_cores, rotulo_cores, vetor_cores,
-                                  contorno, mostrar_stress, tamanho_texto, fonte, mostrar_codigo) {
+# grafico_semelhancas() --------------------------------------------------------
+#' Como mostrar quem se parece com quem num mapa?
+#'
+#' O mapa das observações: pontos próximos são observações parecidas.
+#'
+#' **Na PCA** de [explorar_semelhancas()], cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o *biplot*). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3% vale menos que a mesma distância no de 90%.
+#'
+#' **Nos agrupamentos** de [formar_grupos()], é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
+#'
+#' **Na PCoA, no NMDS** e na **PERMANOVA** de [comparar_perfis()], o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. `contorno = TRUE` cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
+#'
+#' @param resultado o que explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu
+#' @param eixos os dois eixos (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira
+#' @param setas quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações
+#' @param contorno TRUE cerca os pontos de cada grupo das cores; sem escrever, só a PERMANOVA o desenha
+#' @param colorir_por uma coluna dos dados para colorir os pontos (ex.: especie), sem aspas ou com aspas; ela não entra na conta. Sem ela (NULL, o padrão), os agrupamentos e a PERMANOVA usam os seus grupos, e os outros mapas, uma cor só
+#' @param rotulo_cores o título da legenda das cores; sem ele, vai o nome da coluna de colorir_por
+#' @param rotulo_x texto do eixo x; sem ele, vai o eixo, com a porcentagem da variação
+#' @param rotulo_y texto do eixo y; sem ele, vai o eixo, com a porcentagem da variação
+#' @param titulo título da figura (padrão: sem título)
+#' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra; FALSE tira, para a explicação ir para a legenda do artigo
+#' @param mostrar_stress só no NMDS: TRUE (padrão) escreve o stress no canto
+#' @param cores "ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas
+#' @param tamanho_texto tamanho base do texto (padrão 12); a explicação acompanha
+#' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows), para todos os textos
+#' @param mostrar_codigo TRUE imprime o código R antes do gráfico
+#'
+#' @return Devolve um gráfico do ggplot2; ajustes extras entram com +.
+#'
+#' @examples
+#' # Dez medidas de 100 barbos: a população só colore os pontos.
+#' morfometria_barbo |>
+#'   explorar_semelhancas(variaveis   = c(comprimento_cabeca, comprimento_pre_anal,
+#'                                        distancia_pre_dorsal, altura_maxima_corpo),
+#'                        metodo      = "pca",
+#'                        padronizar  = TRUE,
+#'                        componentes = 2) |>
+#'   grafico_semelhancas(colorir_por  = populacao,
+#'                       rotulo_cores = "População")
+#'
+#' @concept Explorar semelhanças
+#' @export
+grafico_semelhancas <- function(resultado,
+                                eixos          = c(1, 2),
+                                setas          = 10,
+                                contorno       = NULL,
+                                colorir_por    = NULL,
+                                rotulo_cores   = NULL,
+                                rotulo_x       = NULL,
+                                rotulo_y       = NULL,
+                                titulo         = NULL,
+                                explicacao     = TRUE,
+                                mostrar_stress = TRUE,
+                                cores          = c("ocean", "cinza"),
+                                tamanho_texto  = 12,
+                                fonte          = c("sans", "serif"),
+                                mostrar_codigo = FALSE) {
+
+  # Guardamos o nome do resultado, como o aluno o chamou.
+  nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
+  conferir_resultado(resultado, c("clara_semelhancas", "clara_permanova"),
+                     paste("grafico_semelhancas() desenha os mapas de explorar_semelhancas(),",
+                           "formar_grupos() e comparar_perfis()."))
+
+  # A coluna das cores, escrita com ou sem aspas; sem ela, a da análise.
+  coluna_cores <- if (missing(colorir_por) || is.null(substitute(colorir_por))) {
+    NULL
+  } else {
+    rlang::as_name(rlang::ensym(colorir_por))
+  }
+  if (!is.null(coluna_cores) && !is.element(coluna_cores, names(resultado$dados))) {
+    stop("Coluna não encontrada nos dados: ", coluna_cores, ".", call. = FALSE)
+  }
+
+  # Conferimos as escolhas antes de desenhar.
+  fonte <- escolher_opcao(fonte, c("sans", "serif"), "fonte")
+  if (identical(cores, c("ocean", "cinza"))) cores <- "ocean"
+  conferir_sim_ou_nao(explicacao,     "explicacao")
+  conferir_sim_ou_nao(mostrar_stress, "mostrar_stress")
+  conferir_rotulo(rotulo_x, "rotulo_x")
+  conferir_rotulo(rotulo_y, "rotulo_y")
+  conferir_rotulo(rotulo_cores, "rotulo_cores")
+  vetor_cores <- escolher_cores(cores)
+
+  # Na PCA, pontos e setas ficam na mesma escala de correlação: os escores são
+  # divididos pelo desvio padrão da componente. Nos mapas de distâncias (PCoA,
+  # NMDS e PERMANOVA), os pontos ficam como estão, porque é a distância entre
+  # eles que se lê.
   analise   <- resultado$nomes$analise
   permanova <- analise == "permanova"
   agrupada  <- is.element(analise, c("hierarquico", "kmeans"))
@@ -1023,7 +1103,7 @@ print.clara_semelhancas <- function(x, ...) {
   print(x$verificacoes)
 
   # O próximo passo e as partes que podem ser abertas com $.
-  cat("\nAs figuras: grafico_dispersao(), o mapa com as setas, e grafico_proporcoes(), a variação explicada.\n",
+  cat("\nAs figuras: grafico_semelhancas(), o mapa com as setas, e grafico_proporcoes(), a variação explicada.\n",
       "A PCA não testa diferenças: um grupo só colore os pontos (colorir_por = ).\n", sep = "")
   cat("Partes do resultado: $variancia $retencao $cargas $variaveis $escores $verificacoes $caminhos",
       "$amostra $dados $modelo\n")

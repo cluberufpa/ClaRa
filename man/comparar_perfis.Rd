@@ -75,7 +75,7 @@ O perfil de uma observação é o conjunto das suas medidas: as do corpo, os ác
 
 \strong{Que distância?} \code{"euclidiana"} ou \code{"manhattan"} para medidas, com \verb{padronizar = }; \code{"bray_curtis"} para abundâncias, com \verb{transformar = }; \code{"jaccard"} quando só importa quem está presente.
 
-Com poucas observações há poucos sorteios, e o p não desce: \verb{$pares$p_minimo} diz até onde. A figura principal é o mapa, \code{\link[=grafico_dispersao]{grafico_dispersao()}}; a do espalhamento, \code{\link[=grafico_boxplot]{grafico_boxplot()}}. Para uma variável só, use \code{\link[=comparar_medias]{comparar_medias()}}.
+Com poucas observações há poucos sorteios, e o p não desce: \verb{$pares$p_minimo} diz até onde. A figura principal é o mapa, \code{\link[=grafico_semelhancas]{grafico_semelhancas()}}; a do espalhamento, \code{\link[=grafico_boxplot]{grafico_boxplot()}}. Para uma variável só, use \code{\link[=comparar_medias]{comparar_medias()}}.
 }
 \examples{
 # As cinco populações de barbos têm o mesmo corpo?
@@ -91,7 +91,7 @@ resultado <- morfometria_barbo |>
 resultado
 
 resultado |>
-  grafico_dispersao()
+  grafico_semelhancas()
 
 }
 \concept{Comparar perfis}

@@ -40,11 +40,11 @@ por_nmds <- locais |>
 por_nmds$caminhos
 
 grafico_nmds <- por_nmds |>
-  grafico_dispersao(colorir_por  = condicao,
-                    rotulo_cores = "Condição",
-                    contorno     = TRUE,
-                    cores        = c("#0F3B5F", "#E89B3C", "#62B6B7"),
-                    setas        = 6)
+  grafico_semelhancas(colorir_por  = condicao,
+                      rotulo_cores = "Condição",
+                      contorno     = TRUE,
+                      cores        = c("#0F3B5F", "#E89B3C", "#62B6B7"),
+                      setas        = 6)
 grafico_nmds
 
 # A figura que confere o mapa: um ponto por par de observações.

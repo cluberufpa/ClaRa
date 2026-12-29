@@ -17,7 +17,7 @@
 #  - com poucas observações, há poucos sorteios possíveis, e o p não desce.
 #
 #  As distâncias e o mapa vêm de clara_escalonamentos.R; a figura, de
-#  grafico_dispersao(), e a da dispersão, de grafico_boxplot().
+#  grafico_semelhancas(), e a da dispersão, de grafico_boxplot().
 # =============================================================================
 
 
@@ -353,7 +353,7 @@ outros_caminhos_permanova <- function(distancia, padronizar, transformar, com_un
 #'
 #' **Que distância?** `"euclidiana"` ou `"manhattan"` para medidas, com `padronizar = `; `"bray_curtis"` para abundâncias, com `transformar = `; `"jaccard"` quando só importa quem está presente.
 #'
-#' Com poucas observações há poucos sorteios, e o p não desce: `$pares$p_minimo` diz até onde. A figura principal é o mapa, [grafico_dispersao()]; a do espalhamento, [grafico_boxplot()]. Para uma variável só, use [comparar_medias()].
+#' Com poucas observações há poucos sorteios, e o p não desce: `$pares$p_minimo` diz até onde. A figura principal é o mapa, [grafico_semelhancas()]; a do espalhamento, [grafico_boxplot()]. Para uma variável só, use [comparar_medias()].
 #'
 #' @param dados a tabela, com uma linha por observação
 #' @param variaveis as colunas numéricas comparadas juntas, duas ou mais, como c(comprimento_mm, altura_mm); para muitas espécies com o mesmo começo de nome, starts_with("n_")
@@ -395,7 +395,7 @@ outros_caminhos_permanova <- function(distancia, padronizar, transformar, com_un
 #' resultado
 #'
 #' resultado |>
-#'   grafico_dispersao()
+#'   grafico_semelhancas()
 #'
 #' @concept Comparar perfis
 #' @export
@@ -790,7 +790,7 @@ print.clara_permanova <- function(x, ...) {
   print(x$caminhos)
   cat("\n# O que conferir\n")
   print(x$verificacoes)
-  cat("\nAs figuras: grafico_dispersao(), o mapa, e grafico_boxplot(), o espalhamento de cada grupo.\n")
+  cat("\nAs figuras: grafico_semelhancas(), o mapa, e grafico_boxplot(), o espalhamento de cada grupo.\n")
   cat("Partes do resultado: $resumo $permanova $dispersao $conclusao $pares $caminhos $variaveis $verificacoes",
       "$variancia $cargas $escores $amostra $dados $distancias $modelo\n")
   invisible(x)

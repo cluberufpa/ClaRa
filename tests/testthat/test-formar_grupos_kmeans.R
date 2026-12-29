@@ -95,7 +95,7 @@ test_that("sem grupos claros, a sugestão é não dividir, e tudo diz isso", {
   expect_equal(textos$sintese, "As observações não formam grupos claros.")
   expect_equal(c(textos$perfil, textos$comecos, textos$forma), c("", "", ""))
   expect_equal(names(exibir_resumo(um)$body$dataset), c("Variável", "Todas (n = 100)"))
-  mapa <- grafico_dispersao(um, setas = 0)
+  mapa <- grafico_semelhancas(um, setas = 0)
   expect_null(mapa$labels$colour)
   expect_no_match(mapa$labels$subtitle, "centros")
   expect_output(print(um), "não há grupos claros")
@@ -122,16 +122,16 @@ test_that("os grupos que o método parte mal são apontados", {
 
 test_that("o mapa traz os centros e o tamanho de cada grupo", {
   r <- dividir(peixes, numericas(peixes), 3)
-  mapa <- grafico_dispersao(r, setas = 0)
+  mapa <- grafico_semelhancas(r, setas = 0)
   camadas <- lapply(seq_along(mapa$layers), function(i) ggplot2::layer_data(mapa, i))
   rotulos <- Filter(function(d) "label" %in% names(d), camadas)[[1]]
   expect_equal(sort(as.character(rotulos$label)), c("1", "2", "3"))
   expect_false(is.unsorted(rotulos$x[order(rotulos$label)]))
   legenda <- ggplot2::ggplot_build(mapa)$plot$scales$get_scales("colour")$get_labels()
   expect_equal(legenda, paste0(1:3, " (n = ", r$grupos$n, ")"))
-  expect_match(figura_principal(r), "grafico_dispersao")
+  expect_match(figura_principal(r), "grafico_semelhancas")
   # Colorido por outra coluna, o mapa não fala em centros.
-  expect_no_match(grafico_dispersao(r, colorir_por = especie)$labels$subtitle, "centros")
+  expect_no_match(grafico_semelhancas(r, colorir_por = especie)$labels$subtitle, "centros")
 })
 
 test_that("as receitas impressas rodam sozinhas, sem a ClaRa", {
@@ -143,7 +143,7 @@ test_that("as receitas impressas rodam sozinhas, sem a ClaRa", {
   expect_equal(get("sugestao", ambiente), r$sugestao)
   expect_equal(get("comecos", ambiente), r$comecos)
   assign("r", r, ambiente)
-  codigo <- capture.output(grafico_dispersao(r, mostrar_codigo = TRUE))
+  codigo <- capture.output(grafico_semelhancas(r, mostrar_codigo = TRUE))
   expect_s3_class(eval(parse(text = codigo), ambiente), "ggplot")
 })
 
@@ -162,6 +162,6 @@ test_that("os erros dizem o que fazer", {
   r <- dividir(d, medidas, 2)
   expect_error(exibir_teste(r), "não faz teste")
   expect_error(medir_efeito(r), "não faz teste")
-  expect_error(grafico_medias(r), "grafico_dispersao")
+  expect_error(grafico_medias(r), "grafico_semelhancas")
   expect_error(grafico_dendrograma(r), "hierarquico")
 })

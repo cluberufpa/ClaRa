@@ -35,7 +35,7 @@ textos$teste
 textos$alerta
 
 grafico_rios <- rios |>
-  grafico_dispersao(setas = 6)
+  grafico_semelhancas(setas = 6)
 grafico_rios
 
 rios |>

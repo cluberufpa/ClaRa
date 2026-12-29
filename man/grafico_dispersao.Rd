@@ -17,16 +17,13 @@ grafico_dispersao(
   rotulo_cores = NULL,
   cores = c("ocean", "cinza"),
   casas = 2,
-  eixos = c(1, 2),
-  setas = 10,
-  contorno = NULL,
   tamanho_texto = 12,
   fonte = c("sans", "serif"),
   mostrar_codigo = FALSE
 )
 }
 \arguments{
-\item{resultado}{o que correlacionar(), modelar_curva(), modelar_doses(), modelar_tendencia(), modelar_resposta(), explorar_semelhancas(), formar_grupos() ou comparar_perfis() devolveu}
+\item{resultado}{o que correlacionar(), modelar_curva(), modelar_doses(), modelar_tendencia(), modelar_resposta() ou modelar_contagem() devolveu}
 
 \item{rotulo_x}{texto do eixo x; sem ele, vai o da análise}
 
@@ -38,7 +35,7 @@ grafico_dispersao(
 
 \item{mostrar_tendencia}{TRUE (padrão) desenha a linha tracejada que guia o olhar; no Spearman, ela só aparece com pelo menos 10 valores diferentes em x e até 5000 observações. Nas curvas, desenha a curva ajustada}
 
-\item{mostrar_coeficiente}{TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n; no NMDS, o stress}
+\item{mostrar_coeficiente}{TRUE (padrão) escreve no canto o coeficiente, o intervalo, o p e o n; nas curvas, a equação, o R² e o n}
 
 \item{mostrar_faixa}{só nas curvas: TRUE (padrão) desenha o intervalo de confiança da curva}
 
@@ -49,12 +46,6 @@ grafico_dispersao(
 \item{cores}{"ocean" (padrão), "cinza" (para impressão em preto e branco) ou um vetor de cores, como c("darkgreen", "orange"); Tab mostra as paletas}
 
 \item{casas}{casas decimais do coeficiente ou, nas curvas de Von Bertalanffy, logística e logarítmica, dos parâmetros (padrão 2); as outras usam quatro algarismos}
-
-\item{eixos}{só nos mapas de várias variáveis: os dois eixos (padrão c(1, 2)); c(2, 3) mostra a segunda e a terceira}
-
-\item{setas}{só nos mapas de várias variáveis: quantas variáveis ganham seta, das mais bem representadas no plano para as menos (padrão 10); 0 deixa só as observações}
-
-\item{contorno}{só nos mapas de várias variáveis: TRUE cerca os pontos de cada grupo das cores; sem escrever, só a PERMANOVA o desenha}
 
 \item{tamanho_texto}{tamanho base do texto (padrão 12); o coeficiente e a explicação acompanham}
 
@@ -79,11 +70,7 @@ Na regressão múltipla de \code{\link[=modelar_resposta]{modelar_resposta()}}, 
 
 Nas contagens de \code{\link[=modelar_contagem]{modelar_contagem()}} com um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
 
-Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o \emph{biplot}). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3\% vale menos que a mesma distância no de 90\%.
-
-Nos agrupamentos de \code{\link[=formar_grupos]{formar_grupos()}}, é o mesmo mapa, com os grupos formados nas cores: mostra se eles são ilhas ou pedaços de uma nuvem só. No k-means, os números marcam os centros dos grupos.
-
-Na PCoA, no NMDS e na PERMANOVA de \code{\link[=comparar_perfis]{comparar_perfis()}}, o mapa é o das distâncias: quanto mais longe dois pontos, mais diferentes as observações. Os escores vão como a conta os deu. No NMDS, os eixos não têm porcentagem nem unidade, e no canto vai o stress. \code{contorno = TRUE} cerca os pontos de cada grupo; é a volta deles, e não um intervalo de confiança.
+Os mapas de várias variáveis (PCA, PCoA, NMDS, agrupamentos e PERMANOVA) têm figura própria: \code{\link[=grafico_semelhancas]{grafico_semelhancas()}}.
 
 Olhe a figura antes de ler o coeficiente: ela mostra o que ele esconde, como uma relação curva, dois grupos misturados ou um ponto extremo que cria a correlação sozinho.
 }

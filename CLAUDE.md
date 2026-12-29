@@ -29,7 +29,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_medianas_friedman.R   o Friedman (individuo = )
     clara_medias_repetidas.R    as medidas repetidas (individuo = )
     clara_medias_subamostras.R  as subamostras (unidade = )
-    clara_contagem.R            as contagens (familia = )
+    clara_contagem.R            modelar_contagem(): as contagens
     clara_fatores.R             comparar_fatores() e grafico_interacao()
     clara_fatores_parcelas.R    as parcelas subdivididas (parcela = )
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
@@ -40,7 +40,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_doses.R               modelar_doses(): polinômios ortogonais
     clara_tendencia.R           modelar_tendencia(): a tendência no tempo
-    clara_semelhancas.R         explorar_semelhancas(): a PCA, a PCoA e o NMDS
+    clara_semelhancas.R         explorar_semelhancas() e grafico_semelhancas()
     clara_agrupamentos.R        formar_grupos() e grafico_dendrograma()
     clara_escalonamentos.R      a PCoA, o NMDS e as distâncias entre espécies
     clara_perfis.R              comparar_perfis(): a PERMANOVA
@@ -228,11 +228,11 @@ completa, para quem abre o repositório.
 | A contagem muda com o grupo ou o preditor? | `modelar_contagem()` | `grafico_medias()`, `grafico_dispersao()` | Poisson ou binomial negativa, com esforço (v0.35.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `correlacionar()` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
-| Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
-| Que observações formam grupos? | `formar_grupos(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_dispersao()` | nenhum; agrupamento hierárquico, v0.37.0 |
-| Como dividir muitas observações em grupos? | `formar_grupos(metodo = "kmeans")` | `grafico_dispersao()` | nenhum; k-means, v0.38.0 |
-| Que observações se parecem, pela distância que eu escolher? | `explorar_semelhancas(metodo = "pcoa" ou "nmds")` | `grafico_dispersao()`, `grafico_residuos()` | nenhum; escalonamentos, v0.39.0 |
-| Os grupos diferem em várias variáveis juntas? | `comparar_perfis()` | `grafico_dispersao()`, `grafico_boxplot()` | PERMANOVA com a dispersão, v0.39.0 |
+| Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_semelhancas()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |
+| Que observações formam grupos? | `formar_grupos(metodo = "hierarquico")` | `grafico_dendrograma()`, `grafico_semelhancas()` | nenhum; agrupamento hierárquico, v0.37.0 |
+| Como dividir muitas observações em grupos? | `formar_grupos(metodo = "kmeans")` | `grafico_semelhancas()` | nenhum; k-means, v0.38.0 |
+| Que observações se parecem, pela distância que eu escolher? | `explorar_semelhancas(metodo = "pcoa" ou "nmds")` | `grafico_semelhancas()`, `grafico_residuos()` | nenhum; escalonamentos, v0.39.0 |
+| Os grupos diferem em várias variáveis juntas? | `comparar_perfis()` | `grafico_semelhancas()`, `grafico_boxplot()` | PERMANOVA com a dispersão, v0.39.0 |
 | A chance de um evento muda com o preditor? | `prever_ocorrencia()` | `grafico_probabilidade()` | regressão logística binária, com o L50 (v0.22.0) |
 | A proporção difere entre os grupos? | `comparar_proporcoes()` | `grafico_proporcoes()` | qui-quadrado, exato de Fisher ou Monte Carlo (`teste = `), v0.23.0 |
 
@@ -435,11 +435,12 @@ Regras que saem desse desenho:
   - o efeito não ganha rótulo de pequeno ou grande: não há faixa aceita para a
     razão de desvios padrão. As frases a leem em porcentagem;
   - não há função de gráfico nova: `grafico_boxplot()` leva a barra média ± DP.
-- Contagens (26/12/2026, v0.35.0): argumentos novos em `relacionar_variaveis()`
+- Contagens (26/12/2026, v0.35.0): nasceram como argumentos de `relacionar_variaveis()`
   (`familia`, `esforco`, `ajustar_por`, `rotulo_esforco`, `rotulo_ajuste`),
   receitas em `R/clara_contagem.R`, classe `clara_contagem`, análise `contagem`.
   Decisões:
-  - sem função nova: a pergunta é a da regressão; muda a natureza da resposta;
+  - função própria desde a v0.45.0, `modelar_contagem()`: cinco argumentos só
+    valiam para ela;
   - a família é obrigatória e escrita. Ignorar a superdispersão errou de 11% a
     56% das vezes em simulação, e aumentar o n não resolve. Com 10 por grupo, a
     binomial negativa ainda erra 8% a 9%: `textos$alerta` avisa;

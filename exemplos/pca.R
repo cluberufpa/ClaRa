@@ -36,9 +36,9 @@ pca_caranguejos
 # No mapa da CP2 com a CP3, as formas de cor e os sexos se separam. As cores
 # não entraram na conta.
 grafico_forma <- pca_caranguejos |>
-  grafico_dispersao(eixos        = c(2, 3),
-                    colorir_por  = grupo,
-                    rotulo_cores = "Forma e sexo")
+  grafico_semelhancas(eixos        = c(2, 3),
+                      colorir_por  = grupo,
+                      rotulo_cores = "Forma e sexo")
 grafico_forma
 
 textos <- pca_caranguejos |>
@@ -82,9 +82,9 @@ pca_truta <- carregar_dados("truta_acidos_graxos") |>
 escrever_resultados(pca_truta)$alerta
 
 grafico_dietas <- pca_truta |>
-  grafico_dispersao(setas        = 8,
-                    colorir_por  = dieta,
-                    rotulo_cores = "Dieta")
+  grafico_semelhancas(setas        = 8,
+                      colorir_por  = dieta,
+                      rotulo_cores = "Dieta")
 grafico_dietas
 
 # 5. Guardar as figuras ----------------------------------------------------

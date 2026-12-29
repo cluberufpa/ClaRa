@@ -31,7 +31,7 @@ peixes_divididos
 peixes_divididos$comecos
 
 grafico_peixes <- peixes_divididos |>
-  grafico_dispersao(setas = 5)
+  grafico_semelhancas(setas = 5)
 grafico_peixes
 
 # 3. Caranguejos: a forma, sem o tamanho -----------------------------------
@@ -62,7 +62,7 @@ textos$conhecido
 por_forma$caminhos
 
 grafico_forma <- por_forma |>
-  grafico_dispersao(setas = 5)
+  grafico_semelhancas(setas = 5)
 grafico_forma
 
 por_forma |>

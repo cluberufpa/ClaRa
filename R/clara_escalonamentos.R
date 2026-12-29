@@ -15,7 +15,7 @@
 #  As distâncias de Bray-Curtis e de Jaccard também moram aqui, porque servem
 #  a três análises: os escalonamentos, o agrupamento hierárquico
 #  (clara_agrupamentos.R) e a PERMANOVA (clara_medias_permanova.R). A figura é
-#  o mapa de grafico_dispersao(), e grafico_residuos() confere o ajuste.
+#  o mapa de grafico_semelhancas(), e grafico_residuos() confere o ajuste.
 # =============================================================================
 
 
@@ -688,7 +688,7 @@ imprimir_escalonamento <- function(x) {
   print(x$verificacoes)
   cat("\n# Este mapa e os outros caminhos\n")
   print(x$caminhos)
-  cat("\nAs figuras: grafico_dispersao(), o mapa, e grafico_residuos(), que confere as distâncias.\n",
+  cat("\nAs figuras: grafico_semelhancas(), o mapa, e grafico_residuos(), que confere as distâncias.\n",
       "O mapa não testa diferenças. Para comparar grupos: comparar_perfis(), a PERMANOVA.\n", sep = "")
   cat("Partes do resultado: $variancia $cargas $variaveis $escores $distancia $caminhos $verificacoes",
       "$amostra $dados $distancias $modelo\n")

@@ -101,14 +101,14 @@ test_that("a espécie ausente das linhas usadas sai da conta, sem erro", {
 test_that("figuras, tabela e frases saem nos dois métodos", {
   for (metodo in c("pcoa", "nmds")) {
     r <- mapa(metodo)
-    expect_s3_class(grafico_dispersao(r, colorir_por = condicao, contorno = TRUE), "ggplot")
+    expect_s3_class(grafico_semelhancas(r, colorir_por = condicao, contorno = TRUE), "ggplot")
     expect_no_warning(ggplot2::ggplot_build(grafico_residuos(r)))
     expect_s3_class(exibir_resumo(r), "flextable")
     expect_no_match(paste(unlist(escrever_resultados(r)), collapse = " "), "NA|NaN")
     expect_output(print(r), "PERMANOVA")
     expect_error(medir_efeito(r), "não faz teste")
   }
-  expect_error(grafico_dispersao(mapa(), contorno = TRUE), "colorir_por")
+  expect_error(grafico_semelhancas(mapa(), contorno = TRUE), "colorir_por")
 })
 
 test_that("Bray-Curtis e Jaccard entram no hierárquico, sem Ward", {
@@ -119,7 +119,7 @@ test_that("Bray-Curtis e Jaccard entram no hierárquico, sem Ward", {
   expect_equal(r$avaliacao$silhueta[1], mean(cluster::silhouette(cutree(h, 2), d)[, "sil_width"]))
   expect_equal(r$caminhos$transformar, c("raiz", "raiz", "nenhuma"))
   expect_equal(as.character(r$variancia$componente[1]), "PCoA1")
-  expect_s3_class(grafico_dispersao(r), "ggplot")
+  expect_s3_class(grafico_semelhancas(r), "ggplot")
   expect_s3_class(grafico_dendrograma(r), "ggplot")
   expect_no_match(paste(unlist(escrever_resultados(r)), collapse = " "), "padroniz")
   expect_error(arvore(ligacao = "ward", numero_grupos = 3), "Ward")
