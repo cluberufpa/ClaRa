@@ -71,9 +71,9 @@ conferir_serie_tendencia <- function(dados, resposta, data, pontos, mudanca) {
     stop("Todas as coletas são do mesmo mês do ano: não há época do ano a descontar. Esta análise pede coletas em ",
          "dois ou mais meses diferentes de cada ano.", call. = FALSE)
   }
-  if (duracao < 24) {
-    stop("A série tem ", duracao, if (duracao == 1) " mês" else " meses", " do começo ao fim. Com menos de dois anos ",
-         "completos, não se separa a tendência da época do ano. Continue o acompanhamento e, por enquanto, só ",
+  if (duracao < 36) {
+    stop("A série tem ", duracao, if (duracao == 1) " mês" else " meses", " do começo ao fim. Com menos de três anos ",
+         "completos, o teste acusa tendência que não existe com muita frequência. Continue o acompanhamento e, por enquanto, só ",
          "descreva a série.", call. = FALSE)
   }
   sobram <- length(meses) - epocas - 1L
@@ -113,7 +113,7 @@ conferir_serie_tendencia <- function(dados, resposta, data, pontos, mudanca) {
 #' - **A conta é por mês.** Várias medidas do mesmo mês (dias, semanas, viagens) viram uma média. Se o que interessa é o total do mês, some antes.
 #' - **A mudança vai escrita.** `mudanca = "unidade"` dá quanto a resposta muda por ano na sua unidade; `mudanca = "porcentagem"`, quantos por cento, com a conta no logaritmo. A porcentagem costuma servir melhor a capturas, CPUE e abundâncias, que variam mais quando são maiores; ela não aceita zeros.
 #' - **Mês sem dado** fica sem dado. Nada é preenchido, e o modelo sabe quantos meses há entre uma coleta e a seguinte.
-#' - **Série curta.** São precisos dois anos completos, e 8 meses além dos que o modelo gasta. Com menos de cinco anos, a análise roda e avisa: o teste ainda erra mais do que promete.
+#' - **Série curta.** São precisos três anos completos, e 8 meses além dos que o modelo gasta. Com menos de cinco anos, a análise roda e avisa: o teste ainda erra mais do que promete.
 #' - **Mais de um ponto.** Com `pontos = `, a pergunta é sobre a média dos pontos. O nível próprio de cada um é descontado: um mês em que faltou o ponto de valores altos não parece uma queda. Os pontos não contam como repetições, porque passam juntos pelos mesmos anos bons e ruins. `resultado$por_ponto` mostra a tendência de cada um, sem compará-las por teste.
 #'
 #' **A reta resume; a figura conta.** Um degrau num ano só, como o fechamento de um porto, também aparece como tendência. Olhe [grafico_dispersao()] antes de escrever que a resposta "cai todo ano". A análise não faz previsão, e a tendência não diz a causa.

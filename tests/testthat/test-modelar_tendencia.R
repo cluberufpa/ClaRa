@@ -153,7 +153,7 @@ test_that("os nomes das colunas não se confundem com os da receita", {
 test_that("as funções para qualquer análise servem à tendência", {
   efeito <- medir_efeito(cpue)
   expect_equal(efeito$valor[1:2], c(cpue$tendencia$mudanca, cpue$periodo$mudanca))
-  for (r in list(cpue, captura, anchovas, modelar_tendencia(simular(n = 30), y, data, mudanca = "unidade"))) {
+  for (r in list(cpue, captura, anchovas, modelar_tendencia(simular(n = 40), y, data, mudanca = "unidade"))) {
     textos <- escrever_resultados(r)
     expect_no_match(unlist(textos), "NA|NULL|NaN|<<|character")
     expect_s3_class(exibir_teste(r, nota = textos$nota_tabela), "flextable")
@@ -198,8 +198,9 @@ test_that("o que não serve é recusado, com o que fazer", {
   expect_error(modelar_tendencia(d, texto, data, mudanca = "unidade"), "numérica")
   expect_error(modelar_tendencia(d, zero, data, mudanca = "unidade"), "não varia")
   expect_error(modelar_tendencia(transform(d, y = replace(y, 3, 0)), y, data, mudanca = "porcentagem"), "logaritmo")
-  expect_error(modelar_tendencia(d[1:23, ], y, data, mudanca = "unidade"), "menos de dois anos")
-  expect_error(modelar_tendencia(d[c(1:15, 30), ], y, data, mudanca = "unidade"), "pelo menos 8")
+  expect_error(modelar_tendencia(d[1:35, ], y, data, mudanca = "unidade"), "menos de três anos")
+  expect_no_error(modelar_tendencia(d[1:36, ], y, data, mudanca = "unidade"))
+  expect_error(modelar_tendencia(d[c(1:15, 40), ], y, data, mudanca = "unidade"), "pelo menos 8")
   expect_error(modelar_tendencia(d[seq(1, 60, 12), ], y, data, mudanca = "unidade"), "mesmo mês do ano")
   expect_error(modelar_tendencia(d, y, data, pontos = porto, mudanca = "unidade"), "Só há um ponto")
   expect_error(modelar_tendencia(d, y, data, mudanca = "unidade", rotulo_pontos = "Porto"), "pontos =")

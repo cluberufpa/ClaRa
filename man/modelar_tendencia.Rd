@@ -62,7 +62,7 @@ O modelo é uma reta no tempo mais o efeito de cada mês do ano, ajustado por m�
 \item \strong{A conta é por mês.} Várias medidas do mesmo mês (dias, semanas, viagens) viram uma média. Se o que interessa é o total do mês, some antes.
 \item \strong{A mudança vai escrita.} \code{mudanca = "unidade"} dá quanto a resposta muda por ano na sua unidade; \code{mudanca = "porcentagem"}, quantos por cento, com a conta no logaritmo. A porcentagem costuma servir melhor a capturas, CPUE e abundâncias, que variam mais quando são maiores; ela não aceita zeros.
 \item \strong{Mês sem dado} fica sem dado. Nada é preenchido, e o modelo sabe quantos meses há entre uma coleta e a seguinte.
-\item \strong{Série curta.} São precisos dois anos completos, e 8 meses além dos que o modelo gasta. Com menos de cinco anos, a análise roda e avisa: o teste ainda erra mais do que promete.
+\item \strong{Série curta.} São precisos três anos completos, e 8 meses além dos que o modelo gasta. Com menos de cinco anos, a análise roda e avisa: o teste ainda erra mais do que promete.
 \item \strong{Mais de um ponto.} Com \verb{pontos = }, a pergunta é sobre a média dos pontos. O nível próprio de cada um é descontado: um mês em que faltou o ponto de valores altos não parece uma queda. Os pontos não contam como repetições, porque passam juntos pelos mesmos anos bons e ruins. \code{resultado$por_ponto} mostra a tendência de cada um, sem compará-las por teste.
 }
 
