@@ -104,7 +104,7 @@ test_that("efeito, tabelas e figuras servem às retas por grupo", {
     expect_no_error(ggplot2::ggplotGrob(figura))
   }
   expect_error(grafico_reta(siris, colorir_por = sexo), "a cor já é a do grupo")
-  expect_output(print(bicos), "comparar_medias(resposta = comprimento_bico_mm", fixed = TRUE)
+  expect_output(print(bicos), "comparar_medias_ajustadas(resposta = comprimento_bico_mm", fixed = TRUE)
 })
 
 test_that("os dados que não permitem uma reta por grupo são explicados", {

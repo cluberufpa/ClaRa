@@ -2,7 +2,7 @@
 #  ClaRa: comparar médias de medidas repetidas
 # =============================================================================
 #
-#  comparar_medias() com individuo =: o mesmo peixe, tanque ou avaliador foi
+#  comparar_medidas_repetidas(): o mesmo peixe, tanque ou avaliador foi
 #  medido em todas as condições (ou em todas as ocasiões), e a pergunta é se a
 #  média muda de uma para outra. É a ANOVA de medidas repetidas.
 #
@@ -52,9 +52,10 @@ conferir_individuo <- function(dados, coluna_resposta, coluna_grupos, coluna_ind
     is.element(coluna_individuo, c(coluna_resposta, coluna_grupos)) ~
       "O indivíduo precisa de uma coluna própria, diferente da resposta e dos grupos.",
     condicoes == 2 ~
-      paste0("Com duas medidas de cada indivíduo, use antes = e depois =, com uma coluna ",
-             "para cada medida: é o ", if (funcao == "comparar_medias") "teste t pareado" else
-               "Wilcoxon pareado", ". O argumento individuo = é para três ou mais."),
+      paste0("Com duas medidas de cada indivíduo, use ",
+             if (funcao == "comparar_medidas_repetidas") "comparar_medias(), com antes = e depois =, e" else
+               "antes = e depois =, com", " uma coluna para cada medida: é o ", if (funcao == "comparar_medidas_repetidas") "teste t pareado" else
+               "Wilcoxon pareado", ". Esta análise é para três ou mais medidas."),
     length(repetidos) > 0 ~
       paste0("Há mais de uma medida do mesmo indivíduo na mesma condição (indivíduo ",
              toString(utils::head(repetidos, 3)), if (length(repetidos) > 3) "...",
@@ -126,22 +127,77 @@ amostra <- tibble(
 
 # A análise --------------------------------------------------------------------
 
-# Faz a ANOVA de medidas repetidas; comparar_medias() chama esta função quando
-# recebe individuo =.
-comparar_medias_repetidas <- function(dados, nome_dados, coluna_resposta, coluna_grupos,
-                                      coluna_individuo, rotulo_resposta, rotulo_grupos,
-                                      confianca, esfericidade, alternativa, outros,
-                                      mostrar_codigo) {
+# comparar_medidas_repetidas() -------------------------------------------------
+#' A média muda de uma condição para outra, no mesmo indivíduo?
+#'
+#' É a ANOVA de medidas repetidas: o mesmo peixe, tanque ou avaliador foi medido em três ou mais condições ou ocasiões. Com duas, use o teste t pareado: [comparar_medias()], com `antes` e `depois`.
+#'
+#' A conta do F é a do delineamento em blocos, com o indivíduo no lugar do bloco. Mas as medidas saem da mesma unidade, e isso pede três cuidados a mais:
+#'
+#' - a **esfericidade** é testada (Mauchly);
+#' - quando ela falha, os graus de liberdade são corrigidos por Greenhouse-Geisser (`esfericidade = FALSE`, o padrão);
+#' - os pares são comparados pelo teste t pareado, com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças.
+#'
+#' Quem não tem todas as medidas sai da análise, e `resultado$incompletos` diz quem foi. Se a normalidade não convém, o teste de Friedman faz a mesma pergunta: `comparar_medianas(individuo = )`.
+#'
+#' @param dados a tabela, com uma linha por medida
+#' @param resposta a coluna numérica medida (velocidade, peso...)
+#' @param grupos a coluna que diz a condição ou a ocasião de cada medida
+#' @param individuo a coluna que diz quem é o indivíduo (peixe, tanque, avaliador)
+#' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Velocidade (mm/s)"); sem ele, vai o nome da coluna
+#' @param rotulo_grupos como chamar as condições nos gráficos e nos textos (ex.: "Ruído visual"); sem ele, vai o nome da coluna
+#' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
+#' @param esfericidade FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $:
+#'
+#' - `resultado$resumo`: n, média, DP, EP, IC e letra de cada condição
+#' - `resultado$anova`: a tabela da ANOVA, com a linha dos indivíduos
+#' - `resultado$teste`: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
+#' - `resultado$pares`: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
+#' - `resultado$incompletos`: quem saiu por não ter todas as medidas
+#' - `resultado$pressupostos`, `resultado$amostra` e `resultado$dados`: os testes dos pressupostos, a contagem das medidas e as usadas na análise
+#'
+#' @examples
+#' # Medidas repetidas: a velocidade do mesmo peixe em quatro ruídos visuais.
+#' esgana_gata_ruido |>
+#'   comparar_medidas_repetidas(resposta        = velocidade_mm_s,
+#'                              grupos          = ruido_visual,
+#'                              individuo       = id_peixe,
+#'                              rotulo_resposta = "Velocidade (mm/s)",
+#'                              rotulo_grupos   = "Ruído visual")
+#'
+#' @concept Comparar médias
+#' @export
+comparar_medidas_repetidas <- function(dados,
+                                       resposta        = NULL,
+                                       grupos          = NULL,
+                                       individuo       = NULL,
+                                       rotulo_resposta = NULL,
+                                       rotulo_grupos   = NULL,
+                                       confianca       = 0.95,
+                                       esfericidade    = FALSE,
+                                       mostrar_codigo  = FALSE) {
 
+  # Guardamos o nome da tabela e os das colunas, como o aluno os escreveu.
+  nome_dados       <- nome_do_objeto(substitute(dados), padrao = "dados")
+  coluna_resposta  <- coluna_opcional(rlang::enquo(resposta))
+  coluna_grupos    <- coluna_opcional(rlang::enquo(grupos))
+  coluna_individuo <- coluna_opcional(rlang::enquo(individuo))
+  if (is.null(coluna_resposta) || is.null(coluna_grupos) || is.null(coluna_individuo)) {
+    stop("comparar_medidas_repetidas() precisa de três colunas: resposta =, grupos = (as ",
+         "condições) e individuo =. Com indivíduos diferentes em cada grupo, use ",
+         "comparar_medias().", call. = FALSE)
+  }
+
+  # Antes de calcular, conferimos se as colunas existem e servem para comparar.
+  conferir_colunas(dados, coluna_resposta, coluna_grupos)
+  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+  conferir_rotulo(rotulo_grupos, "rotulo_grupos")
   conferir_individuo(dados, coluna_resposta, coluna_grupos, coluna_individuo,
-                     "comparar_medias", outros)
+                     "comparar_medidas_repetidas", character())
   conferir_diferencas_repetidas(dados, coluna_resposta, coluna_grupos, coluna_individuo)
-
-  # A ANOVA é sempre bilateral.
-  escolher_alternativa(alternativa, 3L, dois = "teste t", varios = "a ANOVA")
-
-  # Sem escolha do aluno, a correção entra: ela vale com ou sem esfericidade.
-  esfericidade <- ou_entao(esfericidade, FALSE)
   conferir_sim_ou_nao(esfericidade, "esfericidade")
 
   # Trocamos os marcadores da receita pelos nomes desta análise. Os trechos

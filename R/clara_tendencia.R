@@ -118,7 +118,7 @@ conferir_serie_tendencia <- function(dados, resposta, data, pontos, mudanca) {
 #'
 #' **A reta resume; a figura conta.** Um degrau num ano só, como o fechamento de um porto, também aparece como tendência. Olhe [grafico_dispersao()] antes de escrever que a resposta "cai todo ano". A análise não faz previsão, e a tendência não diz a causa.
 #'
-#' **O que não é este caso.** Várias unidades medidas em poucas ocasiões (peixes, tanques) são medidas repetidas, de `comparar_medias(individuo = )`. O crescimento com a idade é curva, de [modelar_curva()].
+#' **O que não é este caso.** Várias unidades medidas em poucas ocasiões (peixes, tanques) são medidas repetidas, de [comparar_medidas_repetidas()]. O crescimento com a idade é curva, de [modelar_curva()].
 #'
 #' @param dados a tabela, com uma linha por medida
 #' @param resposta a coluna numérica acompanhada (captura, CPUE, temperatura...)

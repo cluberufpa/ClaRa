@@ -104,8 +104,9 @@ funcoes_da_clara <- function() {
 # As funções na ordem em que se estudam, para a lista da ajuda().
 ordem_da_ajuda <- c(
   "descrever_variaveis",
-  "comparar_medias", "modelar_doses", "grafico_medias", "grafico_boxplot", "grafico_pares",
-  "grafico_retas_paralelas",
+  "comparar_medias", "grafico_medias", "grafico_boxplot", "grafico_pares",
+  "comparar_medidas_repetidas", "comparar_medias_ajustadas", "grafico_retas_paralelas",
+  "modelar_doses",
   "comparar_fatores", "grafico_interacao",
   "comparar_medianas", "grafico_medianas",
   "comparar_variancias",

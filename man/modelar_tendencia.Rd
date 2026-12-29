@@ -68,7 +68,7 @@ O modelo é uma reta no tempo mais o efeito de cada mês do ano, ajustado por m�
 
 \strong{A reta resume; a figura conta.} Um degrau num ano só, como o fechamento de um porto, também aparece como tendência. Olhe \code{\link[=grafico_dispersao]{grafico_dispersao()}} antes de escrever que a resposta "cai todo ano". A análise não faz previsão, e a tendência não diz a causa.
 
-\strong{O que não é este caso.} Várias unidades medidas em poucas ocasiões (peixes, tanques) são medidas repetidas, de \code{comparar_medias(individuo = )}. O crescimento com a idade é curva, de \code{\link[=modelar_curva]{modelar_curva()}}.
+\strong{O que não é este caso.} Várias unidades medidas em poucas ocasiões (peixes, tanques) são medidas repetidas, de \code{\link[=comparar_medidas_repetidas]{comparar_medidas_repetidas()}}. O crescimento com a idade é curva, de \code{\link[=modelar_curva]{modelar_curva()}}.
 
 Os graus de liberdade do teste da tendência são os do modelo multiplicados por (1 - phi) / (1 + phi), quando a autocorrelação é positiva: é o tamanho efetivo da amostra (Bayley e Hammersley, 1946). Em séries simuladas sem tendência, isso traz a frequência de alarmes falsos para perto da prometida.
 }

@@ -93,7 +93,7 @@ Ajusta uma reta pela regressão linear simples: quanto a resposta muda, em médi
 \strong{Com \verb{grupos = }}, cada grupo ganha a sua reta, e a pergunta passa a ser: a relação muda de um grupo para outro? São duas perguntas, em ordem. As inclinações diferem? É o teste da interação entre o preditor e os grupos. Se não diferem, as alturas das retas diferem? \code{resultado$conclusao} guarda a resposta:
 \itemize{
 \item \code{"inclinacoes_diferentes"}: a resposta muda mais depressa em uns grupos do que em outros. As inclinações são comparadas duas a duas, com o ajuste de Tukey;
-\item \code{"paralelas"}: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com \code{\link[=comparar_medias]{comparar_medias()}} e \verb{covariavel = };
+\item \code{"paralelas"}: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com \code{\link[=comparar_medias_ajustadas]{comparar_medias_ajustadas()}};
 \item \code{"uma_reta"}: não há evidência de diferença nem na inclinação nem na altura. Uma reta só, sem \code{grupos}, descreve todos.
 }
 

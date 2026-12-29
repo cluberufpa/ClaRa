@@ -19,6 +19,9 @@
 #    clara_medias.R ............. comparar_medias(), grafico_medias(),
 #                                 grafico_boxplot(), grafico_pares()
 #    clara_medias_subamostras.R . as subamostras: unidade =
+#    clara_ancova.R ............. comparar_medias_ajustadas(),
+#                                 grafico_retas_paralelas()
+#    clara_medias_repetidas.R ... comparar_medidas_repetidas()
 #    clara_fatores.R ............ comparar_fatores(), grafico_interacao()
 #    clara_fatores_parcelas.R ... as parcelas subdivididas: parcela =
 #    clara_medianas.R ........... comparar_medianas(), grafico_medianas()

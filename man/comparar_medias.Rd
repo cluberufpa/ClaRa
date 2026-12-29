@@ -16,15 +16,11 @@ comparar_medias(
   blocos = NULL,
   linhas = NULL,
   colunas = NULL,
-  covariavel = NULL,
-  rotulo_covariavel = NULL,
   referencia = NULL,
   antes = NULL,
   depois = NULL,
   rotulo_antes = NULL,
   rotulo_depois = NULL,
-  individuo = NULL,
-  esfericidade = NULL,
   unidade = NULL,
   rotulo_unidade = NULL,
   mostrar_codigo = FALSE
@@ -53,10 +49,6 @@ comparar_medias(
 
 \item{colunas}{a coluna das colunas do quadrado latino (DQL), junto com linhas}
 
-\item{covariavel}{a coluna numérica da covariável, na ANCOVA: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço). Sem ela, não há covariável}
-
-\item{rotulo_covariavel}{como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna}
-
 \item{referencia}{o valor com que a média da resposta é comparada, no teste t de uma amostra (ex.: 500, o peso de abate esperado). Sem ele, não há referência}
 
 \item{antes}{a coluna da primeira medida de cada indivíduo, no teste t pareado (ex.: peso_inicial), junto com depois}
@@ -66,10 +58,6 @@ comparar_medias(
 \item{rotulo_antes}{como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna}
 
 \item{rotulo_depois}{como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna}
-
-\item{individuo}{a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida}
-
-\item{esfericidade}{nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige}
 
 \item{unidade}{a coluna que diz qual é a unidade independente (tanque, rio, praia), quando cada uma tem várias subamostras, uma por linha. Cada unidade pertence a um grupo só, e o código não se repete de um grupo para outro}
 
@@ -98,15 +86,6 @@ Com blocos, ou com linhas e colunas, também:
 \item \code{resultado$cv}: o coeficiente de variação do experimento (\%), a raiz do QM do resíduo sobre a média geral
 }
 
-Com covariável (ANCOVA), o resumo traz a média da covariável, a média observada e a ajustada (com EP, IC e letra), e também:
-\itemize{
-\item \code{resultado$anova}: a tabela da ANCOVA (soma de quadrados Tipo II)
-\item \code{resultado$inclinacao}: a inclinação comum das retas, com IC, t e p
-\item \code{resultado$covariavel_media}: o valor da covariável em que as médias foram ajustadas
-\item \code{resultado$pares}: as comparações de Tukey entre as médias ajustadas
-\item \code{resultado$modelo}: o modelo lm()
-}
-
 Com dois grupos (teste t):
 \itemize{
 \item \code{resultado$teste}: diferença das médias, IC, t, gl e p
@@ -120,14 +99,6 @@ Com referencia (teste t de uma amostra), o resumo tem uma linha só, sem letra, 
 Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e uma para a diferença, sem letras; os dados ganham a coluna diferenca, e:
 \itemize{
 \item \code{resultado$teste}: a média das diferenças (depois menos antes), IC, t, gl e p
-}
-
-Com individuo (medidas repetidas):
-\itemize{
-\item \code{resultado$anova}: a tabela da ANOVA, com a linha dos indivíduos
-\item \code{resultado$teste}: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
-\item \code{resultado$pares}: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
-\item \code{resultado$incompletos}: quem saiu por não ter todas as medidas
 }
 
 Com unidade (subamostras), o n do resumo conta as unidades, e a média, o DP e o IC são os das médias por unidade; e também:
@@ -158,11 +129,9 @@ Num experimento com controle local, os grupos são os tratamentos, e o argumento
 
 Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
 
-Com uma \strong{covariavel} (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
+Com \strong{unidade}, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos nem com medidas repetidas: lá, a mesma unidade passa por todos os grupos.
 
-Com \strong{individuo}, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
-
-Com \strong{unidade}, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
+Duas análises vizinhas têm função própria: com uma medida que também afeta a resposta, como o peso inicial, use \code{\link[=comparar_medias_ajustadas]{comparar_medias_ajustadas()}} (ANCOVA); com o mesmo indivíduo medido em três ou mais condições ou ocasiões, \code{\link[=comparar_medidas_repetidas]{comparar_medidas_repetidas()}}.
 
 Se os grupos são \strong{quantidades} escolhidas pelo pesquisador (doses, densidades, temperaturas), a pergunta costuma ser a forma da resposta, e não quais médias diferem: use \code{\link[=modelar_doses]{modelar_doses()}}.
 
@@ -218,8 +187,7 @@ tanques |>
                   rotulo_resposta = "Ganho de peso (g)",
                   rotulo_grupos   = "Ração")
 
-# ANCOVA: o peso final de tilápias com três rações, com o peso inicial
-# como covariável.
+# O peso de tilápias no início e no fim do cultivo.
 tilapias <- data.frame(
   racao        = rep(c("R1", "R2", "R3"), each = 6),
   peso_inicial = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1,
@@ -229,14 +197,6 @@ tilapias <- data.frame(
                    49.8, 46.2, 43.7, 52.4, 48.9, 45.8,
                    42.9, 47.1, 41.0, 40.8, 49.0, 46.1)
 )
-
-tilapias |>
-  comparar_medias(resposta          = peso_final,
-                  grupos            = racao,
-                  covariavel        = peso_inicial,
-                  rotulo_resposta   = "Peso final (g)",
-                  rotulo_grupos     = "Ração",
-                  rotulo_covariavel = "Peso inicial (g)")
 
 # Teste t de uma amostra: o peso final médio difere de 45 g, a meta
 # do cultivo?
@@ -252,14 +212,6 @@ tilapias |>
                   rotulo_resposta = "Peso (g)",
                   rotulo_antes    = "Início",
                   rotulo_depois   = "Fim")
-
-# Medidas repetidas: a velocidade do mesmo peixe em quatro ruídos visuais.
-esgana_gata_ruido |>
-  comparar_medias(resposta        = velocidade_mm_s,
-                  grupos          = ruido_visual,
-                  individuo       = id_peixe,
-                  rotulo_resposta = "Velocidade (mm/s)",
-                  rotulo_grupos   = "Ruído visual")
 
 # Subamostras: cinco amostras do fundo do rio em cada local de coleta.
 # A réplica é o local, e não a amostra.

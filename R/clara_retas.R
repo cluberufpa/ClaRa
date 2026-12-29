@@ -759,8 +759,8 @@ concluir_retas <- function(x) {
       "As inclinações diferem: a relação muda de um grupo para outro.",
     x$conclusao == "paralelas" ~
       paste0("Retas paralelas, com alturas diferentes. Para comparar os grupos dois a dois ",
-             "(ANCOVA):\n  comparar_medias(resposta = ", nomes$resposta, ", grupos = ", nomes$grupos,
-             ", covariavel = ", nomes$preditor, ")"),
+             "(ANCOVA):\n  comparar_medias_ajustadas(resposta = ", nomes$resposta, ", grupos = ", nomes$grupos,
+                       ", covariavel = ", nomes$preditor, ")"),
     .default =
       "Uma reta só descreve os grupos: relacionar_variaveis() sem grupos = a ajusta."
   )

@@ -28,7 +28,7 @@
 #' **Com `grupos = `**, cada grupo ganha a sua reta, e a pergunta passa a ser: a relação muda de um grupo para outro? São duas perguntas, em ordem. As inclinações diferem? É o teste da interação entre o preditor e os grupos. Se não diferem, as alturas das retas diferem? `resultado$conclusao` guarda a resposta:
 #'
 #' - `"inclinacoes_diferentes"`: a resposta muda mais depressa em uns grupos do que em outros. As inclinações são comparadas duas a duas, com o ajuste de Tukey;
-#' - `"paralelas"`: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com [comparar_medias()] e `covariavel = `;
+#' - `"paralelas"`: não há evidência de que as inclinações difiram, mas as alturas diferem. É a situação que a ANCOVA supõe: para comparar os grupos, siga com [comparar_medias_ajustadas()];
 #' - `"uma_reta"`: não há evidência de diferença nem na inclinação nem na altura. Uma reta só, sem `grupos`, descreve todos.
 #'
 #' A ANCOVA parte da outra ponta: **supõe** retas paralelas e pergunta se as médias dos grupos diferem com a covariável no mesmo valor. Aqui, o paralelismo é a própria pergunta. O modelo guardado é sempre o que se pediu, com uma reta por grupo; a inclinação comum e a reta única ficam ao lado, para as outras duas leituras.

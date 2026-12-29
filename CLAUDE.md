@@ -219,7 +219,9 @@ completa, para quem abre o repositório.
 | Pergunta | Análise | Gráficos | Testes por trás |
 |---|---|---|---|
 | Como são os dados, antes do teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum (v0.27.0) |
-| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); subamostras (`unidade`, v0.32.0); medidas repetidas (`individuo`, v0.31.0) |
+| A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); subamostras (`unidade`, v0.32.0) |
+| Com a covariável no mesmo valor, a média difere? | `comparar_medias_ajustadas()` | `grafico_retas_paralelas()` | ANCOVA (v0.45.0; antes, `comparar_medias_ajustadas()`) |
+| A média muda entre medidas do mesmo indivíduo? | `comparar_medidas_repetidas()` | `grafico_medias()`, `grafico_pares()` | medidas repetidas (v0.45.0; antes, `comparar_medidas_repetidas()`) |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
@@ -276,9 +278,9 @@ Regras que saem desse desenho:
   `nomes$grupos = fator_a`, para os gráficos de resíduos servirem sem
   mudança; as funções gerais recebem os marcadores do fatorial por
   `marcadores_fatorial()`.
-- ANCOVA (14/12/2026, v0.19.0): `comparar_medias(covariavel = )`, como os
-  blocos, porque a pergunta é a mesma (a média difere entre os grupos?) e
-  a covariável só desconta uma fonte de variação. Receitas em
+- ANCOVA (14/12/2026, v0.19.0): nasceu como `comparar_medias(covariavel = )` e
+  ganhou função própria, `comparar_medias_ajustadas()`, na v0.45.0 (balanço da
+  sessão 25), porque a pergunta, os argumentos e a figura são próprios. Receitas em
   `R/clara_ancova.R`, análise `ancova`, classe `c("clara_ancova",
   "clara_medias")`. Modelo `lm(y ~ cov + grupos)`, tabela Tipo II, médias
   ajustadas e Tukey pelo `emmeans` com `at =` na média da covariável
@@ -362,7 +364,7 @@ Regras que saem desse desenho:
   supõe retas paralelas, ou a regressão simples). Uma inclinação pequena ganha
   casas (`casas_da_inclinacao()`), também na regressão simples.
 - Medidas repetidas e Friedman (25/12/2026, v0.31.0): o argumento
-  `individuo = ` de `comparar_medias()` (análise `medidas_repetidas`) e de
+  `individuo = `, em `comparar_medidas_repetidas()` (análise `medidas_repetidas`; função própria desde a v0.45.0) e em
   `comparar_medianas()` (análise `friedman`), sem função nova. Receitas em
   `R/clara_medias_repetidas.R` e `R/clara_medianas_friedman.R`, com o mesmo
   começo (`trecho_individuos`): quem não tem todas as medidas sai inteiro

@@ -34,11 +34,9 @@
 #'
 #' Com eles, a análise é sempre a ANOVA clássica com Tukey, mesmo com dois tratamentos, e os pressupostos ganham o teste de não aditividade de Tukey. Sem eles, os dados vêm de um delineamento inteiramente casualizado (DIC).
 #'
-#' Com uma **covariavel** (uma medida que também afeta a resposta, como o peso inicial ou o esforço de pesca), a análise é a ANCOVA: os grupos são comparados com a covariável no mesmo valor para todos. O modelo é uma reta por grupo, todas com a mesma inclinação; as médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é grafico_retas_paralelas().
+#' Com **unidade**, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos nem com medidas repetidas: lá, a mesma unidade passa por todos os grupos.
 #'
-#' Com **individuo**, os grupos são condições ou ocasiões em que se mediu o mesmo indivíduo, três ou mais: é a ANOVA de medidas repetidas. A conta do F é a do DBC, com o indivíduo no lugar do bloco, mas as medidas saem da mesma unidade, e isso pede três cuidados a mais: a esfericidade (teste de Mauchly), a correção de Greenhouse-Geisser quando ela falha (esfericidade = FALSE, o padrão) e pares comparados pelo teste t pareado com ajuste de Bonferroni, em que cada par usa as suas próprias diferenças. Quem não tem todas as medidas sai da análise.
-#'
-#' Com **unidade**, cada unidade independente (tanque, rio, praia) está num grupo só e foi medida em várias subamostras (peixes, amostras). O tratamento foi dado ao tanque, e não ao peixe: a réplica é o tanque, e contar cada peixe como réplica é o erro da pseudorreplicação. O teste é a ANOVA das médias por unidade, com Tukey, em que cada unidade vale um voto; o modelo misto, com a unidade como efeito aleatório, confere a conclusão ao lado. Não confunda com blocos e com individuo: lá, a mesma unidade passa por todos os grupos.
+#' Duas análises vizinhas têm função própria: com uma medida que também afeta a resposta, como o peso inicial, use [comparar_medias_ajustadas()] (ANCOVA); com o mesmo indivíduo medido em três ou mais condições ou ocasiões, [comparar_medidas_repetidas()].
 #'
 #' Se os grupos são **quantidades** escolhidas pelo pesquisador (doses, densidades, temperaturas), a pergunta costuma ser a forma da resposta, e não quais médias diferem: use [modelar_doses()].
 #'
@@ -62,15 +60,11 @@
 #' @param blocos a coluna que diz o bloco de cada parcela, no delineamento em blocos casualizados (DBC): tanque, viveiro, lote, dia da coleta. Sem ela, não há blocos
 #' @param linhas a coluna das linhas do quadrado latino (DQL), junto com colunas
 #' @param colunas a coluna das colunas do quadrado latino (DQL), junto com linhas
-#' @param covariavel a coluna numérica da covariável, na ANCOVA: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço). Sem ela, não há covariável
-#' @param rotulo_covariavel como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna
 #' @param referencia o valor com que a média da resposta é comparada, no teste t de uma amostra (ex.: 500, o peso de abate esperado). Sem ele, não há referência
 #' @param antes a coluna da primeira medida de cada indivíduo, no teste t pareado (ex.: peso_inicial), junto com depois
 #' @param depois a coluna da segunda medida de cada indivíduo, no teste t pareado (ex.: peso_final). A diferença de cada par é depois menos antes
 #' @param rotulo_antes como chamar a primeira medida nos gráficos e nos textos (ex.: "Antes da ração"); sem ele, vai o nome da coluna
 #' @param rotulo_depois como chamar a segunda medida nos gráficos e nos textos (ex.: "Depois da ração"); sem ele, vai o nome da coluna
-#' @param individuo a coluna que diz quem é o indivíduo (peixe, tanque, avaliador), nas medidas repetidas: o mesmo indivíduo medido em três ou mais condições ou ocasiões, com uma linha por medida
-#' @param esfericidade nas medidas repetidas, FALSE (o padrão) corrige os graus de liberdade por Greenhouse-Geisser, e o p vale com ou sem esfericidade; TRUE supõe esfericidade e não corrige
 #' @param unidade a coluna que diz qual é a unidade independente (tanque, rio, praia), quando cada uma tem várias subamostras, uma por linha. Cada unidade pertence a um grupo só, e o código não se repete de um grupo para outro
 #' @param rotulo_unidade como chamar a unidade nos gráficos e nos textos (ex.: "Rio"); sem ele, vai o nome da coluna
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
@@ -92,14 +86,6 @@
 #'
 #' - `resultado$cv`: o coeficiente de variação do experimento (%), a raiz do QM do resíduo sobre a média geral
 #'
-#' Com covariável (ANCOVA), o resumo traz a média da covariável, a média observada e a ajustada (com EP, IC e letra), e também:
-#'
-#' - `resultado$anova`: a tabela da ANCOVA (soma de quadrados Tipo II)
-#' - `resultado$inclinacao`: a inclinação comum das retas, com IC, t e p
-#' - `resultado$covariavel_media`: o valor da covariável em que as médias foram ajustadas
-#' - `resultado$pares`: as comparações de Tukey entre as médias ajustadas
-#' - `resultado$modelo`: o modelo lm()
-#'
 #' Com dois grupos (teste t):
 #'
 #' - `resultado$teste`: diferença das médias, IC, t, gl e p
@@ -111,13 +97,6 @@
 #' Com antes e depois (teste t pareado), o resumo tem uma linha para cada medida e uma para a diferença, sem letras; os dados ganham a coluna diferenca, e:
 #'
 #' - `resultado$teste`: a média das diferenças (depois menos antes), IC, t, gl e p
-#'
-#' Com individuo (medidas repetidas):
-#'
-#' - `resultado$anova`: a tabela da ANOVA, com a linha dos indivíduos
-#' - `resultado$teste`: o F que vale para a conclusão, com os graus de liberdade, o épsilon de Greenhouse-Geisser e o p com e sem a correção
-#' - `resultado$pares`: o teste t pareado de cada par, com p e IC ajustados por Bonferroni
-#' - `resultado$incompletos`: quem saiu por não ter todas as medidas
 #'
 #' Com unidade (subamostras), o n do resumo conta as unidades, e a média, o DP e o IC são os das médias por unidade; e também:
 #'
@@ -169,8 +148,7 @@
 #'                   rotulo_resposta = "Ganho de peso (g)",
 #'                   rotulo_grupos   = "Ração")
 #'
-#' # ANCOVA: o peso final de tilápias com três rações, com o peso inicial
-#' # como covariável.
+#' # O peso de tilápias no início e no fim do cultivo.
 #' tilapias <- data.frame(
 #'   racao        = rep(c("R1", "R2", "R3"), each = 6),
 #'   peso_inicial = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1,
@@ -180,14 +158,6 @@
 #'                    49.8, 46.2, 43.7, 52.4, 48.9, 45.8,
 #'                    42.9, 47.1, 41.0, 40.8, 49.0, 46.1)
 #' )
-#'
-#' tilapias |>
-#'   comparar_medias(resposta          = peso_final,
-#'                   grupos            = racao,
-#'                   covariavel        = peso_inicial,
-#'                   rotulo_resposta   = "Peso final (g)",
-#'                   rotulo_grupos     = "Ração",
-#'                   rotulo_covariavel = "Peso inicial (g)")
 #'
 #' # Teste t de uma amostra: o peso final médio difere de 45 g, a meta
 #' # do cultivo?
@@ -203,14 +173,6 @@
 #'                   rotulo_resposta = "Peso (g)",
 #'                   rotulo_antes    = "Início",
 #'                   rotulo_depois   = "Fim")
-#'
-#' # Medidas repetidas: a velocidade do mesmo peixe em quatro ruídos visuais.
-#' esgana_gata_ruido |>
-#'   comparar_medias(resposta        = velocidade_mm_s,
-#'                   grupos          = ruido_visual,
-#'                   individuo       = id_peixe,
-#'                   rotulo_resposta = "Velocidade (mm/s)",
-#'                   rotulo_grupos   = "Ruído visual")
 #'
 #' # Subamostras: cinco amostras do fundo do rio em cada local de coleta.
 #' # A réplica é o local, e não a amostra.
@@ -241,15 +203,11 @@ comparar_medias <- function(dados,
                             blocos            = NULL,
                             linhas            = NULL,
                             colunas           = NULL,
-                            covariavel        = NULL,
-                            rotulo_covariavel = NULL,
                             referencia        = NULL,
                             antes             = NULL,
                             depois            = NULL,
                             rotulo_antes      = NULL,
                             rotulo_depois     = NULL,
-                            individuo         = NULL,
-                            esfericidade      = NULL,
                             unidade           = NULL,
                             rotulo_unidade    = NULL,
                             mostrar_codigo    = FALSE) {
@@ -262,14 +220,9 @@ comparar_medias <- function(dados,
   coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
   coluna_antes    <- coluna_opcional(rlang::enquo(antes))
   coluna_depois   <- coluna_opcional(rlang::enquo(depois))
-  coluna_individuo <- coluna_opcional(rlang::enquo(individuo))
   coluna_unidade   <- coluna_opcional(rlang::enquo(unidade))
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
 
-  # A esfericidade só existe nas medidas repetidas.
-  if (!is.null(esfericidade) && is.null(coluna_individuo)) {
-    stop("esfericidade só vale nas medidas repetidas, com individuo =.", call. = FALSE)
-  }
   if (!is.null(rotulo_unidade) && is.null(coluna_unidade)) {
     stop("rotulo_unidade só vale com unidade =, a coluna da unidade independente.", call. = FALSE)
   }
@@ -283,9 +236,6 @@ comparar_medias <- function(dados,
       if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
       if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
       if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
-      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
-      if (!is.null(rotulo_covariavel)) "rotulo_covariavel",
-      if (!is.null(coluna_individuo)) "individuo",
       if (!is.null(coluna_unidade)) "unidade"
     )
     return(comparar_medias_sem_grupos(
@@ -307,24 +257,6 @@ comparar_medias <- function(dados,
   conferir_colunas(dados, coluna_resposta, coluna_grupos)
   conferir_rotulo(rotulo_grupos, "rotulo_grupos")
 
-  # Com o indivíduo, a mesma unidade foi medida em todos os grupos: medidas
-  # repetidas (em clara_medias_repetidas.R).
-  if (!is.null(coluna_individuo)) {
-    outros <- c(
-      if (!is.null(variancias_iguais)) "variancias_iguais",
-      if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
-      if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
-      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
-      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
-      if (!is.null(rotulo_covariavel)) "rotulo_covariavel",
-      if (!is.null(coluna_unidade)) "unidade"
-    )
-    return(comparar_medias_repetidas(
-      dados, nome_dados, coluna_resposta, coluna_grupos, coluna_individuo,
-      rotulo_resposta, rotulo_grupos, confianca, esfericidade, alternativa, outros,
-      mostrar_codigo))
-  }
-
   # Com a unidade, cada linha é uma subamostra: a ANOVA é a das médias por
   # unidade (em clara_medias_subamostras.R).
   if (!is.null(coluna_unidade)) {
@@ -332,9 +264,7 @@ comparar_medias <- function(dados,
       if (!is.null(variancias_iguais)) "variancias_iguais",
       if (!rlang::quo_is_null(rlang::enquo(blocos))) "blocos",
       if (!rlang::quo_is_null(rlang::enquo(linhas))) "linhas",
-      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas",
-      if (!rlang::quo_is_null(rlang::enquo(covariavel))) "covariavel",
-      if (!is.null(rotulo_covariavel)) "rotulo_covariavel"
+      if (!rlang::quo_is_null(rlang::enquo(colunas))) "colunas"
     )
     return(comparar_medias_subamostras(
       dados, nome_dados, coluna_resposta, coluna_grupos, coluna_unidade,
@@ -352,16 +282,6 @@ comparar_medias <- function(dados,
     colunas_da_analise = c(coluna_resposta, coluna_grupos)
   )
 
-  # A covariável, se houver: a análise é a ANCOVA, sem controle local e com
-  # variâncias iguais.
-  coluna_covariavel <- coluna_opcional(rlang::enquo(covariavel))
-  com_covariavel    <- !is.null(coluna_covariavel)
-  if (com_covariavel) {
-    conferir_covariavel(dados, coluna_covariavel, c(coluna_resposta, coluna_grupos),
-                        controle, variancias_iguais)
-  }
-  conferir_rotulo(rotulo_covariavel, "rotulo_covariavel")
-
   # Contamos os grupos que têm resposta: dois pedem o teste t; mais, a ANOVA.
   quantos_grupos <- dplyr::n_distinct(
     dados[[coluna_grupos]][!is.na(dados[[coluna_resposta]])],
@@ -372,15 +292,13 @@ comparar_medias <- function(dados,
   # ANOVA clássica com três ou mais grupos e em qualquer experimento com
   # controle local.
   variancias_iguais <- ou_entao(variancias_iguais,
-                                quantos_grupos > 2 || controle$delineamento != "dic" ||
-                                  com_covariavel)
+                                quantos_grupos > 2 || controle$delineamento != "dic")
   conferir_sim_ou_nao(variancias_iguais, "variancias_iguais")
 
   # A hipótese unilateral só existe no teste t: a ANOVA é sempre bilateral.
   # Com controle local, a análise é a ANOVA, mesmo com dois tratamentos.
   alternativa <- escolher_alternativa(alternativa,
                                       dplyr::case_when(controle$delineamento != "dic" ~ 3L,
-                                                       com_covariavel ~ 3L,
                                                        .default = quantos_grupos),
                                       dois = "teste t", varios = "a ANOVA")
 
@@ -394,8 +312,7 @@ comparar_medias <- function(dados,
 
   # Com três ou mais grupos, as variâncias decidem entre a ANOVA clássica e
   # a de Welch. Com blocos, ou linhas e colunas, a ANOVA leva o controle.
-  analise <- dplyr::case_when(com_covariavel                 ~ "ancova",
-                              controle$delineamento != "dic" ~ "anova_blocos",
+  analise <- dplyr::case_when(controle$delineamento != "dic" ~ "anova_blocos",
                               quantos_grupos == 2 ~ "teste_t",
                               variancias_iguais   ~ "anova",
                               .default            = "anova_welch")
@@ -413,7 +330,6 @@ comparar_medias <- function(dados,
       DADOS             = nome_dados,
       RESPOSTA          = coluna_resposta,
       GRUPOS            = coluna_grupos,
-      COVARIAVEL        = coluna_covariavel,
       CONFIANCA         = confianca,
       ALFA              = 1 - confianca,
       QUANTIL           = 1 - (1 - confianca) / 2,
@@ -445,14 +361,11 @@ comparar_medias <- function(dados,
     delineamento      = controle$delineamento,
     blocos            = controle$blocos,
     linhas            = controle$linhas,
-    colunas           = controle$colunas,
-    covariavel        = coluna_covariavel,
-    rotulo_covariavel = if (com_covariavel) ou_entao(rotulo_covariavel, coluna_covariavel)
+    colunas           = controle$colunas
   )
 
-  # Damos ao resultado uma etiqueta, para o console saber como exibi-lo. A
-  # ANCOVA tem a sua, além da das médias: o console e a figura são outros.
-  structure(resultado, class = c(if (com_covariavel) "clara_ancova", "clara_medias"))
+  # Damos ao resultado uma etiqueta, para o console saber como exibi-lo.
+  structure(resultado, class = "clara_medias")
 }
 
 

@@ -162,6 +162,4 @@ test_that("os erros dizem o que fazer", {
                "coluna própria")
   expect_error(comparar_medias(dados, resposta = peso, grupos = racao, rotulo_unidade = "Tanque"),
                "unidade =")
-  expect_error(comparar_medias(dados, resposta = peso, grupos = racao, individuo = tanque,
-                               unidade = tanque), "unidade")
 })

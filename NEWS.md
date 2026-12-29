@@ -3,6 +3,9 @@
 - `modelar_tendencia()` pede três anos completos (eram dois). Em séries simuladas sem tendência, com autocorrelação de 0,5, a análise acusava uma em 14% das vezes com dois anos, e em 5% a 10% com três.
 - `medir_efeito()`: os limites de confiança do η², do ω² e do R² são calculados na própria receita, por `uniroot()`. O `effectsize` 1.0.3 os procura por aproximação e, em casos raros, parava antes: com F(5, 12) = 79,415, o limite de cima saía 0,962, abaixo do próprio η² (0,971); o certo é 0,985. Nos outros casos, os números são os mesmos.
 - `modelar_superficie()`: a região de confiança do ponto ótimo é procurada também numa grade fina, em volta dele. Com erro muito pequeno, os limites saíam estreitos demais: em 200 ensaios simulados, continham o ótimo verdadeiro em menos de 12% das vezes; agora, em pelo menos 95%. O ponto não muda.
+- `comparar_medias()` se dividiu, e fica com 19 argumentos no lugar de 23 (balanço da sessão 25 do plano da V1). As contas e os textos são os mesmos:
+  - a ANCOVA é `comparar_medias_ajustadas()`, no lugar de `comparar_medias(covariavel = )`;
+  - as medidas repetidas são `comparar_medidas_repetidas()`, no lugar de `comparar_medias(individuo = )`.
 
 # clara 0.44.0
 

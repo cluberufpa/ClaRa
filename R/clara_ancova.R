@@ -2,25 +2,22 @@
 #  ClaRa: comparar médias com uma covariável (ANCOVA)
 # =============================================================================
 #
-#  comparar_medias() com covariavel =: a análise de covariância. A pergunta é
-#  a mesma da ANOVA de um fator (a média da resposta difere entre os
-#  grupos?), mas os grupos são comparados com a covariável no mesmo valor
-#  para todos: o peso final com o mesmo peso inicial, a captura com o mesmo
-#  esforço. O modelo é uma reta por grupo, todas com a mesma inclinação
-#  (retas paralelas); os grupos diferem na altura das retas.
+#  comparar_medias_ajustadas(): a análise de covariância. A pergunta é parecida
+#  com a da ANOVA de um fator (a média da resposta difere entre os grupos?),
+#  mas os grupos são comparados com a covariável no mesmo valor para todos: o
+#  peso final com o mesmo peso inicial, a captura com o mesmo esforço. O modelo
+#  é uma reta por grupo, todas com a mesma inclinação (retas paralelas); os
+#  grupos diferem na altura das retas.
 #
-#  Como nos blocos, a análise mora em comparar_medias(), como argumento: a
-#  covariável desconta uma fonte de variação antes de comparar os grupos. A
-#  figura principal é grafico_retas_paralelas(); as funções para qualquer
+#  A figura principal é grafico_retas_paralelas(); as funções para qualquer
 #  análise ganham aqui as receitas da ANCOVA.
 # =============================================================================
 
 
 # A covariável -----------------------------------------------------------------
 
-# Confere a coluna da covariável e as escolhas que não combinam com ela.
-conferir_covariavel <- function(dados, covariavel, colunas_da_analise, controle,
-                                variancias_iguais) {
+# Confere a coluna da covariável.
+conferir_covariavel <- function(dados, covariavel, colunas_da_analise) {
   problema <- dplyr::case_when(
     !is.element(covariavel, names(dados)) ~
       paste("Coluna não encontrada nos dados:", covariavel),
@@ -31,14 +28,128 @@ conferir_covariavel <- function(dados, covariavel, colunas_da_analise, controle,
     !is.numeric(dados[[covariavel]]) ~
       paste0("A covariável (", covariavel, ") precisa ser numérica: é uma medida, ",
              "como o peso inicial ou o esforço de pesca."),
-    controle$delineamento != "dic" ~
-      "A ClaRa faz a ANCOVA sem controle local: use covariavel sem blocos, linhas ou colunas.",
-    isFALSE(variancias_iguais) ~
-      paste("A ANCOVA supõe variâncias iguais nos grupos: não há versão de Welch.",
-            "Retire variancias_iguais = FALSE e confira o Levene nos pressupostos."),
     .default = "nenhum"
   )
   if (problema != "nenhum") stop(problema, call. = FALSE)
+}
+
+
+# comparar_medias_ajustadas() --------------------------------------------------
+#' Com a covariável no mesmo valor para todos, a média difere entre os grupos?
+#'
+#' É a ANCOVA. Uma **covariável** é uma medida que também afeta a resposta, como o peso inicial, o comprimento ou o esforço de pesca. Se ela difere entre os grupos, a média observada mistura os dois efeitos. Aqui, os grupos são comparados com a covariável no mesmo valor para todos.
+#'
+#' O modelo é uma reta por grupo, todas com a mesma inclinação. As médias comparadas são as ajustadas (na média geral da covariável), pelo teste de Tukey, e os pressupostos ganham o paralelismo das retas. A figura principal é [grafico_retas_paralelas()].
+#'
+#' A análise supõe variâncias iguais nos grupos e não leva blocos. Sem covariável, use [comparar_medias()]. Se as retas não são paralelas, a diferença entre os grupos muda com a covariável: compare as retas, com `relacionar_variaveis(grupos = )`.
+#'
+#' @param dados a tabela, com uma linha por observação
+#' @param resposta a coluna numérica medida (peso final, captura...)
+#' @param grupos a coluna que diz o grupo de cada observação
+#' @param covariavel a coluna numérica da covariável: uma medida que também afeta a resposta e que se quer descontar (peso inicial, comprimento, esforço)
+#' @param rotulo_resposta como chamar a resposta nos gráficos e nos textos (ex.: "Peso final (g)"); sem ele, vai o nome da coluna
+#' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Ração"); sem ele, vai o nome da coluna
+#' @param rotulo_covariavel como chamar a covariável nos gráficos e nos textos (ex.: "Peso inicial (g)"); sem ele, vai o nome da coluna
+#' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $:
+#'
+#' - `resultado$anova`: a tabela da ANCOVA (soma de quadrados Tipo II)
+#' - `resultado$resumo`: n, a média da covariável, a média observada e a ajustada de cada grupo (com EP, IC e letra)
+#' - `resultado$inclinacao`: a inclinação comum das retas, com IC, t e p
+#' - `resultado$covariavel_media`: o valor da covariável em que as médias foram ajustadas
+#' - `resultado$pares`: as comparações de Tukey entre as médias ajustadas
+#' - `resultado$pressupostos`: Shapiro-Wilk, Levene e o paralelismo das retas, com uma leitura de cada um
+#' - `resultado$amostra`, `resultado$dados` e `resultado$modelo`: a contagem das observações, as usadas na análise e o modelo lm()
+#'
+#' @examples
+#' # ANCOVA: o peso final de tilápias com três rações, com o peso inicial
+#' # como covariável.
+#' tilapias <- data.frame(
+#'   racao        = rep(c("R1", "R2", "R3"), each = 6),
+#'   peso_inicial = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1,
+#'                              12.4, 10.9, 9.5, 13.3, 11.8, 10.4,
+#'                              11.0, 12.7, 10.1, 9.9, 13.5, 12.2),
+#'   peso_final   = c(41.3, 44.0, 45.9, 40.1, 47.2, 43.4,
+#'                              49.8, 46.2, 43.7, 52.4, 48.9, 45.8,
+#'                              42.9, 47.1, 41.0, 40.8, 49.0, 46.1)
+#' )
+#'
+#' tilapias |>
+#'   comparar_medias_ajustadas(resposta          = peso_final,
+#'                             grupos            = racao,
+#'                             covariavel        = peso_inicial,
+#'                             rotulo_resposta   = "Peso final (g)",
+#'                             rotulo_grupos     = "Ração",
+#'                             rotulo_covariavel = "Peso inicial (g)")
+#'
+#' @concept Comparar médias
+#' @export
+comparar_medias_ajustadas <- function(dados,
+                                      resposta          = NULL,
+                                      grupos            = NULL,
+                                      covariavel        = NULL,
+                                      rotulo_resposta   = NULL,
+                                      rotulo_grupos     = NULL,
+                                      rotulo_covariavel = NULL,
+                                      confianca         = 0.95,
+                                      mostrar_codigo    = FALSE) {
+
+  # Guardamos o nome da tabela e os das colunas, como o aluno os escreveu.
+  nome_dados        <- nome_do_objeto(substitute(dados), padrao = "dados")
+  coluna_resposta   <- coluna_opcional(rlang::enquo(resposta))
+  coluna_grupos     <- coluna_opcional(rlang::enquo(grupos))
+  coluna_covariavel <- coluna_opcional(rlang::enquo(covariavel))
+  if (is.null(coluna_resposta) || is.null(coluna_grupos) || is.null(coluna_covariavel)) {
+    stop("comparar_medias_ajustadas() precisa de três colunas: resposta =, grupos = e ",
+         "covariavel =. Sem covariável, use comparar_medias().", call. = FALSE)
+  }
+
+  # Antes de calcular, conferimos se as colunas existem e servem para comparar.
+  conferir_colunas(dados, coluna_resposta, coluna_grupos)
+  conferir_covariavel(dados, coluna_covariavel, c(coluna_resposta, coluna_grupos))
+  conferir_rotulo(rotulo_resposta, "rotulo_resposta")
+  conferir_rotulo(rotulo_grupos, "rotulo_grupos")
+  conferir_rotulo(rotulo_covariavel, "rotulo_covariavel")
+
+  # Trocamos os marcadores da receita pelos nomes desta análise.
+  receita <- preencher_receita(receitas_medias$ancova, list(
+    DADOS      = nome_dados,
+    RESPOSTA   = coluna_resposta,
+    GRUPOS     = coluna_grupos,
+    COVARIAVEL = coluna_covariavel,
+    CONFIANCA  = confianca,
+    ALFA       = 1 - confianca,
+    QUANTIL    = 1 - (1 - confianca) / 2
+  ))
+
+  # Rodamos a receita, mostrando o código antes, se o aluno pediu.
+  resultado <- executar_receita(
+    receita        = receita,
+    objetos        = rlang::set_names(list(dados), nome_dados),
+    pacotes        = pacotes_medias$ancova,
+    mostrar_codigo = mostrar_codigo
+  )
+
+  # Anotamos no resultado o que foi analisado; as outras funções vão precisar.
+  resultado$nomes <- list(
+    dados             = nome_dados,
+    resposta          = coluna_resposta,
+    grupos            = coluna_grupos,
+    rotulo_resposta   = ou_entao(rotulo_resposta, coluna_resposta),
+    rotulo_grupos     = ou_entao(rotulo_grupos, coluna_grupos),
+    confianca         = confianca,
+    analise           = "ancova",
+    variancias_iguais = TRUE,
+    alternativa       = "bilateral",
+    delineamento      = "dic",
+    covariavel        = coluna_covariavel,
+    rotulo_covariavel = ou_entao(rotulo_covariavel, coluna_covariavel)
+  )
+
+  # A ANCOVA tem a sua etiqueta, além da das médias: o console e a figura são outros.
+  structure(resultado, class = c("clara_ancova", "clara_medias"))
 }
 
 
@@ -257,7 +368,7 @@ print.clara_ancova <- function(x, ...) {
 #' reta, pontilhada, com a inclinação livre: é o paralelismo, um pressuposto
 #' da ANCOVA, visto no gráfico.
 #'
-#' @param resultado o que comparar_medias() devolveu com covariavel
+#' @param resultado o que comparar_medias_ajustadas() devolveu
 #' @param rotulo_resposta texto do eixo y; sem ele, vai o da análise
 #' @param rotulo_covariavel texto do eixo x; sem ele, vai o da análise
 #' @param rotulo_grupos título da legenda das cores; sem ele, vai o da análise
@@ -285,9 +396,9 @@ print.clara_ancova <- function(x, ...) {
 #' )
 #'
 #' resultado <- tilapias |>
-#'   comparar_medias(resposta   = peso_final,
-#'                   grupos     = racao,
-#'                   covariavel = peso_inicial)
+#'   comparar_medias_ajustadas(resposta   = peso_final,
+#'                             grupos     = racao,
+#'                             covariavel = peso_inicial)
 #'
 #' resultado |>
 #'   grafico_retas_paralelas(rotulo_resposta   = "Peso final (g)",
@@ -314,7 +425,7 @@ grafico_retas_paralelas <- function(resultado,
   # Este gráfico desenha o resultado da ANCOVA.
   conferir_resultado(resultado, "clara_ancova",
                      paste("grafico_retas_paralelas() desenha a ANCOVA: o resultado de",
-                           "comparar_medias() com covariavel."))
+                           "comparar_medias_ajustadas()."))
 
   # Conferimos as escolhas antes de desenhar.
   fonte <- escolher_opcao(fonte, c("sans", "serif"), "fonte")

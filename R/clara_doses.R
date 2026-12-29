@@ -167,7 +167,7 @@ conferir_grau_doses <- function(grau, niveis) {
 #'
 #' **A repetição é a unidade que recebeu a dose.** Se a ração foi sorteada entre tanques, a repetição é o tanque, e não o peixe. Com vários peixes medidos por tanque, escreva `unidade = tanque`: entra na conta a média de cada um.
 #'
-#' **O que não é dose.** Medir os mesmos animais em vários dias não sorteia os dias: são medidas repetidas, de `comparar_medias(individuo = )`. E uma relação entre duas medidas de campo é regressão, de [relacionar_variaveis()] ou [modelar_curva()]. A polinomial de [modelar_curva()] ajusta a mesma curva, mas testa com o resíduo da regressão; aqui, o erro vem das repetições, e por isso se sabe se a curva basta.
+#' **O que não é dose.** Medir os mesmos animais em vários dias não sorteia os dias: são medidas repetidas, de [comparar_medidas_repetidas()]. E uma relação entre duas medidas de campo é regressão, de [relacionar_variaveis()] ou [modelar_curva()]. A polinomial de [modelar_curva()] ajusta a mesma curva, mas testa com o resíduo da regressão; aqui, o erro vem das repetições, e por isso se sabe se a curva basta.
 #'
 #' @param dados a tabela, com uma linha por unidade ou, com unidade =, por subamostra
 #' @param resposta a coluna numérica medida (peso, sobrevivência, conversão...)

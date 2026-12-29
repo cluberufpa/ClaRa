@@ -11,7 +11,7 @@ no_largo <- function(dados, resposta, grupos, individuo) {
 
 test_that("F, Mauchly, épsilon e p corrigido batem com o R comum", {
   r <- esgana_gata_ruido |>
-    comparar_medias(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
+    comparar_medidas_repetidas(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
   largo   <- no_largo(esgana_gata_ruido, "velocidade_mm_s", "ruido_visual", "id_peixe")
   modelo  <- lm(largo ~ 1)
   comum   <- anova(modelo, X = ~ 1, test = "Spherical")
@@ -31,8 +31,8 @@ test_that("F, Mauchly, épsilon e p corrigido batem com o R comum", {
 
 test_that("o F é o do aov() com Error(), e os pares são testes t pareados com Bonferroni", {
   r <- percas |>
-    comparar_medias(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                    individuo = id_peixe, esfericidade = TRUE)
+    comparar_medidas_repetidas(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
+                               individuo = id_peixe, esfericidade = TRUE)
   com_erro <- summary(aov(consumo_o2_mg_kg_h ~ saturacao_ar_pct + Error(id_peixe), data = r$dados))
   expect_equal(r$teste$f, com_erro[[2]][[1]]$`F value`[1])
   expect_equal(r$teste$p, com_erro[[2]][[1]]$`Pr(>F)`[1])
@@ -50,7 +50,7 @@ test_that("o F é o do aov() com Error(), e os pares são testes t pareados com 
 
 test_that("quem não tem todas as medidas sai inteiro e é nomeado", {
   r <- percas |>
-    comparar_medias(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe)
+    comparar_medidas_repetidas(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe)
   expect_equal(r$amostra$individuos, 13)
   expect_equal(r$amostra$individuos_excluidos, 3)
   expect_equal(nrow(r$incompletos), 3)
@@ -63,11 +63,11 @@ test_that("quem não tem todas as medidas sai inteiro e é nomeado", {
 
 test_that("os textos dizem se há correção e alertam quando ela falta", {
   com <- esgana_gata_ruido |>
-    comparar_medias(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe) |>
+    comparar_medidas_repetidas(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe) |>
     escrever_resultados()
   sem <- esgana_gata_ruido |>
-    comparar_medias(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe,
-                    esfericidade = TRUE) |>
+    comparar_medidas_repetidas(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe,
+                               esfericidade = TRUE) |>
     escrever_resultados()
   expect_match(com$teste, "*F*(2,69; 385,05) = 373,70", fixed = TRUE)
   expect_match(com$teste, "Greenhouse-Geisser")
@@ -79,7 +79,7 @@ test_that("os textos dizem se há correção e alertam quando ela falta", {
 
 test_that("o efeito traz o η² parcial e o generalizado", {
   r <- esgana_gata_ruido |>
-    comparar_medias(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
+    comparar_medidas_repetidas(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
   efeito <- medir_efeito(r)
   sq <- r$anova$sq
   expect_equal(efeito$medida, c("η² parcial", "η² generalizado"))
@@ -88,10 +88,10 @@ test_that("o efeito traz o η² parcial e o generalizado", {
 
 test_that("tabelas e figuras funcionam, com e sem a correção", {
   r <- percas |>
-    comparar_medias(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe)
+    comparar_medidas_repetidas(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe)
   s <- percas |>
-    comparar_medias(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe,
-                    esfericidade = TRUE)
+    comparar_medidas_repetidas(resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct, individuo = id_peixe,
+                               esfericidade = TRUE)
   expect_true(is.element("p (G-G)", exibir_teste(r)$col_keys))
   expect_false(is.element("p (G-G)", exibir_teste(s)$col_keys))
   expect_s3_class(exibir_resumo(r), "flextable")
@@ -105,7 +105,7 @@ test_that("tabelas e figuras funcionam, com e sem a correção", {
 test_that("com menos indivíduos que condições, a esfericidade fica sem teste", {
   poucos <- subset(esgana_gata_ruido, is.element(id_peixe, unique(id_peixe)[1:3]))
   r <- poucos |>
-    comparar_medias(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
+    comparar_medidas_repetidas(resposta = velocidade_mm_s, grupos = ruido_visual, individuo = id_peixe)
   expect_true(is.na(r$pressupostos$p[2]))
   expect_match(r$pressupostos$leitura[2], "sem como testar")
   expect_match(escrever_resultados(r)$pressupostos, "pelo Mauchly: sem como testar")
@@ -113,24 +113,19 @@ test_that("com menos indivíduos que condições, a esfericidade fica sem teste"
 
 test_that("os erros dizem o que fazer", {
   repetidas <- rbind(percas, percas[1, ])
-  expect_error(comparar_medias(repetidas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               individuo = id_peixe), "Resuma antes")
+  expect_error(comparar_medidas_repetidas(repetidas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
+                                          individuo = id_peixe), "Resuma antes")
   duas <- subset(percas, saturacao_ar_pct > 60)
-  expect_error(comparar_medias(duas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               individuo = id_peixe), "antes = e depois =")
-  expect_error(comparar_medias(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               individuo = id_peixe, variancias_iguais = TRUE), "variancias_iguais")
-  expect_error(comparar_medias(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               individuo = nao_existe), "Coluna não encontrada")
-  expect_error(comparar_medias(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               individuo = id_peixe, alternativa = "maior"))
-  expect_error(comparar_medias(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
-                               esfericidade = TRUE), "individuo =")
+  expect_error(comparar_medidas_repetidas(duas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
+                                          individuo = id_peixe), "antes = e depois =")
+  expect_error(comparar_medidas_repetidas(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct,
+                                          individuo = nao_existe), "Coluna não encontrada")
+  expect_error(comparar_medidas_repetidas(percas, resposta = consumo_o2_mg_kg_h, grupos = saturacao_ar_pct), "individuo =")
   copia <- data.frame(peixe = rep(1:5, 3), dia = rep(c("a", "b", "c"), each = 5),
                       peso = c(1, 4, 2, 6, 3, 2, 5, 3, 7, 4, 9, 1, 4, 4, 8))
-  expect_error(comparar_medias(copia, resposta = peso, grupos = dia, individuo = peixe),
+  expect_error(comparar_medidas_repetidas(copia, resposta = peso, grupos = dia, individuo = peixe),
                "mesmo valor em todos")
   copia$peixe <- 1:15
-  expect_error(comparar_medias(copia, resposta = peso, grupos = dia, individuo = peixe),
+  expect_error(comparar_medidas_repetidas(copia, resposta = peso, grupos = dia, individuo = peixe),
                "pelo menos 3 indivíduos")
 })

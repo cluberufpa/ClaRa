@@ -74,7 +74,7 @@ Analisa um experimento de um fator com níveis numéricos: doses de um aditivo, 
 
 \strong{A repetição é a unidade que recebeu a dose.} Se a ração foi sorteada entre tanques, a repetição é o tanque, e não o peixe. Com vários peixes medidos por tanque, escreva \code{unidade = tanque}: entra na conta a média de cada um.
 
-\strong{O que não é dose.} Medir os mesmos animais em vários dias não sorteia os dias: são medidas repetidas, de \code{comparar_medias(individuo = )}. E uma relação entre duas medidas de campo é regressão, de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} ou \code{\link[=modelar_curva]{modelar_curva()}}. A polinomial de \code{\link[=modelar_curva]{modelar_curva()}} ajusta a mesma curva, mas testa com o resíduo da regressão; aqui, o erro vem das repetições, e por isso se sabe se a curva basta.
+\strong{O que não é dose.} Medir os mesmos animais em vários dias não sorteia os dias: são medidas repetidas, de \code{\link[=comparar_medidas_repetidas]{comparar_medidas_repetidas()}}. E uma relação entre duas medidas de campo é regressão, de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} ou \code{\link[=modelar_curva]{modelar_curva()}}. A polinomial de \code{\link[=modelar_curva]{modelar_curva()}} ajusta a mesma curva, mas testa com o resíduo da regressão; aqui, o erro vem das repetições, e por isso se sabe se a curva basta.
 }
 \examples{
 # Sobrevivência de tilápias com 0, 25 e 50\% de Nannochloropsis na ração, em

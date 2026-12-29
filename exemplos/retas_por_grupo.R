@@ -75,9 +75,9 @@ grafico_bico
 
 # Com retas paralelas, a ANCOVA compara as espécies com a massa no mesmo valor.
 pinguins |>
-  comparar_medias(resposta   = comprimento_bico_mm,
-                  grupos     = especie,
-                  covariavel = massa_g)
+  comparar_medias_ajustadas(resposta   = comprimento_bico_mm,
+                            grupos     = especie,
+                            covariavel = massa_g)
 
 # 4. Uma reta só: abalones -------------------------------------------------
 concha <- abalones |>

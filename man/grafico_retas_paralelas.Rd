@@ -20,7 +20,7 @@ grafico_retas_paralelas(
 )
 }
 \arguments{
-\item{resultado}{o que comparar_medias() devolveu com covariavel}
+\item{resultado}{o que comparar_medias_ajustadas() devolveu}
 
 \item{rotulo_resposta}{texto do eixo y; sem ele, vai o da análise}
 
@@ -73,9 +73,9 @@ tilapias <- data.frame(
 )
 
 resultado <- tilapias |>
-  comparar_medias(resposta   = peso_final,
-                  grupos     = racao,
-                  covariavel = peso_inicial)
+  comparar_medias_ajustadas(resposta   = peso_final,
+                            grupos     = racao,
+                            covariavel = peso_inicial)
 
 resultado |>
   grafico_retas_paralelas(rotulo_resposta   = "Peso final (g)",

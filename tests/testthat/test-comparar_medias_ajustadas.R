@@ -1,4 +1,4 @@
-# comparar_medias() com covariavel: a ANCOVA. Os números são conferidos
+# comparar_medias_ajustadas(): a ANCOVA. Os números são conferidos
 # contra o lm(), o car::Anova() (Tipo II) e o emmeans.
 
 # Peso final de tilápias com três rações, com o peso inicial como
@@ -25,8 +25,8 @@ dados_sem_paralelismo <- function() {
 }
 
 ancova_tilapias <- function() {
-  comparar_medias(dados_tilapias(), resposta = peso_final, grupos = racao,
-                  covariavel = peso_inicial)
+  comparar_medias_ajustadas(dados_tilapias(), resposta = peso_final, grupos = racao,
+                            covariavel = peso_inicial)
 }
 
 # A análise -------------------------------------------------------------------
@@ -68,7 +68,7 @@ test_that("as médias ajustadas e o Tukey são os do emmeans", {
 
 test_that("o paralelismo é o teste da interação covariável × grupos", {
   d <- dados_sem_paralelismo()
-  resultado <- comparar_medias(d, resposta = y, grupos = grupo, covariavel = x)
+  resultado <- comparar_medias_ajustadas(d, resposta = y, grupos = grupo, covariavel = x)
   d$grupo <- factor(d$grupo)
   referencia <- stats::anova(stats::lm(y ~ x + grupo, data = d),
                              stats::lm(y ~ x * grupo, data = d))
@@ -84,8 +84,8 @@ test_that("o paralelismo é o teste da interação covariável × grupos", {
 test_that("a receita copiada dá o mesmo resultado", {
   d     <- dados_tilapias()
   saida <- capture.output(
-    resultado <- comparar_medias(d, resposta = peso_final, grupos = racao,
-                                 covariavel = peso_inicial, mostrar_codigo = TRUE)
+    resultado <- comparar_medias_ajustadas(d, resposta = peso_final, grupos = racao,
+                                           covariavel = peso_inicial, mostrar_codigo = TRUE)
   )
   copia <- rodar_receita_copiada(receita_mostrada(saida), list(d = d))
 
@@ -98,10 +98,10 @@ test_that("a receita copiada dá o mesmo resultado", {
 # As funções para qualquer análise ----------------------------------------------
 
 test_that("efeito, textos, tabelas e gráficos servem à ANCOVA", {
-  resultado <- comparar_medias(dados_tilapias(), resposta = peso_final, grupos = racao,
-                               covariavel = peso_inicial,
-                               rotulo_resposta = "Peso final (g)", rotulo_grupos = "Ração",
-                               rotulo_covariavel = "Peso inicial (g)")
+  resultado <- comparar_medias_ajustadas(dados_tilapias(), resposta = peso_final, grupos = racao,
+                                         covariavel = peso_inicial,
+                                         rotulo_resposta = "Peso final (g)", rotulo_grupos = "Ração",
+                                         rotulo_covariavel = "Peso inicial (g)")
 
   efeito <- medir_efeito(resultado)
   expect_equal(efeito$medida, c("η² parcial", "ω² parcial"))
@@ -134,17 +134,13 @@ test_that("efeito, textos, tabelas e gráficos servem à ANCOVA", {
 
 test_that("as mensagens explicam o que não combina com a covariável", {
   d <- dados_tilapias()
-  expect_error(comparar_medias(d, peso_final, racao, covariavel = racao),
+  expect_error(comparar_medias_ajustadas(d, peso_final, racao, covariavel = racao),
                "coluna própria")
-  expect_error(comparar_medias(d, peso_final, racao, covariavel = peso),
+  expect_error(comparar_medias_ajustadas(d, peso_final, racao, covariavel = peso),
                "não encontrada")
   d$lote <- rep(c("L1", "L2"), 9)
-  expect_error(comparar_medias(d, peso_final, racao, covariavel = lote), "numérica")
-  expect_error(comparar_medias(d, peso_final, racao, covariavel = peso_inicial, blocos = lote),
-               "sem controle local")
-  expect_error(comparar_medias(d, peso_final, racao, covariavel = peso_inicial,
-                               variancias_iguais = FALSE),
-               "não há versão de Welch")
+  expect_error(comparar_medias_ajustadas(d, peso_final, racao, covariavel = lote), "numérica")
+  expect_error(comparar_medias_ajustadas(d, peso_final, racao), "covariavel =")
   expect_error(grafico_retas_paralelas(comparar_medias(d, peso_final, racao)),
                "a figura é grafico_medias")
 })

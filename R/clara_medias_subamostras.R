@@ -72,7 +72,7 @@ conferir_unidade <- function(dados, coluna_resposta, coluna_grupos, coluna_unida
              if (length(em_varios) > 3) "...", "). Se são unidades diferentes com o mesmo ",
              "código, como o tanque 1 de cada tratamento, crie um código único, com ",
              "mutate() e paste(). Se a mesma unidade recebeu todos os grupos, a análise é ",
-             "outra: blocos = (DBC) ou individuo = (medidas repetidas)."),
+             "outra: blocos = (DBC) ou comparar_medidas_repetidas()."),
     ncol(vezes) < 2 ~
       "A comparação precisa de pelo menos dois grupos com dados.",
     length(sozinhos) > 0 ~

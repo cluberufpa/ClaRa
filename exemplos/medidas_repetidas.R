@@ -26,13 +26,13 @@ tilapias <- carregar_dados("tilapia_sensorial")
 # individuo diz de quem é cada medida. esfericidade = FALSE corrige os graus
 # de liberdade por Greenhouse-Geisser; é a escolha que nunca faz mal.
 velocidade <- peixes |>
-  comparar_medias(resposta        = velocidade_mm_s,
-                  grupos          = ruido_visual,
-                  individuo       = id_peixe,
-                  esfericidade    = FALSE,
-                  rotulo_resposta = "Velocidade (mm/s)",
-                  rotulo_grupos   = "Ruído visual",
-                  confianca       = 0.95)
+  comparar_medidas_repetidas(resposta        = velocidade_mm_s,
+                             grupos          = ruido_visual,
+                             individuo       = id_peixe,
+                             esfericidade    = FALSE,
+                             rotulo_resposta = "Velocidade (mm/s)",
+                             rotulo_grupos   = "Ruído visual",
+                             confianca       = 0.95)
 
 velocidade
 
@@ -71,12 +71,12 @@ consumo <- percas |>
   filter(grupo == "Aquecimento agudo a 23 °C",
          saturacao_ar_pct == 30 | saturacao_ar_pct == 50 |
            saturacao_ar_pct == 70 | saturacao_ar_pct == 90) |>
-  comparar_medias(resposta        = consumo_o2_mg_kg_h,
-                  grupos          = saturacao_ar_pct,
-                  individuo       = id_peixe,
-                  esfericidade    = TRUE,
-                  rotulo_resposta = "Consumo de oxigênio (mg/kg/h)",
-                  rotulo_grupos   = "Saturação do ar (%)")
+  comparar_medidas_repetidas(resposta        = consumo_o2_mg_kg_h,
+                             grupos          = saturacao_ar_pct,
+                             individuo       = id_peixe,
+                             esfericidade    = TRUE,
+                             rotulo_resposta = "Consumo de oxigênio (mg/kg/h)",
+                             rotulo_grupos   = "Saturação do ar (%)")
 
 consumo
 

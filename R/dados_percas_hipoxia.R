@@ -24,7 +24,7 @@
 #' Não atribuir os NA ou a interrupção do protocolo a uma causa específica.
 #' Curvas com platô são possibilidades exploratórias; não impor
 #' Michaelis-Menten nem chamar um limiar ajustado de PCrit do artigo.
-#' Dentro de um grupo, comparar_medias() com individuo = id_peixe compara as saturações; o efeito do grupo e o do tempo juntos pedem um modelo misto.
+#' Dentro de um grupo, comparar_medidas_repetidas() compara as saturações; o efeito do grupo e o do tempo juntos pedem um modelo misto.
 #'
 #' @section Adaptações:
 #' Selecionada a aba Hyp. Prot. - RMR, com todas as 449 linhas na ordem
