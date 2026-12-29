@@ -895,7 +895,7 @@ Com três ou mais grupos e `variancias_iguais = FALSE`, a análise anotada é
 - Pressuposto: Shapiro em cada grupo, como no t de Welch; sem Levene.
 - Games-Howell escrito em dplyr na receita (`cross_join`, `qtukey`,
   `ptukey`), como o Dunn; confere com `rstatix::games_howell_test()`.
-  Letras com `vec2mat()` e `multcompLetters()`, maior média leva "a".
+  Letras com a matriz dos p e `multcompLetters()`, maior média leva "a".
 - `medir_efeito()`: ω² aproximado com `F_to_omega2()` (IC bilateral),
   igual à CatalyseR; o η² clássico não entra.
 - Textos: F com os gl separados por ";" (o segundo tem vírgula decimal);
@@ -940,8 +940,8 @@ textos <- resultado |> escrever_resultados()
 - O Dunn é escrito em dplyr na própria receita (postos, correção de empates,
   z, `p.adjust(method = "holm")`), sem pacote novo; os z e os p conferem com
   `FSA::dunnTest()` e `dunn.test::dunn.test()`. Os pares saem na ordem do
-  Tukey (`B-A`).
-- Letras: `vec2mat()` e `multcompLetters()` com a matriz ordenada pela
+  Tukey (`B - A`).
+- Letras: `multcompLetters()` com a matriz dos p ordenada pela
   mediana, para a maior mediana levar "a". Com dois grupos, a regra do
   teste t.
 - Mann-Whitney: `exact` é decidido na receita (exato sem empates e com menos
@@ -1109,11 +1109,11 @@ abaixo no analise.R; o R aparece apenas sob demanda, com `mostrar_codigo = TRUE`
 
 ## Limitações conhecidas
 
-- Nomes de coluna com espaço ou símbolo (`Peso (g)`) quebram `TukeyHSD()` e
-  `multcompLetters4()`. A ClaRa recusa esses nomes com mensagem amigável e
+- Nomes de coluna com espaço ou símbolo (`Peso (g)`) quebram `TukeyHSD()`. A ClaRa recusa esses nomes com mensagem amigável e
   pede `rename()` no preparo. Acentos (`ração`) funcionam.
-- Hífen no nome de um grupo atrapalha as letras (Tukey e Dunn); também é
-  recusado.
+- Hífen no nome de um grupo é aceito desde a v0.45.0: as letras saem de uma
+  matriz de p feita na receita, e não do texto "B-A". Só o traço entre espaços
+  ("A - 1") é recusado, porque separa os dois grupos em `$pares$comparacao`.
 - ~~`executar_receita()` carrega os pacotes com `library()`~~: resolvido
   na v0.9.0 (decisão K). A receita enxerga os pacotes por um ambiente
   próprio (`ambiente_com_pacotes()`, na ordem de `pacotes_*`, o último

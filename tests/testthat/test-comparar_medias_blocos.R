@@ -45,7 +45,7 @@ test_that("com blocos, a ANOVA dá os números do aov() com o bloco antes", {
 
   # Completo, o Tukey das médias do modelo é o do TukeyHSD(), par a par.
   tukey <- TukeyHSD(modelo, which = "racao")$racao
-  pares <- resultado$pares[match(rownames(tukey), resultado$pares$comparacao), ]
+  pares <- resultado$pares[match(rownames(tukey), sub(" - ", "-", resultado$pares$comparacao)), ]
   expect_equal(pares$p_ajustado, unname(tukey[, "p adj"]))
   expect_equal(pares$diferenca, unname(tukey[, "diff"]))
   expect_equal(pares$ic_inf, unname(tukey[, "lwr"]))
@@ -61,7 +61,7 @@ test_that("com parcela perdida, o Tukey compara as médias do modelo e a frase a
     pairs(adjust = "tukey", reverse = TRUE) |>
     as.data.frame()
   expect_false(resultado$amostra$equilibrado)
-  expect_equal(resultado$pares$comparacao, sub(" - ", "-", as.character(referencia$contrast)))
+  expect_equal(resultado$pares$comparacao, as.character(referencia$contrast))
   expect_equal(resultado$pares$diferenca, referencia$estimate)
   expect_equal(resultado$pares$p_ajustado, referencia$p.value)
   expect_match(escrever_resultados(resultado)$comparacoes, "médias ajustadas pelo modelo")

@@ -113,7 +113,7 @@ test_that("os dados que não permitem uma reta por grupo são explicados", {
   expect_error(tentar(transform(base, g = "a")), "pelo menos dois grupos")
   expect_error(tentar(transform(base, g = c("a", "a", "a", "a", "b", "b"))), "pelo menos 3")
   expect_error(tentar(transform(base, x = c(1, 1, 1, 4, 5, 6))), "um valor só do preditor")
-  expect_error(tentar(transform(base, g = rep(c("a-1", "b"), each = 3))), "hífen")
+  expect_error(tentar(transform(base, g = rep(c("a - 1", "b"), each = 3))), "traço entre espaços")
   expect_error(relacionar_variaveis(base, resposta = y, preditor = x, grupos = x), "coluna própria")
   expect_error(relacionar_variaveis(base, resposta = y, preditor = x, grupos = sexo), "não encontrada")
   expect_error(relacionar_variaveis(base, resposta = y, preditor = x, rotulo_grupos = "G"), "grupos =")

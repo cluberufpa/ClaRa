@@ -433,12 +433,14 @@ pressupostos <- tibble(
   ))
 
 # 5. Tukey: todos os pares de grupos, com p ajustado.
-tukey <- TukeyHSD(modelo, conf.level = <<CONFIANCA>>)
+#    Em \"B - A\", a média de B menos a de A.
+niveis <- levels(dados_analise$<<GRUPOS>>)
+dupla  <- combn(niveis, 2)
 
-pares <- tukey |>
+pares <- TukeyHSD(modelo, conf.level = <<CONFIANCA>>) |>
   tidy() |>
   transmute(
-    comparacao = contrast,
+    comparacao = paste(dupla[2, ], \"-\", dupla[1, ]),
     diferenca  = estimate,
     ic_inf     = conf.low,
     ic_sup     = conf.high,
@@ -446,7 +448,12 @@ pares <- tukey |>
   )
 
 # 6. Letras: grupos com a mesma letra não diferiram. A maior média leva \"a\".
-letras <- multcompLetters4(modelo, tukey, threshold = <<ALFA>>)$<<GRUPOS>>$Letters
+#    As letras saem da matriz dos p, com os grupos da maior para a menor média.
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
+ordem  <- resumo |> arrange(desc(media)) |> pull(<<GRUPOS>>) |> as.character()
+letras <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 
 resumo <- resumo |>
   mutate(letra = letras[as.character(<<GRUPOS>>)])
@@ -525,7 +532,7 @@ pressupostos <- dados_analise |>
 # 5. Games-Howell: cada par de grupos, como no Tukey, mas com o erro e os
 #    graus de liberdade do próprio par, porque as variâncias diferem. A
 #    amplitude studentizada (qtukey, ptukey) já ajusta os p para as várias
-#    comparações. Em \"B-A\", a média de B menos a de A, na ordem do Tukey.
+#    comparações. Em \"B - A\", a média de B menos a de A, na ordem do Tukey.
 k <- nrow(resumo)
 
 pares <- cross_join(resumo, resumo, suffix = c(\"_1\", \"_2\")) |>
@@ -539,7 +546,7 @@ pares <- cross_join(resumo, resumo, suffix = c(\"_1\", \"_2\")) |>
     margem = qtukey(<<CONFIANCA>>, nmeans = k, df = gl) * erro / sqrt(2)
   ) |>
   transmute(
-    comparacao = paste(<<GRUPOS>>_1, <<GRUPOS>>_2, sep = \"-\"),
+    comparacao = paste(<<GRUPOS>>_1, \"-\", <<GRUPOS>>_2),
     diferenca  = media_1 - media_2,
     ic_inf     = diferenca - margem,
     ic_sup     = diferenca + margem,
@@ -548,7 +555,10 @@ pares <- cross_join(resumo, resumo, suffix = c(\"_1\", \"_2\")) |>
   )
 
 # 6. Letras: grupos com a mesma letra não diferiram. A maior média leva \"a\".
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+niveis   <- levels(dados_analise$<<GRUPOS>>)
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(media)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 
@@ -607,7 +617,7 @@ teste_t <- t.test(<<RESPOSTA>> ~ <<GRUPOS>>,
 teste <- teste_t |>
   tidy() |>
   transmute(
-    comparacao = paste(levels(dados_analise$<<GRUPOS>>), collapse = \"-\"),
+    comparacao = paste(levels(dados_analise$<<GRUPOS>>), collapse = \" - \"),
     diferenca  = estimate,
     ic_inf     = conf.low,
     ic_sup     = conf.high,
@@ -1502,7 +1512,7 @@ texto_efeito <- str_glue(
 # 6. Tukey: quais pares de grupos diferiram.
 diferentes <- pares |>
   filter(p_ajustado < alfa) |>
-  mutate(frase = paste0(str_replace(comparacao, \"-\", \" e \"),
+  mutate(frase = paste0(str_replace(comparacao, \" - \", \" e \"),
                         \" (\", texto_p(p_ajustado), \")\"))
 texto_comparacoes <- case_when(
   linha_f$p >= alfa ~
@@ -1539,8 +1549,8 @@ grupo_destaque <- case_when(
 )
 media_destaque <- resumo$media[nomes_grupos == grupo_destaque]
 outros <- pares |>
-  mutate(grupo_1 = str_remove(comparacao, \"-.*$\"),
-         grupo_2 = str_remove(comparacao, \"^[^-]*-\")) |>
+  mutate(grupo_1 = str_remove(comparacao, \" - .*$\"),
+         grupo_2 = str_remove(comparacao, \"^.*? - \")) |>
   filter(grupo_1 == grupo_destaque | grupo_2 == grupo_destaque) |>
   mutate(outro = if_else(grupo_1 == grupo_destaque, grupo_2, grupo_1)) |>
   left_join(tibble(outro = nomes_grupos, media = resumo$media), by = \"outro\") |>
@@ -1754,7 +1764,7 @@ texto_efeito <- str_glue(
 #    observações num grupo, o teste fica menos confiável: avisamos.
 diferentes <- pares |>
   filter(p_ajustado < alfa) |>
-  mutate(frase = paste0(str_replace(comparacao, \"-\", \" e \"),
+  mutate(frase = paste0(str_replace(comparacao, \" - \", \" e \"),
                         \" (\", texto_p(p_ajustado), \")\"))
 pequenos <- as.character(resumo$<<GRUPOS>>[resumo$n < 6])
 aviso_pequenos <- case_when(
@@ -1800,8 +1810,8 @@ grupo_destaque <- case_when(
 )
 media_destaque <- resumo$media[nomes_grupos == grupo_destaque]
 outros <- pares |>
-  mutate(grupo_1 = str_remove(comparacao, \"-.*$\"),
-         grupo_2 = str_remove(comparacao, \"^[^-]*-\")) |>
+  mutate(grupo_1 = str_remove(comparacao, \" - .*$\"),
+         grupo_2 = str_remove(comparacao, \"^.*? - \")) |>
   filter(grupo_1 == grupo_destaque | grupo_2 == grupo_destaque) |>
   mutate(outro = if_else(grupo_1 == grupo_destaque, grupo_2, grupo_1)) |>
   left_join(tibble(outro = nomes_grupos, media = resumo$media), by = \"outro\") |>

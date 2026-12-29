@@ -50,8 +50,8 @@ conferir_grupos_reta <- function(dados, coluna_resposta, coluna_preditor, coluna
     length(unique(grupos)) < 2 ~
       paste("As retas por grupo precisam de pelo menos dois grupos com dados.",
             "Para uma reta só, retire grupos =."),
-    any(grepl("-", grupos, fixed = TRUE)) ~
-      "Há hífen no nome de um grupo; ele atrapalha as letras das comparações. Renomeie os grupos.",
+    any(grepl(" - ", grupos, fixed = TRUE)) ~
+      "Há um traço entre espaços no nome de um grupo, como em \"A - 1\"; ele se confunde com a comparação de dois grupos. Escreva \"A-1\" ou renomeie.",
     any(poucos) ~
       paste0("Cada grupo precisa de pelo menos 3 observações com resposta e preditor. ",
              "Com menos: ", quais(poucos), "."),

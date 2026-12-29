@@ -279,10 +279,13 @@ pressupostos <- tibble(
   ))
 
 # 9. Tukey: todos os pares de grupos, com as médias por unidade.
+niveis <- levels(dados_analise$<<GRUPOS>>)
+dupla  <- combn(niveis, 2)
+
 pares <- TukeyHSD(modelo, conf.level = <<CONFIANCA>>) |>
   tidy() |>
   transmute(
-    comparacao = contrast,
+    comparacao = paste(dupla[2, ], \"-\", dupla[1, ]),
     diferenca  = estimate,
     ic_inf     = conf.low,
     ic_sup     = conf.high,
@@ -290,7 +293,9 @@ pares <- TukeyHSD(modelo, conf.level = <<CONFIANCA>>) |>
   )
 
 # 10. Letras: grupos com a mesma letra não diferiram. A maior média leva \"a\".
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(media)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 

@@ -40,7 +40,7 @@ test_that("o F é o do aov() com Error(), e os pares são testes t pareados com 
 
   largo <- no_largo(percas, "consumo_o2_mg_kg_h", "saturacao_ar_pct", "id_peixe")
   par   <- t.test(largo[, "90"], largo[, "50"], paired = TRUE, conf.level = 1 - 0.05 / 6)
-  linha <- r$pares[r$pares$comparacao == "90-50", ]
+  linha <- r$pares[r$pares$comparacao == "90 - 50", ]
   expect_equal(linha$p_ajustado, min(1, 6 * par$p.value))
   expect_equal(c(linha$ic_inf, linha$ic_sup), as.numeric(par$conf.int))
 

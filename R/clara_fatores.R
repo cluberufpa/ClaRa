@@ -162,8 +162,8 @@ comparar_fatores <- function(dados,
   if (identical(coluna_a, coluna_b)) {
     stop("fator_a e fator_b precisam ser colunas diferentes.", call. = FALSE)
   }
-  conferir_colunas(dados, coluna_resposta, coluna_a, aceita_hifen = TRUE)
-  conferir_colunas(dados, coluna_resposta, coluna_b, aceita_hifen = TRUE)
+  conferir_colunas(dados, coluna_resposta, coluna_a, aceita_traco = TRUE)
+  conferir_colunas(dados, coluna_resposta, coluna_b, aceita_traco = TRUE)
   conferir_rotulo(rotulo_resposta, "rotulo_resposta")
   conferir_rotulo(rotulo_fator_a, "rotulo_fator_a")
   conferir_rotulo(rotulo_fator_b, "rotulo_fator_b")

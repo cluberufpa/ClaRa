@@ -219,13 +219,16 @@ pressupostos <- tibble(
 #    isto é, já sem a variação entre <<OS_CONTROLES>>. No experimento
 #    completo, elas são as médias simples e o resultado é o do TukeyHSD();
 #    se faltou parcela, só as médias do modelo comparam os grupos de forma
-#    justa. reverse = TRUE escreve cada par como no TukeyHSD(): B-A é B menos A.
+#    justa. reverse = TRUE escreve cada par como no TukeyHSD(): B - A é B menos A.
+niveis <- levels(dados_analise$<<GRUPOS>>)
+dupla  <- which(upper.tri(diag(length(niveis))), arr.ind = TRUE)
+
 pares <- emmeans(modelo, specs = \"<<GRUPOS>>\") |>
   pairs(adjust = \"tukey\", reverse = TRUE) |>
   summary(infer = TRUE, level = <<CONFIANCA>>) |>
   as_tibble() |>
   transmute(
-    comparacao = sub(\" - \", \"-\", contrast),
+    comparacao = paste(niveis[dupla[, \"col\"]], \"-\", niveis[dupla[, \"row\"]]),
     diferenca  = estimate,
     ic_inf     = lower.CL,
     ic_sup     = upper.CL,
@@ -234,7 +237,9 @@ pares <- emmeans(modelo, specs = \"<<GRUPOS>>\") |>
 
 # 6. Letras: grupos com a mesma letra não diferiram. A maior média leva \"a\".
 #    As letras saem dos p do Tukey, com os grupos da maior para a menor média.
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[upper.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[lower.tri(matriz_p)] <- t(matriz_p)[lower.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(media)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 

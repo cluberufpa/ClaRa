@@ -137,13 +137,13 @@ pressupostos <- tibble(
 #    padrão vem dos postos dentro dos indivíduos, já com os empates.
 erro <- sqrt(2 * sum((postos$posto - (k + 1) / 2)^2) / (individuos^2 * (k - 1)))
 
-# Todos os pares, na ordem do Tukey: em \"B-A\", o posto médio de B menos o de A.
+# Todos os pares, na ordem do Tukey: em \"B - A\", o posto médio de B menos o de A.
 postos_medios <- resumo |> select(<<GRUPOS>>, posto_medio)
 pares <- cross_join(postos_medios, postos_medios, suffix = c(\"_1\", \"_2\")) |>
   filter(as.integer(<<GRUPOS>>_1) > as.integer(<<GRUPOS>>_2)) |>
   arrange(<<GRUPOS>>_2, <<GRUPOS>>_1) |>
   transmute(
-    comparacao       = paste(<<GRUPOS>>_1, <<GRUPOS>>_2, sep = \"-\"),
+    comparacao       = paste(<<GRUPOS>>_1, \"-\", <<GRUPOS>>_2),
     diferenca_postos = posto_medio_1 - posto_medio_2,
     z                = diferenca_postos / erro,
     p                = 2 * pnorm(-abs(z)),
@@ -152,7 +152,10 @@ pares <- cross_join(postos_medios, postos_medios, suffix = c(\"_1\", \"_2\")) |>
 
 # 6. Letras: condições com a mesma letra não diferiram. O maior posto médio
 #    leva \"a\" (as medianas podem empatar mesmo quando os postos diferem).
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+niveis   <- levels(dados_analise$<<GRUPOS>>)
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(posto_medio)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 
@@ -247,7 +250,7 @@ texto_efeito <- str_glue(
 # 6. Os pares: quais condições diferiram.
 diferentes <- <<RESULTADO>>$pares |>
   filter(p_ajustado < alfa) |>
-  mutate(frase = paste0(str_replace(comparacao, \"-\", \" e \"),
+  mutate(frase = paste0(str_replace(comparacao, \" - \", \" e \"),
                         \" (\", texto_p(p_ajustado), \")\"))
 pos_teste <- \"Pela comparação dos postos médios (teste de Dunn para medidas repetidas, *p* ajustado por <<NOME_AJUSTE>>)\"
 texto_comparacoes <- case_when(

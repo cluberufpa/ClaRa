@@ -189,9 +189,9 @@ versao_da_clara <- function() {
 # nomes, preencher a receita, mostrá-la e rodá-la.
 
 # Confere, antes da análise, se as colunas existem e servem para comparar. O
-# hífen no nome de um grupo confunde as letras quando elas saem de "B-A"; no
-# fatorial, elas saem de uma matriz, e ele não atrapalha.
-conferir_colunas <- function(dados, coluna_resposta, coluna_grupos, aceita_hifen = FALSE) {
+# traço entre espaços separa os dois grupos de uma comparação ("B - A"); dentro
+# do nome de um grupo, ele a deixaria ambígua. O fatorial o aceita.
+conferir_colunas <- function(dados, coluna_resposta, coluna_grupos, aceita_traco = FALSE) {
   colunas_que_faltam <- setdiff(c(coluna_resposta, coluna_grupos), names(dados))
   nomes_com_simbolos <- make.names(c(coluna_resposta, coluna_grupos)) !=
     c(coluna_resposta, coluna_grupos)
@@ -206,8 +206,8 @@ conferir_colunas <- function(dados, coluna_resposta, coluna_grupos, aceita_hifen
       "Use nomes de coluna sem espaços nem símbolos, como peso_g. Renomeie com rename().",
     !is.numeric(dados[[coluna_resposta]]) ~
       "A resposta precisa ser numérica. Confira o tipo da coluna no preparo.",
-    !aceita_hifen && any(grepl("-", dados[[coluna_grupos]], fixed = TRUE)) ~
-      "Há hífen no nome de um grupo; ele atrapalha as letras das comparações. Renomeie os grupos.",
+    !aceita_traco && any(grepl(" - ", dados[[coluna_grupos]], fixed = TRUE)) ~
+      "Há um traço entre espaços no nome de um grupo, como em \"A - 1\"; ele se confunde com a comparação de dois grupos. Escreva \"A-1\" ou renomeie.",
     dplyr::n_distinct(dados[[coluna_grupos]], na.rm = TRUE) < 2 ~
       "A comparação precisa de pelo menos dois grupos com dados.",
     any(table(grupos_com_resposta) < 3) ~
@@ -575,14 +575,6 @@ mostrar_receita <- function(receita, pacotes = character()) {
   cat("\n# --------------------------------------------------------------\n\n")
 }
 
-# Roda a receita num espaço próprio, onde os objetos têm os nomes do aluno.
-# Assim, o código mostrado e o código executado são o mesmo texto. Quando a
-# receita repete o código que o aluno escreveu (resultado$resumo), ela roda
-# a partir do lugar de onde a função foi chamada, para achar os objetos dele.
-# Os pacotes da receita não são carregados com library(): ela os enxerga por
-# um ambiente próprio, e o caminho de busca do aluno não muda. A semente
-# aleatória do aluno é guardada e devolvida, mesmo que a receita use
-# set.seed().
 executar_receita <- function(receita, objetos, pacotes, mostrar_codigo,
                              ambiente_do_aluno = globalenv()) {
   if (mostrar_codigo) mostrar_receita(receita, pacotes)

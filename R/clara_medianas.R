@@ -326,12 +326,12 @@ postos_medios <- postos |>
   group_by(<<GRUPOS>>) |>
   summarise(n = n(), posto_medio = mean(posto))
 
-# Todos os pares, na ordem do Tukey: em \"B-A\", o posto médio de B menos o de A.
+# Todos os pares, na ordem do Tukey: em \"B - A\", o posto médio de B menos o de A.
 pares <- cross_join(postos_medios, postos_medios, suffix = c(\"_1\", \"_2\")) |>
   filter(as.integer(<<GRUPOS>>_1) > as.integer(<<GRUPOS>>_2)) |>
   arrange(<<GRUPOS>>_2, <<GRUPOS>>_1) |>
   transmute(
-    comparacao       = paste(<<GRUPOS>>_1, <<GRUPOS>>_2, sep = \"-\"),
+    comparacao       = paste(<<GRUPOS>>_1, \"-\", <<GRUPOS>>_2),
     diferenca_postos = posto_medio_1 - posto_medio_2,
     z                = diferenca_postos / sqrt(variancia * (1 / n_1 + 1 / n_2)),
     p                = 2 * pnorm(-abs(z)),
@@ -339,7 +339,10 @@ pares <- cross_join(postos_medios, postos_medios, suffix = c(\"_1\", \"_2\")) |>
   )
 
 # 6. Letras: grupos com a mesma letra não diferiram. A maior mediana leva \"a\".
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+niveis   <- levels(dados_analise$<<GRUPOS>>)
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(mediana)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 
@@ -378,7 +381,7 @@ mann_whitney <- wilcox.test(<<RESPOSTA>> ~ <<GRUPOS>>,
 teste <- mann_whitney |>
   tidy() |>
   transmute(
-    comparacao   = paste(levels(dados_analise$<<GRUPOS>>), collapse = \"-\"),
+    comparacao   = paste(levels(dados_analise$<<GRUPOS>>), collapse = \" - \"),
     deslocamento = estimate,
     ic_inf       = conf.low,
     ic_sup       = conf.high,
@@ -772,7 +775,7 @@ texto_efeito <- str_glue(
 # 10. Dunn: quais pares de grupos diferiram.
 diferentes <- <<RESULTADO>>$pares |>
   filter(p_ajustado < alfa) |>
-  mutate(frase = paste0(str_replace(comparacao, \"-\", \" e \"),
+  mutate(frase = paste0(str_replace(comparacao, \" - \", \" e \"),
                         \" (\", texto_p(p_ajustado), \")\"))
 texto_comparacoes <- case_when(
   teste$p >= alfa ~

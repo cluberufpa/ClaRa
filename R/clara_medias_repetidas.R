@@ -363,7 +363,7 @@ pares <- combinacoes |>
            paired     = TRUE,
            conf.level = 1 - <<ALFA>> / length(combinacoes)) |>
       tidy() |>
-      mutate(comparacao = paste(par[2], par[1], sep = \"-\"))
+      mutate(comparacao = paste(par[2], \"-\", par[1]))
   }) |>
   bind_rows() |>
   transmute(
@@ -377,7 +377,10 @@ pares <- combinacoes |>
   )
 
 # 8. Letras: condições com a mesma letra não diferiram. A maior média leva \"a\".
-matriz_p <- vec2mat(setNames(pares$p_ajustado, pares$comparacao))
+niveis   <- levels(dados_analise$<<GRUPOS>>)
+matriz_p <- matrix(1, length(niveis), length(niveis), dimnames = list(niveis, niveis))
+matriz_p[lower.tri(matriz_p)] <- pares$p_ajustado
+matriz_p[upper.tri(matriz_p)] <- t(matriz_p)[upper.tri(matriz_p)]
 ordem    <- resumo |> arrange(desc(media)) |> pull(<<GRUPOS>>) |> as.character()
 letras   <- multcompLetters(matriz_p[ordem, ordem], threshold = <<ALFA>>)$Letters
 
