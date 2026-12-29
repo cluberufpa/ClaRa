@@ -558,6 +558,11 @@ limites_do_f <- function(valor, gl, gl_erro, confianca = <<CONFIANCA>>) {
 # valor vazio (NULL ou sem elementos) fica de fora: a análise não usa aquele marcador.
 preencher_receita <- function(receita, valores) {
   valores <- Filter(length, valores)
+  # O nome da base e o do resultado vêm do aluno: vão marcados, para
+  # resolver_nomes() os distinguir das peças da receita.
+  for (marcador in intersect(c("DADOS", "RESULTADO"), names(valores))) {
+    valores[[marcador]] <- paste0("<<=", valores[[marcador]], "=>>")
+  }
   for (marcador in names(valores)) {
     receita <- gsub(paste0("<<", marcador, ">>"), trimws(valores[[marcador]]),
                     receita, fixed = TRUE)
@@ -575,8 +580,52 @@ mostrar_receita <- function(receita, pacotes = character()) {
   cat("\n# --------------------------------------------------------------\n\n")
 }
 
+# O aluno pode ter chamado o resultado de teste, ou a base de amostra, que são
+# também nomes de peças da receita: a peça tomaria o lugar do objeto dele no
+# meio do código. Nesse caso, a primeira linha guarda o objeto com outro nome.
+resolver_nomes <- function(receita, nomes) {
+  for (nome in nomes) {
+    marcado <- paste0("<<=", nome, "=>>")
+    sem_ele <- gsub(marcado, ".objeto_do_aluno", receita, fixed = TRUE)
+    usado   <- grepl(nome, sem_ele, fixed = TRUE) &&
+      is.element(nome, simbolos_da_receita(parse(text = sem_ele, keep.source = FALSE)))
+    if (usado) {
+      receita <- paste0(
+        "# ", nome, " também é o nome de uma peça deste código; aqui, o seu objeto\n",
+        "# vai com outro nome.\n",
+        nome, "_original <- ", nome, "\n\n",
+        gsub(marcado, paste0(nome, "_original"), receita, fixed = TRUE))
+    } else {
+      receita <- gsub(marcado, nome, receita, fixed = TRUE)
+    }
+  }
+  receita
+}
+
+# Os nomes que a receita usa: objetos, colunas e argumentos das funções dela. O
+# que vem depois de $ é parte de um objeto, e não conta.
+simbolos_da_receita <- function(codigo) {
+  if (is.symbol(codigo)) return(as.character(codigo))
+  if (is.pairlist(codigo)) return(c(names(codigo), unlist(lapply(codigo, simbolos_da_receita))))
+  if (!is.call(codigo) && !is.expression(codigo)) return(character())
+  if (is.call(codigo) && identical(codigo[[1]], as.name("$"))) return(simbolos_da_receita(codigo[[2]]))
+  # A função chamada não conta: um objeto com o nome dela não a esconde.
+  partes <- as.list(codigo)
+  if (is.call(codigo) && is.symbol(codigo[[1]])) partes <- partes[-1]
+  unique(unlist(lapply(partes, simbolos_da_receita)))
+}
+
+# Roda a receita num espaço próprio, onde os objetos têm os nomes do aluno.
+# Assim, o código mostrado e o código executado são o mesmo texto. Quando a
+# receita repete o código que o aluno escreveu (resultado$resumo), ela roda
+# a partir do lugar de onde a função foi chamada, para achar os objetos dele.
+# Os pacotes da receita não são carregados com library(): ela os enxerga por
+# um ambiente próprio, e o caminho de busca do aluno não muda. A semente
+# aleatória do aluno é guardada e devolvida, mesmo que a receita use
+# set.seed().
 executar_receita <- function(receita, objetos, pacotes, mostrar_codigo,
                              ambiente_do_aluno = globalenv()) {
+  receita <- resolver_nomes(receita, names(objetos))
   if (mostrar_codigo) mostrar_receita(receita, pacotes)
   ambiente <- list2env(objetos, parent = ambiente_com_pacotes(pacotes, ambiente_do_aluno))
   withr::with_preserve_seed(
