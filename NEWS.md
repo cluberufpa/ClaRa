@@ -1,3 +1,15 @@
+# clara 0.46.0
+
+Esta é a ClaRa da V1, a versão que a Trilha 1.0.0 usa.
+
+- **Os nomes ficam.** As 47 funções e os argumentos delas não mudam mais de nome durante a V1. O roteiro que você escrever hoje continua valendo.
+- **Os números são os mesmos** da 0.45.1. Nenhuma conta mudou.
+- **Uma função para cada pergunta.** São 20 funções de análise, 15 de gráfico e 12 de apoio. Para ver a lista, rode `ajuda()`.
+- **Três passos servem a quase tudo:** faça a análise, desenhe a figura e peça o texto com `escrever_resultados()`.
+- **O R comum está sempre à vista.** Escreva `mostrar_codigo = TRUE` e veja o código que rodou por baixo.
+- **Há 57 conjuntos de dados para treinar.** Veja a lista em `catalogo_dados` e abra um deles com `carregar_dados("nome")`.
+- **Falta uma informação:** a ficha de `cpue_tubarao` ainda não diz a unidade da CPUE. Escreva só "CPUE" nos seus textos, sem supor a unidade.
+
 # clara 0.45.1
 
 - `grafico_proporcoes()` desenha a resposta com mais de oito categorias. Antes, contava as cores pelos grupos: nove espécies em três países davam erro na figura.
