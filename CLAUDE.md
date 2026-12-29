@@ -220,8 +220,8 @@ completa, para quem abre o repositório.
 |---|---|---|---|
 | Como são os dados, antes do teste? | `descrever_variaveis()` | `grafico_boxplot()`, `grafico_proporcoes()` | nenhum (v0.27.0) |
 | A média difere entre os grupos? | `comparar_medias()` | `grafico_medias()`, `grafico_boxplot()`, `grafico_pares()` | t de Welch ou Student; ANOVA e Tukey; ANOVA de Welch e Games-Howell (`variancias_iguais = FALSE`); t pareado (`antes`, `depois`); subamostras (`unidade`, v0.32.0) |
-| Com a covariável no mesmo valor, a média difere? | `comparar_medias_ajustadas()` | `grafico_retas_paralelas()` | ANCOVA (v0.45.0; antes, `comparar_medias_ajustadas()`) |
-| A média muda entre medidas do mesmo indivíduo? | `comparar_medidas_repetidas()` | `grafico_medias()`, `grafico_pares()` | medidas repetidas (v0.45.0; antes, `comparar_medidas_repetidas()`) |
+| Com a covariável no mesmo valor, a média difere? | `comparar_medias_ajustadas()` | `grafico_retas_paralelas()` | ANCOVA (v0.45.0; antes, `comparar_medias(covariavel = )`) |
+| A média muda entre medidas do mesmo indivíduo? | `comparar_medidas_repetidas()` | `grafico_medias()`, `grafico_pares()` | medidas repetidas (v0.45.0; antes, `comparar_medias(individuo = )`) |
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
