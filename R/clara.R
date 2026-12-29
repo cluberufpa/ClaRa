@@ -31,7 +31,7 @@
 #    clara_multipla.R ........... modelar_resposta(): vários preditores juntos
 #    clara_superficie.R ......... modelar_superficie(), grafico_contornos()
 #    clara_correlacao.R ......... correlacionar(), grafico_dispersao()
-#    clara_contagem.R ......... as contagens: familia =
+#    clara_contagem.R ........... modelar_contagem(): Poisson e binomial negativa
 #    clara_curvas.R ............. modelar_curva(): seis curvas com nome
 #    clara_doses.R .............. modelar_doses(): polinômios ortogonais
 #    clara_tendencia.R .......... modelar_tendencia(): a tendência no tempo

@@ -64,7 +64,7 @@ linear, o quadrático e o cúbico), \code{textos$grau}, \code{textos$falta_de_aj
 não se relata) e \code{textos$tukey}. Em \code{\link[=modelar_tendencia]{modelar_tendencia()}}, \code{textos$periodo},
 \code{textos$mes}, \code{textos$autocorrelacao}, \code{textos$pontos} e \code{textos$caminhos} (o
 que daria ignorar a autocorrelação; é para conferir, e não para o artigo).
-Nas contagens (\verb{familia = }), vêm
+Nas contagens (\code{modelar_contagem()}), vêm
 \code{textos$razao} (a razão de taxas), \code{textos$familia} (por que essa
 família), \code{textos$caminhos} (a conclusão nas duas famílias),
 \code{textos$esforco}, \code{textos$influencia}, a nota da tabela do resumo

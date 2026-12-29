@@ -77,7 +77,7 @@ Com o resultado de \code{\link[=modelar_tendencia]{modelar_tendencia()}}, o eixo
 
 Na regressão múltipla de \code{\link[=modelar_resposta]{modelar_resposta()}}, há um painel por preditor numérico. Cada ponto é a observação sem o efeito dos outros preditores, a linha é o efeito daquele preditor, com os outros na média, e no alto vão o coeficiente e o p. Os preditores de categorias não têm painel: estão na tabela dos coeficientes.
 
-Nas contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com \verb{familia = } e um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
+Nas contagens de \code{\link[=modelar_contagem]{modelar_contagem()}} com um preditor numérico, a linha é a contagem média (ou a taxa) que o modelo estima, e no canto vai a razão de taxas.
 
 Na PCA de \code{\link[=explorar_semelhancas]{explorar_semelhancas()}}, é o mapa das observações: cada eixo é uma componente principal, pontos próximos têm valores parecidos, e as setas mostram para onde cada variável cresce (o \emph{biplot}). O ângulo entre duas setas conta a relação entre as variáveis: juntas, andam juntas; opostas, uma sobe quando a outra desce; em ângulo reto, quase não se relacionam. Os escores vão em desvios padrão de cada componente, e a porcentagem no eixo diz quanto ela pesa: uma distância no eixo de 3\% vale menos que a mesma distância no de 90\%.
 

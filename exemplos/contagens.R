@@ -25,12 +25,12 @@ library(clara)
 recifes <- carregar_dados("recifes_ostras_heatmap")
 
 resultado <- recifes |>
-  relacionar_variaveis(resposta        = riqueza_especies_zona,
-                       preditor        = estacao,
-                       familia         = "poisson",
-                       rotulo_resposta = "Riqueza de espécies",
-                       rotulo_preditor = "Estação",
-                       confianca       = 0.95)
+  modelar_contagem(resposta        = riqueza_especies_zona,
+                   preditor        = estacao,
+                   familia         = "poisson",
+                   rotulo_resposta = "Riqueza de espécies",
+                   rotulo_preditor = "Estação",
+                   confianca       = 0.95)
 
 resultado
 
@@ -52,14 +52,14 @@ grafico_recifes
 molinesias <- carregar_dados("molinesias_parasitos")
 
 parasitos <- molinesias |>
-  relacionar_variaveis(resposta        = parasitos_total_n,
-                       preditor        = especie,
-                       familia         = "binomial_negativa",
-                       ajustar_por     = local,      # desconta o local
-                       rotulo_resposta = "Parasitos por peixe",
-                       rotulo_preditor = "Espécie",
-                       rotulo_ajuste   = "Local",
-                       confianca       = 0.95)
+  modelar_contagem(resposta        = parasitos_total_n,
+                   preditor        = especie,
+                   familia         = "binomial_negativa",
+                   ajustar_por     = local,      # desconta o local
+                   rotulo_resposta = "Parasitos por peixe",
+                   rotulo_preditor = "Espécie",
+                   rotulo_ajuste   = "Local",
+                   confianca       = 0.95)
 
 parasitos
 
@@ -79,16 +79,16 @@ parasitos |>
 larvas <- carregar_dados("larvas_peixes_captura")
 
 captura <- larvas |>
-  relacionar_variaveis(resposta        = numero_larvas,
-                       preditor        = local,
-                       familia         = "binomial_negativa",
-                       esforco         = esforco_h,
-                       ajustar_por     = estacao,
-                       rotulo_resposta = "Larvas",
-                       rotulo_preditor = "Local",
-                       rotulo_esforco  = "hora",
-                       rotulo_ajuste   = "Estação",
-                       confianca       = 0.95)
+  modelar_contagem(resposta        = numero_larvas,
+                   preditor        = local,
+                   familia         = "binomial_negativa",
+                   esforco         = esforco_h,
+                   ajustar_por     = estacao,
+                   rotulo_resposta = "Larvas",
+                   rotulo_preditor = "Local",
+                   rotulo_esforco  = "hora",
+                   rotulo_ajuste   = "Estação",
+                   confianca       = 0.95)
 
 captura
 captura$pares
@@ -104,16 +104,16 @@ grafico_captura
 ovos <- carregar_dados("salvelino_formalina_remocao")
 
 eclosao <- ovos |>
-  relacionar_variaveis(resposta        = ovos_eclodidos,
-                       preditor        = remocao_semanal,
-                       familia         = "binomial_negativa",
-                       esforco         = ovos_iniciais,
-                       ajustar_por     = formalina,
-                       rotulo_resposta = "Ovos eclodidos",
-                       rotulo_preditor = "Remoção semanal",
-                       rotulo_esforco  = "ovo incubado",
-                       rotulo_ajuste   = "Formalina",
-                       confianca       = 0.95)
+  modelar_contagem(resposta        = ovos_eclodidos,
+                   preditor        = remocao_semanal,
+                   familia         = "binomial_negativa",
+                   esforco         = ovos_iniciais,
+                   ajustar_por     = formalina,
+                   rotulo_resposta = "Ovos eclodidos",
+                   rotulo_preditor = "Remoção semanal",
+                   rotulo_esforco  = "ovo incubado",
+                   rotulo_ajuste   = "Formalina",
+                   confianca       = 0.95)
 
 eclosao
 escrever_resultados(eclosao)$alerta

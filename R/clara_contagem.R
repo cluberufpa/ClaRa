@@ -2,8 +2,8 @@
 #  ClaRa: as contagens
 # =============================================================================
 #
-#  A parte de relacionar_variaveis() para uma resposta que é uma contagem
-#  (parasitos num peixe, larvas num arrasto): familia = "poisson" ou
+#  modelar_contagem(), para uma resposta que é uma contagem (parasitos num
+#  peixe, larvas num arrasto): familia = "poisson" ou
 #  "binomial_negativa". Aqui moram a análise, as figuras (grafico_medias() com
 #  categorias, grafico_dispersao() com um preditor numérico), as receitas que
 #  as funções para qualquer análise usam e o relatório no console.
@@ -19,11 +19,78 @@
 # aquicultura. As duas modelam o logaritmo da contagem média, e por isso o
 # efeito é uma multiplicação: a razão de taxas (RT).
 
-# O que relacionar_variaveis() faz quando recebe familia.
-relacionar_a_contagem <- function(dados, nome_dados, coluna_resposta, coluna_preditor,
-                                  familia, coluna_esforco, coluna_ajuste,
-                                  rotulo_resposta, rotulo_preditor, rotulo_esforco,
-                                  rotulo_ajuste, confianca, mostrar_codigo) {
+# modelar_contagem() -----------------------------------------------------------
+#' A contagem muda com o grupo ou com o preditor?
+#'
+#' Uma contagem é um número inteiro, que nunca é negativo: parasitos num peixe, larvas num arrasto, espécies num quadrado. Esta função ajusta uma regressão de contagens. O preditor pode ser numérico ou de categorias. As contagens não têm variância constante nem distribuição normal, e por isso a reta não serve a elas.
+#'
+#' - `familia = "poisson"`: supõe que a variância é igual à média;
+#' - `familia = "binomial_negativa"`: aceita uma variância maior que a média, a regra nas contagens da pesca. Usar o Poisson nesse caso (superdispersão) dá um p pequeno demais.
+#'
+#' A família vai sempre escrita: `$caminhos` mostra as duas lado a lado, e os textos avisam quando a escolhida não serve, mas a ClaRa não escolhe. O efeito é a razão de taxas (RT): por quanto a contagem média se multiplica. Quando o esforço, a área ou o volume muda de uma linha para outra, ele entra em `esforco = `, com o valor medido, e as estimativas saem por unidade de esforço; a resposta continua a ser a contagem bruta, e nunca a CPUE. `ajustar_por = ` desconta o efeito de uma segunda coluna. Para uma proporção com total conhecido (ovos eclodidos entre os incubados), a pergunta é outra: veja [comparar_proporcoes()].
+#'
+#' Se a resposta é uma medida, como o peso, use [comparar_medias()] ou [relacionar_variaveis()]; se só tem dois valores, presença ou ausência, [prever_ocorrencia()].
+#'
+#' @param dados a tabela, com uma linha por observação
+#' @param resposta a coluna com a contagem bruta
+#' @param preditor a coluna que se quer relacionar com a contagem: de categorias (espécie, local) ou numérica (dose, comprimento)
+#' @param familia sempre escrita: "poisson" (variância igual à média) ou "binomial_negativa" (variância maior que a média)
+#' @param esforco a coluna com o esforço, a área ou o volume de cada linha (horas de arrasto, m², litros), maior que zero e sem transformar; sem ela (NULL, o padrão), todas as linhas têm o mesmo esforço
+#' @param ajustar_por uma segunda coluna, numérica ou de categorias, cujo efeito se desconta (local, comprimento)
+#' @param rotulo_resposta como chamar a contagem nos gráficos e nos textos (ex.: "Parasitos por peixe"); sem ele, vai o nome da coluna
+#' @param rotulo_preditor como chamar o preditor nos gráficos e nos textos (ex.: "Espécie"); sem ele, vai o nome da coluna
+#' @param rotulo_esforco a unidade do esforço, no singular, como em "taxa por ..." (ex.: "hora de arrasto")
+#' @param rotulo_ajuste como chamar a coluna de ajustar_por nos textos e nas tabelas; sem ele, vai o nome da coluna
+#' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
+#' @param mostrar_codigo TRUE imprime o código R antes do resultado
+#'
+#' @return Devolve uma lista. Cada parte se abre com $:
+#'
+#' - `resultado$teste`: o teste da razão de verossimilhança de cada termo
+#' - `resultado$coeficientes`: os coeficientes na escala do logaritmo e a razão de taxas, com o intervalo de confiança
+#' - `resultado$resumo`: a contagem média (ou a taxa) estimada em cada categoria, com o intervalo e a letra; com um preditor numérico, no menor valor, na mediana e no maior
+#' - `resultado$pares`: as razões de taxas entre as categorias, duas a duas (Tukey, com três ou mais)
+#' - `resultado$caminhos` e `resultado$familias`: as duas famílias lado a lado e o teste entre elas
+#' - `resultado$pressupostos` e `resultado$zeros`: a dispersão e os zeros, comparados com 1000 sorteios do próprio modelo
+#' - `resultado$ajuste`, `$influencia`, `$amostra`, `$dados` e `$modelo`: o ajuste do modelo inteiro, as observações que merecem conferência, a contagem delas, as usadas na análise e o modelo do R; os dados trazem `esperada` e `residuo` (quantílico)
+#'
+#' @references
+#' Dunn, P. K.; Smyth, G. K. (1996). Randomized quantile residuals. *Journal of Computational and Graphical Statistics*, 5(3), 236-244.
+#'
+#' @examples
+#' # Contagem: as duas espécies de molinésia têm o mesmo número de parasitos,
+#' # descontado o local da coleta?
+#' carregar_dados("molinesias_parasitos") |>
+#'   modelar_contagem(resposta    = parasitos_total_n,
+#'                    preditor    = especie,
+#'                    familia     = "binomial_negativa",
+#'                    ajustar_por = local)
+#'
+#' @concept Relacionar variáveis
+#' @export
+modelar_contagem <- function(dados,
+                             resposta        = NULL,
+                             preditor        = NULL,
+                             familia         = NULL,
+                             esforco         = NULL,
+                             ajustar_por     = NULL,
+                             rotulo_resposta = NULL,
+                             rotulo_preditor = NULL,
+                             rotulo_esforco  = NULL,
+                             rotulo_ajuste   = NULL,
+                             confianca       = 0.95,
+                             mostrar_codigo  = FALSE) {
+
+  # Guardamos o nome da tabela e os das colunas, como o aluno os escreveu.
+  nome_dados      <- nome_do_objeto(substitute(dados), padrao = "dados")
+  coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
+  coluna_preditor <- coluna_opcional(rlang::enquo(preditor))
+  coluna_esforco  <- coluna_opcional(rlang::enquo(esforco))
+  coluna_ajuste   <- coluna_opcional(rlang::enquo(ajustar_por))
+  if (is.null(coluna_resposta) || is.null(coluna_preditor)) {
+    stop("modelar_contagem() precisa da contagem, em resposta =, e do preditor, em preditor =.",
+         call. = FALSE)
+  }
 
   # Conferimos as colunas e as escolhas antes de calcular.
   conferir_familia(familia)

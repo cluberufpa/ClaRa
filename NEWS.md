@@ -6,6 +6,7 @@
 - `comparar_medias()` se dividiu, e fica com 19 argumentos no lugar de 23 (balanço da sessão 25 do plano da V1). As contas e os textos são os mesmos:
   - a ANCOVA é `comparar_medias_ajustadas()`, no lugar de `comparar_medias(covariavel = )`;
   - as medidas repetidas são `comparar_medidas_repetidas()`, no lugar de `comparar_medias(individuo = )`.
+- As contagens são `modelar_contagem()`, no lugar de `relacionar_variaveis(familia = )`, que fica com 10 argumentos no lugar de 15. As contas e os textos são os mesmos.
 
 # clara 0.44.0
 

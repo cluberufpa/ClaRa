@@ -1,11 +1,11 @@
-# relacionar_variaveis(familia = ), contra o glm() e o MASS::glm.nb().
+# modelar_contagem(), contra o glm() e o MASS::glm.nb().
 
 salvelino  <- carregar_dados("salvelino_formalina_remocao")
 molinesias <- carregar_dados("molinesias_parasitos")
 larvas     <- carregar_dados("larvas_peixes_captura")
 recifes    <- carregar_dados("recifes_ostras_heatmap")
 
-contar <- function(dados, ...) relacionar_variaveis(dados, ...)
+contar <- function(dados, ...) modelar_contagem(dados, ...)
 
 test_that("Poisson: os recifes batem com o glm()", {
   r <- contar(recifes, riqueza_especies_zona, estacao, familia = "poisson")

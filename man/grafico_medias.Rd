@@ -26,7 +26,7 @@ grafico_medias(
 )
 }
 \arguments{
-\item{resultado}{o que comparar_medias() devolveu, ou relacionar_variaveis() com \verb{familia = } e categorias}
+\item{resultado}{o que comparar_medias() devolveu, ou modelar_contagem() com categorias}
 
 \item{rotulo_resposta}{texto do eixo y; sem ele, vai o de comparar_medias()}
 
@@ -74,7 +74,7 @@ Devolve um gráfico do ggplot2. Por isso dá para continuar com +:
 A figura principal, a que vai para o relatório, o artigo ou a tese. Por padrão: a barra clara vai do zero até a média; cada ponto colorido é uma observação; o losango é a média do grupo, com "média ± DP" ao lado; a haste é o intervalo de confiança da média; as letras, todas na mesma altura, vêm do Tukey (do Games-Howell, na ANOVA de Welch; do teste t, com dois grupos). Cada parte pode ser ligada ou desligada, e a receita mostrada traz só as partes pedidas.
 }
 \details{
-Também desenha as contagens de \code{\link[=relacionar_variaveis]{relacionar_variaveis()}} com \verb{familia = } e um preditor de categorias. Aí o losango é a contagem média (ou a taxa) que o modelo estima, a haste é o intervalo de confiança dele, e não há barras nem DP. Quando poucas contagens enormes espremem as outras, o eixo y passa à escala logarítmica, e a explicação avisa.
+Também desenha as contagens de \code{\link[=modelar_contagem]{modelar_contagem()}} com um preditor de categorias. Aí o losango é a contagem média (ou a taxa) que o modelo estima, a haste é o intervalo de confiança dele, e não há barras nem DP. Quando poucas contagens enormes espremem as outras, o eixo y passa à escala logarítmica, e a explicação avisa.
 }
 \examples{
 # Peso seco de plantas sob três tratamentos (PlantGrowth, do R).

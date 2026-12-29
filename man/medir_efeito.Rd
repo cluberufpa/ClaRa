@@ -33,7 +33,7 @@ O p-valor diz se há evidência de diferença; o tamanho de efeito diz quanto el
 \item \strong{tendência no tempo} (\code{\link[=modelar_tendencia]{modelar_tendencia()}}): a mudança por ano, a do período todo e a do período em desvios padrão da variação entre os meses.
 \item \strong{retas por grupo}: R² do modelo e η² parcial das inclinações, o quanto deixar cada grupo com a sua inclinação melhora o ajuste.
 \item \strong{correlação}: r de Pearson e r², ou ρ de Spearman.
-\item \strong{contagens} (\verb{familia = }): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.
+\item \strong{contagens} (\code{modelar_contagem()}): a razão de taxas, quantas vezes a contagem média muda de uma categoria para a outra, ou a cada unidade do preditor, e o D², a fração do desvio que o modelo explica.
 }
 
 Nas curvas de \code{\link[=modelar_curva]{modelar_curva()}}, esta função não se aplica: os próprios parâmetros, com o intervalo de confiança, dizem o tamanho do que se mediu.

@@ -111,7 +111,7 @@ ordem_da_ajuda <- c(
   "comparar_medianas", "grafico_medianas",
   "comparar_variancias",
   "correlacionar", "grafico_dispersao",
-  "relacionar_variaveis", "grafico_reta", "modelar_resposta", "modelar_tendencia",
+  "relacionar_variaveis", "grafico_reta", "modelar_contagem", "modelar_resposta", "modelar_tendencia",
   "modelar_curva", "modelar_superficie", "grafico_contornos",
   "prever_ocorrencia", "grafico_probabilidade",
   "comparar_proporcoes", "grafico_proporcoes",
@@ -236,7 +236,7 @@ conferir_colunas_reta <- function(dados, coluna_resposta, coluna_preditor) {
       "A resposta precisa ser numérica. Confira o tipo da coluna no preparo.",
     !is.numeric(dados[[coluna_preditor]]) ~
       paste("O preditor precisa ser numérico. Para comparar grupos, use comparar_medias();",
-            "se a resposta é uma contagem, escreva familia ="),
+            "se a resposta é uma contagem, use modelar_contagem()"),
     sum(completas) < 3 ~
       "A reta precisa de pelo menos 3 observações com resposta e preditor.",
     dplyr::n_distinct(dados[[coluna_preditor]][completas]) < 2 ~

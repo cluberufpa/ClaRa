@@ -225,7 +225,7 @@ completa, para quem abre o repositório.
 | A mediana difere entre os grupos? | `comparar_medianas()` | `grafico_medianas()`, `grafico_boxplot()` | Mann-Whitney; Kruskal-Wallis e Dunn; Wilcoxon pareado; Friedman (`individuo`, v0.31.0) |
 | Uma variável acompanha a outra? | `relacionar_variaveis()` | `grafico_reta()` | regressão linear simples (v0.12.0) |
 | A relação muda de um grupo para outro? | `relacionar_variaveis(grupos = )` | `grafico_reta()` | F da interação e das alturas; Tukey das inclinações (v0.30.0) |
-| A contagem muda com o grupo ou o preditor? | `relacionar_variaveis(familia = )` | `grafico_medias()`, `grafico_dispersao()` | Poisson ou binomial negativa, com esforço (v0.35.0) |
+| A contagem muda com o grupo ou o preditor? | `modelar_contagem()` | `grafico_medias()`, `grafico_dispersao()` | Poisson ou binomial negativa, com esforço (v0.35.0) |
 | Que curva descreve a relação? | `modelar_curva()` | `grafico_dispersao()` | potência e exponencial (reta dos logaritmos), logarítmica e polinomial (`lm()`), Von Bertalanffy e logística (`nls()`), v0.29.0 |
 | Duas variáveis andam juntas? | `correlacionar()` | `grafico_dispersao()` | Pearson ou Spearman (v0.26.0) |
 | Que observações se parecem, e que variáveis as separam? | `explorar_semelhancas()` | `grafico_dispersao()`, `grafico_proporcoes()` | nenhum; PCA (`metodo = "pca"`), v0.36.0 |

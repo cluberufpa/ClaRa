@@ -5,10 +5,10 @@
 #  Tudo da pergunta "uma variável acompanha a outra?": a análise
 #  (relacionar_variaveis(), uma regressão linear simples), a figura principal
 #  (grafico_reta()), as receitas que as funções para qualquer análise usam
-#  com a regressão e o relatório no console. As
-#  retas por grupo (grupos =) e as contagens (familia =), da mesma função,
-#  moram em clara_retas.R e clara_contagem.R; a correlação é
-#  outra função, correlacionar(), em clara_correlacao.R.
+#  com a regressão e o relatório no console. As retas por grupo (grupos =), da
+#  mesma função, moram em clara_retas.R. A correlação e as contagens são outras
+#  funções: correlacionar(), em clara_correlacao.R, e modelar_contagem(), em
+#  clara_contagem.R.
 # =============================================================================
 
 
@@ -40,12 +40,7 @@
 #' - **Pressupostos**: resíduos com distribuição normal (Shapiro-Wilk) e com variância constante (Breusch-Pagan). A independência vem do delineamento; o teste de Durbin-Watson só entra com `avaliar_autocorrelacao = TRUE`, quando a ordem das linhas é a ordem da coleta. Se o preditor é o tempo de um acompanhamento (meses, anos), use [modelar_tendencia()], que já conta com a autocorrelação.
 #' - **Influência**: observações com resíduo padronizado acima de 3, alavancagem acima de 2p/n ou distância de Cook acima de 4/n. São sinais para investigar, nunca ordens para apagar linhas.
 #'
-#' **Quando a resposta é uma contagem** (parasitos num peixe, larvas num arrasto), com `familia = `, ajusta uma regressão de contagens. O preditor pode ser numérico ou de categorias. As contagens não têm variância constante nem distribuição normal, e por isso a reta não serve a elas.
-#'
-#' - `familia = "poisson"`: supõe que a variância é igual à média;
-#' - `familia = "binomial_negativa"`: aceita uma variância maior que a média, a regra nas contagens da pesca. Usar o Poisson nesse caso (superdispersão) dá um p pequeno demais.
-#'
-#' A família vai sempre escrita: `$caminhos` mostra as duas lado a lado, e os textos avisam quando a escolhida não serve, mas a ClaRa não escolhe. O efeito é a razão de taxas (RT): por quanto a contagem média se multiplica. Quando o esforço, a área ou o volume muda de uma linha para outra, ele entra em `esforco = `, com o valor medido, e as estimativas saem por unidade de esforço; a resposta continua a ser a contagem bruta, e nunca a CPUE. `ajustar_por = ` desconta o efeito de uma segunda coluna. Para uma proporção com total conhecido (ovos eclodidos entre os incubados), a pergunta é outra: veja [comparar_proporcoes()].
+#' **Quando a resposta é uma contagem** (parasitos num peixe, larvas num arrasto), a reta não serve: a variância muda com a média. Use [modelar_contagem()].
 #'
 #' @param dados a tabela, com uma linha por observação
 #' @param resposta a coluna numérica que se quer explicar (peso, altura...)
@@ -56,11 +51,6 @@
 #' @param rotulo_grupos como chamar os grupos nos gráficos e nos textos (ex.: "Sexo"); sem ele, vai o nome da coluna
 #' @param confianca nível de confiança dos intervalos (padrão 0.95); a significância dos testes é 1 - confianca
 #' @param avaliar_autocorrelacao TRUE testa a independência pela ordem das linhas (Durbin-Watson). Use só quando a ordem das linhas é a ordem da coleta; FALSE (padrão) deixa a independência para o delineamento
-#' @param familia só nas contagens, e obrigatória nelas: "poisson" (variância igual à média) ou "binomial_negativa" (variância maior que a média)
-#' @param esforco só nas contagens: a coluna com o esforço, a área ou o volume de cada linha (horas de arrasto, m², litros), maior que zero e sem transformar; sem ela (NULL, o padrão), todas as linhas têm o mesmo esforço
-#' @param ajustar_por só nas contagens: uma segunda coluna, numérica ou de categorias, cujo efeito se desconta (local, comprimento)
-#' @param rotulo_esforco a unidade do esforço, no singular, como em "taxa por ..." (ex.: "hora de arrasto")
-#' @param rotulo_ajuste como chamar a coluna de ajustar_por nos textos e nas tabelas; sem ele, vai o nome da coluna
 #' @param mostrar_codigo TRUE imprime o código R antes do resultado
 #'
 #' @return Devolve uma lista. Cada parte se abre com $:
@@ -82,19 +72,6 @@
 #' - `resultado$inclinacao_comum` e `resultado$alturas_paralelas`: as retas paralelas
 #' - `resultado$reta_unica`: a reta de todas as observações juntas
 #'
-#' Nas contagens:
-#'
-#' - `resultado$teste`: o teste da razão de verossimilhança de cada termo
-#' - `resultado$coeficientes`: os coeficientes na escala do logaritmo e a razão de taxas, com o intervalo de confiança
-#' - `resultado$resumo`: a contagem média (ou a taxa) estimada em cada categoria, com o intervalo e a letra; com um preditor numérico, no menor valor, na mediana e no maior
-#' - `resultado$pares`: as razões de taxas entre as categorias, duas a duas (Tukey, com três ou mais)
-#' - `resultado$caminhos` e `resultado$familias`: as duas famílias lado a lado e o teste entre elas
-#' - `resultado$pressupostos` e `resultado$zeros`: a dispersão e os zeros, comparados com 1000 sorteios do próprio modelo
-#' - `resultado$ajuste`, `$influencia`, `$amostra`, `$dados` e `$modelo`: como na regressão; os dados trazem `esperada` e `residuo` (quantílico)
-#'
-#' @references
-#' Dunn, P. K.; Smyth, G. K. (1996). Randomized quantile residuals. *Journal of Computational and Graphical Statistics*, 5(3), 236-244.
-#'
 #' @examples
 #' # Consumo de combustível e peso de carros (mtcars, do R).
 #' resultado <- mtcars |>
@@ -113,14 +90,6 @@
 #'                        preditor = comprimento_mm,
 #'                        grupos   = sexo)
 #'
-#' # Contagem: as duas espécies de molinésia têm o mesmo número de parasitos,
-#' # descontado o local da coleta?
-#' carregar_dados("molinesias_parasitos") |>
-#'   relacionar_variaveis(resposta    = parasitos_total_n,
-#'                        preditor    = especie,
-#'                        familia     = "binomial_negativa",
-#'                        ajustar_por = local)
-#'
 #' @concept Relacionar variáveis
 #' @export
 relacionar_variaveis <- function(dados,
@@ -132,11 +101,6 @@ relacionar_variaveis <- function(dados,
                                  rotulo_grupos          = NULL,
                                  confianca              = 0.95,
                                  avaliar_autocorrelacao = FALSE,
-                                 familia                = NULL,
-                                 esforco                = NULL,
-                                 ajustar_por            = NULL,
-                                 rotulo_esforco         = NULL,
-                                 rotulo_ajuste          = NULL,
                                  mostrar_codigo         = FALSE) {
 
   # Guardamos o nome da tabela que o aluno usou (peixes, por exemplo).
@@ -146,41 +110,7 @@ relacionar_variaveis <- function(dados,
   coluna_resposta <- coluna_opcional(rlang::enquo(resposta))
   coluna_preditor <- coluna_opcional(rlang::enquo(preditor))
   coluna_grupos   <- coluna_opcional(rlang::enquo(grupos))
-  coluna_esforco  <- coluna_opcional(rlang::enquo(esforco))
-  coluna_ajuste   <- coluna_opcional(rlang::enquo(ajustar_por))
 
-  # O que só as contagens usam: sem familia, a chamada está incompleta.
-  da_contagem <- c(
-    if (!is.null(coluna_esforco)) "esforco",
-    if (!is.null(coluna_ajuste)) "ajustar_por",
-    if (!is.null(rotulo_esforco)) "rotulo_esforco",
-    if (!is.null(rotulo_ajuste)) "rotulo_ajuste"
-  )
-  if (is.null(familia) && length(da_contagem)) {
-    stop("Só a regressão de contagens usa ", toString(da_contagem), ". Escreva a família: ",
-         "familia = \"poisson\" ou familia = \"binomial_negativa\".", call. = FALSE)
-  }
-  if (!is.null(familia)) {
-    de_outra <- c(
-      if (!is.null(coluna_grupos)) "grupos",
-      if (!is.null(rotulo_grupos)) "rotulo_grupos",
-      if (!isFALSE(avaliar_autocorrelacao)) "avaliar_autocorrelacao"
-    )
-    if (length(de_outra)) {
-      stop("A regressão de contagens (familia =) não usa ", toString(de_outra), ". As categorias ",
-           "vão em preditor =, e uma segunda coluna, em ajustar_por =.", call. = FALSE)
-    }
-    if (is.null(coluna_resposta) || is.null(coluna_preditor)) {
-      stop("A regressão de contagens precisa da contagem, em resposta =, e do preditor, em ",
-           "preditor =.", call. = FALSE)
-    }
-    return(relacionar_a_contagem(
-      dados, nome_dados, coluna_resposta, coluna_preditor, familia, coluna_esforco,
-      coluna_ajuste, rotulo_resposta, rotulo_preditor, rotulo_esforco, rotulo_ajuste,
-      confianca, mostrar_codigo))
-  }
-
-  # Daqui em diante, a regressão.
   if (is.null(coluna_resposta) || is.null(coluna_preditor)) {
     stop("relacionar_variaveis() precisa da resposta e do preditor (regressão): resposta = e ",
          "preditor =. Para a correlação, use correlacionar().",
