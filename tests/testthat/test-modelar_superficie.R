@@ -104,8 +104,8 @@ test_that("a região de confiança do ponto é a de Box e Hunter", {
     drop(t(d %*% b) %*% solve(d %*% v %*% t(d)) %*% (d %*% b)) / 2
   }, x, y)
   limite <- qf(0.95, 2, 69)
-  # Os cantos da região ficam logo abaixo do limite, no passo da grade.
-  expect_true(all(f <= limite) && min(f) > 0.6 * limite)
+  # Os cantos da região ficam logo abaixo do limite, no passo da grade fina.
+  expect_true(all(f <= limite) && min(f) > 0.9 * limite)
   expect_equal(range(borda$temperatura), c(maximo$ponto$inf_1, maximo$ponto$sup_1))
   expect_true(all(abs(x) < 1 & abs(y) < 1))
 })
@@ -204,4 +204,22 @@ test_that("o que não serve é recusado, com o que fazer", {
   expect_error(modelar_superficie(d[d$tanque == 1, ], sobrevivencia, c(temperatura, salinidade),
                                   avaliar_falta_de_ajuste = TRUE), "Não há combinações repetidas")
   expect_error(modelar_superficie(d, sobrevivencia), "Diga os dois preditores")
+})
+
+test_that("com erro muito pequeno, o intervalo do ótimo não fica estreito demais", {
+  # Fatorial 3 × 3 com três repetições. A grade de 0,025 sozinha dava um intervalo
+  # de largura zero, que quase nunca continha o ótimo verdadeiro.
+  ensaio <- function(semente) {
+    withr::with_seed(semente, {
+      d <- expand.grid(ph = c(6, 7, 8), sal = c(10, 20, 30), tanque = 1:3)
+      d$y <- 60 - 4 * (d$ph - 7.21)^2 - 0.03 * (d$sal - 18.7)^2 + rnorm(27, 0, 0.05)
+      d
+    })
+  }
+  pontos <- lapply(1:20, function(i) modelar_superficie(ensaio(i), y, c(ph, sal))$ponto)
+  contem <- vapply(pontos, function(p) {
+    p$inf_1 <= 7.21 && 7.21 <= p$sup_1 && p$inf_2 <= 18.7 && 18.7 <= p$sup_2
+  }, logical(1))
+  expect_gte(sum(contem), 18)
+  expect_true(all(vapply(pontos, function(p) p$sup_1 > p$ph && p$inf_1 < p$ph, logical(1))))
 })

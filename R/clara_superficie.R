@@ -342,26 +342,38 @@ ponto <- achar_ponto(modelo)
 #    duas inclinações da superfície poderiam ser zero. Conferimos numa grade três
 #    vezes maior que a faixa medida: se a região sai de onde há pontos, os dados
 #    não dizem onde está o ótimo.
-grade <- expand.grid(cod_1 = seq(-3, 3, by = 0.025), cod_2 = seq(-3, 3, by = 0.025)) |>
-  bind_rows(select(ponto, cod_1, cod_2))
 b <- coef(modelo)
 v <- vcov(modelo)
-inclinacoes <- grade |>
-  mutate(
-    # A inclinação em cada direção e a variância dela.
-    d1  = b[2] + 2 * b[4] * cod_1 + b[6] * cod_2,
-    d2  = b[3] + 2 * b[5] * cod_2 + b[6] * cod_1,
-    v1  = v[2, 2] + 4 * cod_1^2 * v[4, 4] + cod_2^2 * v[6, 6] +
-      4 * cod_1 * v[2, 4] + 2 * cod_2 * v[2, 6] + 4 * cod_1 * cod_2 * v[4, 6],
-    v2  = v[3, 3] + 4 * cod_2^2 * v[5, 5] + cod_1^2 * v[6, 6] +
-      4 * cod_2 * v[3, 5] + 2 * cod_1 * v[3, 6] + 4 * cod_1 * cod_2 * v[5, 6],
-    v12 = v[2, 3] + 2 * cod_2 * v[2, 5] + cod_1 * v[2, 6] +
-      2 * cod_1 * v[3, 4] + 4 * cod_1 * cod_2 * v[4, 5] + 2 * cod_1^2 * v[4, 6] +
-      cod_2 * v[3, 6] + 2 * cod_2^2 * v[5, 6] + cod_1 * cod_2 * v[6, 6],
-    f   = (d1^2 * v2 - 2 * d1 * d2 * v12 + d2^2 * v1) / (v1 * v2 - v12^2) / 2
-  )
-possiveis <- inclinacoes |>
-  filter(f <= qf(<<CONFIANCA>>, 2, df.residual(modelo)))
+regiao_possivel <- function(grade) {
+  bind_rows(grade, select(ponto, cod_1, cod_2)) |>
+    mutate(
+      # A inclinação em cada direção e a variância dela.
+      d1  = b[2] + 2 * b[4] * cod_1 + b[6] * cod_2,
+      d2  = b[3] + 2 * b[5] * cod_2 + b[6] * cod_1,
+      v1  = v[2, 2] + 4 * cod_1^2 * v[4, 4] + cod_2^2 * v[6, 6] +
+        4 * cod_1 * v[2, 4] + 2 * cod_2 * v[2, 6] + 4 * cod_1 * cod_2 * v[4, 6],
+      v2  = v[3, 3] + 4 * cod_2^2 * v[5, 5] + cod_1^2 * v[6, 6] +
+        4 * cod_2 * v[3, 5] + 2 * cod_1 * v[3, 6] + 4 * cod_1 * cod_2 * v[5, 6],
+      v12 = v[2, 3] + 2 * cod_2 * v[2, 5] + cod_1 * v[2, 6] +
+        2 * cod_1 * v[3, 4] + 4 * cod_1 * cod_2 * v[4, 5] + 2 * cod_1^2 * v[4, 6] +
+        cod_2 * v[3, 6] + 2 * cod_2^2 * v[5, 6] + cod_1 * cod_2 * v[6, 6],
+      f   = (d1^2 * v2 - 2 * d1 * d2 * v12 + d2^2 * v1) / (v1 * v2 - v12^2) / 2
+    ) |>
+    filter(f <= qf(<<CONFIANCA>>, 2, df.residual(modelo)))
+}
+possiveis <- regiao_possivel(expand.grid(cod_1 = seq(-3, 3, by = 0.025), cod_2 = seq(-3, 3, by = 0.025)))
+#    Com erro pequeno, a região cabe entre dois pontos dessa grade. Repetimos com uma
+#    grade fina, só na volta da região, até os limites pararem de mudar.
+na_volta <- function(valores, folga) {
+  seq(max(min(valores) - folga, -3), min(max(valores) + folga, 3), length.out = 241)
+}
+folga <- c(0.025, 0.025)
+for (rodada in 1:4) {
+  possiveis <- regiao_possivel(expand.grid(cod_1 = na_volta(possiveis$cod_1, folga[1]),
+                                           cod_2 = na_volta(possiveis$cod_2, folga[2])))
+  largura <- c(diff(range(possiveis$cod_1)), diff(range(possiveis$cod_2)))
+  folga   <- if_else(largura > 0, largura, folga) / 100
+}
 precisa   <- all(dentro(possiveis$cod_1, possiveis$cod_2))
 
 # De volta à unidade original.
