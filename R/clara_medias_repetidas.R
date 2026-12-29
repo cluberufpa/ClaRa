@@ -376,36 +376,33 @@ sem_espalhar <- function(camada) {
 }
 
 # Tamanho de efeito: η² parcial e η² generalizado.
-receitas_efeito$medidas_repetidas <- "
+receitas_efeito$medidas_repetidas <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito das medidas repetidas, com intervalo de confiança.
 # Parcial: a diferença de um indivíduo para outro sai da conta; é o que as
 # revistas costumam pedir, e sai alto quando os indivíduos diferem muito.
 # Generalizado: essa diferença fica, e o valor se compara com o de estudos
 # que mediram indivíduos diferentes em cada condição.
-# alternative = \"two.sided\" dá um intervalo com os dois limites.
 parcial <- eta_squared(<<RESULTADO>>$modelo,
-                       partial     = TRUE,
-                       ci          = <<CONFIANCA>>,
-                       alternative = \"two.sided\") |>
+                       partial     = TRUE, ci = NULL) |>
   filter(Parameter == \"<<GRUPOS>>\")
 geral   <- eta_squared(<<RESULTADO>>$modelo,
-                       partial     = FALSE,
-                       ci          = <<CONFIANCA>>,
-                       alternative = \"two.sided\") |>
+                       partial     = FALSE, ci = NULL) |>
   filter(Parameter == \"<<GRUPOS>>\")
 
 tibble(
   medida = c(\"η² parcial\", \"η² generalizado\"),
   valor  = c(parcial$Eta2_partial, geral$Eta2),
-  ic_inf = c(parcial$CI_low, geral$CI_low),
-  ic_sup = c(parcial$CI_high, geral$CI_high)
+  # Os graus de liberdade sem correção: condições e resíduo dentro do indivíduo.
+  limites_do_f(valor,
+               gl      = nlevels(<<RESULTADO>>$dados$<<GRUPOS>>) - 1,
+               gl_erro = df.residual(<<RESULTADO>>$modelo))
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # Troca uma seção inteira de uma receita, do título dela até o da seguinte.
 trocar_secao <- function(receita, de, ate, nova) {

@@ -485,34 +485,32 @@ marcadores_parcela <- function(resultado) {
 
 # Tamanho de efeito: η² parcial, sobre o erro de cada teste, e η² generalizado,
 # sobre os dois erros juntos.
-receitas_efeito$parcelas_subdivididas <- "
+receitas_efeito$parcelas_subdivididas <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito de cada fator e da interação, com intervalo de confiança.
 # Parcial: cada efeito é medido sobre o erro do seu próprio teste. Como os erros
 # são dois, o parcial de <<FATOR_A>> não se compara com o de <<FATOR_B>>.
 # Generalizado: todos são medidos sobre os dois erros juntos, e por isso se
-# comparam entre si. alternative = \"two.sided\" dá um intervalo com os dois limites.
+# comparam entre si.
 fontes  <- c(\"<<FATOR_A>>\", \"<<FATOR_B>>\", \"<<FATOR_A>>:<<FATOR_B>>\")
-parcial <- eta_squared(<<RESULTADO>>$modelo, partial = TRUE,
-                       ci = <<CONFIANCA>>, alternative = \"two.sided\")
-geral   <- eta_squared(<<RESULTADO>>$modelo, generalized = TRUE,
-                       ci = <<CONFIANCA>>, alternative = \"two.sided\")
+parcial <- eta_squared(<<RESULTADO>>$modelo, partial = TRUE, ci = NULL)
+geral   <- eta_squared(<<RESULTADO>>$modelo, generalized = TRUE, ci = NULL)
 parcial <- parcial[match(fontes, parcial$Parameter), ]
 geral   <- geral[match(fontes, geral$Parameter), ]
+testes  <- <<RESULTADO>>$caminhos |> filter(caminho == \"dois erros\")
 
 tibble(
   efeito = rep(c(\"<<ROTULO_FATOR_A>>\", \"<<ROTULO_FATOR_B>>\",
                  \"<<ROTULO_FATOR_A>> × <<ROTULO_FATOR_B>>\"), times = 2),
   medida = rep(c(\"η² parcial\", \"η² generalizado\"), each = 3),
   valor  = c(parcial$Eta2_partial, geral$Eta2_generalized),
-  ic_inf = c(parcial$CI_low, geral$CI_low),
-  ic_sup = c(parcial$CI_high, geral$CI_high)
+  limites_do_f(valor, gl = rep(testes$gl, times = 2), gl_erro = rep(testes$gl_erro, times = 2))
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # As frases: as do fatorial, com o erro de cada teste, a conferência pelo modelo
 # misto e o engano do erro único.

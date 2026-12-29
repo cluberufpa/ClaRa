@@ -1447,57 +1447,47 @@ ggplot(pares, aes(x = diferenca, y = comparacao)) +
 # Estas são as receitas da ANOVA e do teste t.
 
 # ANOVA: η² e ω² com intervalo de confiança, e a leitura de Cohen.
-receitas_efeito$anova <- "
+receitas_efeito$anova <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito da ANOVA, com intervalo de confiança.
-# alternative = \"two.sided\" dá um intervalo com os dois limites, como o do
-# d de Cohen no teste t; sem ele, o limite de cima sairia sempre 1.
 eta   <- eta_squared(<<RESULTADO>>$modelo,
-                     partial     = FALSE,
-                     ci          = <<CONFIANCA>>,
-                     alternative = \"two.sided\")
+                     partial     = FALSE, ci = NULL)
 omega <- omega_squared(<<RESULTADO>>$modelo,
-                       partial     = FALSE,
-                       ci          = <<CONFIANCA>>,
-                       alternative = \"two.sided\")
+                       partial     = FALSE, ci = NULL)
 
 tibble(
   medida = c(\"η²\", \"ω²\"),
   valor  = c(eta$Eta2, omega$Omega2),
-  ic_inf = c(eta$CI_low, omega$CI_low),
-  ic_sup = c(eta$CI_high, omega$CI_high)
+  limites_do_f(valor, gl = <<RESULTADO>>$anova$gl[1], gl_erro = <<RESULTADO>>$anova$gl[2])
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # ANOVA de Welch: ω² aproximado, convertido do F de Welch, com intervalo.
-receitas_efeito$anova_welch <- "
+receitas_efeito$anova_welch <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito da ANOVA de Welch: ω² aproximado, convertido do F e dos
 # graus de liberdade do Welch. É uma aproximação: o η² clássico supõe
 # variâncias iguais e por isso não entra aqui. O intervalo também é
-# aproximado; alternative = \"two.sided\" dá os dois limites.
+# aproximado.
 welch <- <<RESULTADO>>$anova
 omega <- F_to_omega2(f           = welch$f[1],
                      df          = welch$gl[1],
-                     df_error    = welch$gl[2],
-                     ci          = <<CONFIANCA>>,
-                     alternative = \"two.sided\")
+                     df_error    = welch$gl[2], ci = NULL)
 
 tibble(
   medida = \"ω² aproximado (Welch)\",
   valor  = omega$Omega2_partial,
-  ic_inf = omega$CI_low,
-  ic_sup = omega$CI_high
+  limites_do_f(valor, gl = welch$gl[1], gl_erro = welch$gl[2])
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # Teste t: d de Cohen e g de Hedges com intervalo, e a leitura de Cohen.
 receitas_efeito$teste_t <- "

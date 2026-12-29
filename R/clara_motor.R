@@ -529,6 +529,30 @@ conferir_pasta <- function(pasta) {
   }
 }
 
+# Abre as receitas de tamanho de efeito que vêm de um teste F. O effectsize procura os
+# limites por aproximação e, de vez em quando, para antes de chegar (com F(5, 12) = 79,415,
+# o limite de cima saía abaixo do próprio η²). uniroot() resolve a mesma conta com exatidão.
+trecho_limites_do_f <- "
+# O intervalo de confiança do η², do ω² ou do R²: os valores do parâmetro de não
+# centralidade do F que deixariam o F observado em cada ponta da distribuição.
+limites_do_f <- function(valor, gl, gl_erro, confianca = <<CONFIANCA>>) {
+  um_limite <- function(valor, gl, gl_erro, prob) {
+    f <- (valor / gl) / ((1 - valor) / gl_erro)
+    if (!is.finite(f)) return(NA_real_)
+    if (pf(f, gl, gl_erro) <= prob) return(0)
+    sobra <- function(ncp) suppressWarnings(pf(f, gl, gl_erro, ncp)) - prob
+    teto  <- f * gl + 10
+    while (sobra(teto) > 0) teto <- 2 * teto
+    ncp <- uniroot(sobra, c(0, teto), tol = 1e-8)$root
+    ncp / (ncp + gl_erro)
+  }
+  tibble(
+    ic_inf = mapply(um_limite, valor, gl, gl_erro, (1 + confianca) / 2),
+    ic_sup = mapply(um_limite, valor, gl, gl_erro, (1 - confianca) / 2)
+  )
+}
+"
+
 # Troca cada marcador <<NOME>> da receita pelo valor correspondente. Um
 # valor vazio (NULL ou sem elementos) fica de fora: a análise não usa aquele marcador.
 preencher_receita <- function(receita, valores) {

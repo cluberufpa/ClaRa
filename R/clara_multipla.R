@@ -693,7 +693,7 @@ marcadores_multipla <- function(resultado) {
   )
 }
 
-receitas_efeito$regressao_multipla <- "
+receitas_efeito$regressao_multipla <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito, a partir dos testes F. R²: a fração da variação da
 # resposta que o modelo inteiro explica. R² parcial: a parte do que os outros
 # preditores deixaram sem explicar que cada um explica. Eles não se somam.
@@ -701,24 +701,21 @@ ajuste     <- <<RESULTADO>>$ajuste
 preditores <- <<RESULTADO>>$preditores
 r2 <- F_to_eta2(c(ajuste$f, preditores$f),
                 df          = c(ajuste$gl_modelo, preditores$gl),
-                df_error    = ajuste$gl_residuos,
-                ci          = <<CONFIANCA>>,
-                alternative = \"two.sided\")
+                df_error    = ajuste$gl_residuos, ci = NULL)
 
 # Os limites de Cohen para a regressão múltipla (f² de 0,02; 0,15; 0,35),
 # escritos como R²: 0,02; 0,13; 0,26.
 tibble(
   medida = c(\"R² do modelo\", paste(\"R² parcial de\", <<ROTULOS>>[preditores$preditor])),
   valor  = r2$Eta2_partial,
-  ic_inf = r2$CI_low,
-  ic_sup = r2$CI_high
+  limites_do_f(valor, gl = c(ajuste$gl_modelo, preditores$gl), gl_erro = ajuste$gl_residuos)
 ) |>
   mutate(leitura = case_when(
     valor < 0.02 ~ \"muito pequeno\",
     valor < 0.13 ~ \"pequeno\",
     valor < 0.26 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # Trechos das frases que servem também à superfície de resposta.
 

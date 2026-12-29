@@ -482,32 +482,28 @@ marcadores_da_analise <- function(resultado) {
 
 # Tamanho de efeito: η² e ω² parciais dos grupos, a partir do F da tabela da
 # ANCOVA. Parciais porque a covariável sai da conta.
-receitas_efeito$ancova <- "
+receitas_efeito$ancova <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito dos grupos, com intervalo de confiança. Sai do F da
 # tabela da ANCOVA (soma de quadrados Tipo II). Parcial: a variação
-# explicada pela covariável sai da conta. alternative = \"two.sided\" dá
-# um intervalo com os dois limites.
+# explicada pela covariável sai da conta.
 anova       <- <<RESULTADO>>$anova
 gl_residuos <- anova |> filter(fonte == \"Resíduos\") |> pull(gl)
 grupos      <- anova |> filter(fonte == \"<<GRUPOS>>\")
 
-eta   <- F_to_eta2(grupos$f, grupos$gl, gl_residuos,
-                   ci = <<CONFIANCA>>, alternative = \"two.sided\")
-omega <- F_to_omega2(grupos$f, grupos$gl, gl_residuos,
-                     ci = <<CONFIANCA>>, alternative = \"two.sided\")
+eta   <- F_to_eta2(grupos$f, grupos$gl, gl_residuos, ci = NULL)
+omega <- F_to_omega2(grupos$f, grupos$gl, gl_residuos, ci = NULL)
 
 tibble(
   medida = c(\"η² parcial\", \"ω² parcial\"),
   valor  = c(eta$Eta2_partial, omega$Omega2_partial),
-  ic_inf = c(eta$CI_low, omega$CI_low),
-  ic_sup = c(eta$CI_high, omega$CI_high)
+  limites_do_f(valor, gl = grupos$gl, gl_erro = gl_residuos)
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # As frases da ANCOVA.
 receitas_textos$ancova <- "

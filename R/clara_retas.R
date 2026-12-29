@@ -341,32 +341,28 @@ trechos_grafico_retas_grupo$tema <- "  guides(colour = guide_legend(ncol = <<COL
 
 # R² do modelo e η² parcial das inclinações (e das alturas, quando elas são a
 # pergunta).
-receitas_efeito$regressao_grupos <- "
+receitas_efeito$regressao_grupos <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito, com intervalo de confiança, a partir de cada F. R²: a
 # fração da variação da resposta que as retas explicam, todas juntas. η²
 # parcial: o quanto deixar cada grupo com a sua inclinação (ou a sua altura)
-# reduz do que o modelo mais simples não explicava. alternative = \"two.sided\"
-# dá os dois limites.
+# reduz do que o modelo mais simples não explicava.
 ajuste <- <<RESULTADO>>$ajuste
 teste  <- <<RESULTADO>>$teste
 
-r2  <- F_to_eta2(ajuste$f, ajuste$gl_modelo, ajuste$gl_residuos,
-                 ci = <<CONFIANCA>>, alternative = \"two.sided\")
-eta <- F_to_eta2(teste$f, teste$gl, teste$gl_residuos,
-                 ci = <<CONFIANCA>>, alternative = \"two.sided\")
+r2  <- F_to_eta2(ajuste$f, ajuste$gl_modelo, ajuste$gl_residuos, ci = NULL)
+eta <- F_to_eta2(teste$f, teste$gl, teste$gl_residuos, ci = NULL)
 
 tibble(
   medida = c(\"R²\", paste(\"η² parcial das\", tolower(teste$comparacao))),
   valor  = c(r2$Eta2_partial, eta$Eta2_partial),
-  ic_inf = c(r2$CI_low,       eta$CI_low),
-  ic_sup = c(r2$CI_high,      eta$CI_high)
+  limites_do_f(valor, gl = c(ajuste$gl_modelo, teste$gl), gl_erro = c(ajuste$gl_residuos, teste$gl_residuos))
 ) |>
   mutate(leitura = case_when(
     valor < 0.01                             ~ \"muito pequeno\",
     valor < if_else(medida == \"R²\", 0.09, 0.06) ~ \"pequeno\",
     valor < if_else(medida == \"R²\", 0.25, 0.14) ~ \"médio\",
     .default                                 = \"grande\"
-  ))"
+  ))")
 
 # As frases das retas por grupo.
 receitas_textos$regressao_grupos <- "

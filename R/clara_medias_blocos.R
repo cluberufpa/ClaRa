@@ -260,33 +260,29 @@ pacotes_medias$anova_blocos <- c("dplyr", "broom", "car", "emmeans", "multcompVi
 
 # Tamanho de efeito: η² e ω² parciais dos grupos. Parciais porque a variação
 # de <<OS_CONTROLES>> sai da conta: o efeito é medido sobre o que sobra.
-receitas_efeito$anova_blocos <- "
+receitas_efeito$anova_blocos <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito dos grupos, com intervalo de confiança. Parcial: a
-# variação de <<OS_CONTROLES>> sai da conta. alternative = \"two.sided\" dá
-# um intervalo com os dois limites.
+# variação de <<OS_CONTROLES>> sai da conta.
 eta   <- eta_squared(<<RESULTADO>>$modelo,
-                     partial     = TRUE,
-                     ci          = <<CONFIANCA>>,
-                     alternative = \"two.sided\") |>
+                     partial     = TRUE, ci = NULL) |>
   filter(Parameter == \"<<GRUPOS>>\")
 omega <- omega_squared(<<RESULTADO>>$modelo,
-                       partial     = TRUE,
-                       ci          = <<CONFIANCA>>,
-                       alternative = \"two.sided\") |>
+                       partial     = TRUE, ci = NULL) |>
   filter(Parameter == \"<<GRUPOS>>\")
 
 tibble(
   medida = c(\"η² parcial\", \"ω² parcial\"),
   valor  = c(eta$Eta2_partial, omega$Omega2_partial),
-  ic_inf = c(eta$CI_low, omega$CI_low),
-  ic_sup = c(eta$CI_high, omega$CI_high)
+  limites_do_f(valor,
+               gl      = <<RESULTADO>>$anova |> filter(fonte == \"<<GRUPOS>>\") |> pull(gl),
+               gl_erro = df.residual(<<RESULTADO>>$modelo))
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # As frases: as da ANOVA de um fator, com a linha dos grupos procurada pelo
 # nome (a tabela tem as linhas do controle antes dela), o controle local

@@ -782,35 +782,32 @@ marcadores_fatorial <- function(resultado) {
 
 # Tamanho de efeito: η² e ω² parciais de cada fator e da interação, a partir
 # do F da tabela da ANOVA.
-receitas_efeito$fatorial <- "
+receitas_efeito$fatorial <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito de cada fator e da interação, com intervalo de
 # confiança. Sai do F da tabela da ANOVA (a mesma soma de quadrados Tipo
 # II). Parcial: cada efeito é medido sobre o que sobra quando os outros
-# saem da conta. alternative = \"two.sided\" dá um intervalo com os dois limites.
+# saem da conta.
 anova       <- <<RESULTADO>>$anova
 gl_residuos <- anova |> filter(fonte == \"Resíduos\") |> pull(gl)
 efeitos     <- anova |>
   filter(fonte %in% c(\"<<FATOR_A>>\", \"<<FATOR_B>>\", \"<<FATOR_A>>:<<FATOR_B>>\"))
 
-eta   <- F_to_eta2(efeitos$f, efeitos$gl, gl_residuos,
-                   ci = <<CONFIANCA>>, alternative = \"two.sided\")
-omega <- F_to_omega2(efeitos$f, efeitos$gl, gl_residuos,
-                     ci = <<CONFIANCA>>, alternative = \"two.sided\")
+eta   <- F_to_eta2(efeitos$f, efeitos$gl, gl_residuos, ci = NULL)
+omega <- F_to_omega2(efeitos$f, efeitos$gl, gl_residuos, ci = NULL)
 
 tibble(
   efeito = rep(c(\"<<ROTULO_FATOR_A>>\", \"<<ROTULO_FATOR_B>>\",
                  \"<<ROTULO_FATOR_A>> × <<ROTULO_FATOR_B>>\"), times = 2),
   medida = rep(c(\"η² parcial\", \"ω² parcial\"), each = 3),
   valor  = c(eta$Eta2_partial, omega$Omega2_partial),
-  ic_inf = c(eta$CI_low, omega$CI_low),
-  ic_sup = c(eta$CI_high, omega$CI_high)
+  limites_do_f(valor, gl = rep(efeitos$gl, times = 2), gl_erro = gl_residuos)
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ \"muito pequeno\",
     valor < 0.06 ~ \"pequeno\",
     valor < 0.14 ~ \"médio\",
     .default     = \"grande\"
-  ))"
+  ))")
 
 # As frases do fatorial.
 receitas_textos$fatorial <- "

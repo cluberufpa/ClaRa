@@ -1,6 +1,7 @@
 # clara 0.45.0
 
 - `modelar_tendencia()` pede três anos completos (eram dois). Em séries simuladas sem tendência, com autocorrelação de 0,5, a análise acusava uma em 14% das vezes com dois anos, e em 5% a 10% com três.
+- `medir_efeito()`: os limites de confiança do η², do ω² e do R² são calculados na própria receita, por `uniroot()`. O `effectsize` 1.0.3 os procura por aproximação e, em casos raros, parava antes: com F(5, 12) = 79,415, o limite de cima saía 0,962, abaixo do próprio η² (0,971); o certo é 0,985. Nos outros casos, os números são os mesmos.
 
 # clara 0.44.0
 

@@ -659,26 +659,25 @@ trechos_grafico_reta$tema <- "  theme_classic(base_size = <<TAMANHO>><<FAMILIA_T
 # escolhem a receita pela análise feita. Estas são as receitas da regressão.
 
 # r de Pearson e R², com intervalo de confiança, e a leitura de Cohen.
-receitas_efeito$regressao <- "
+receitas_efeito$regressao <- paste0(trecho_limites_do_f, "
 # Tamanho de efeito da regressão, com intervalo de confiança.
 # r de Pearson: de -1 a 1, o sinal é o da inclinação. R²: a fração da
 # variação da resposta que a reta explica; numa reta só, R² = r². O R² sai
-# de eta_squared(), que lê o modelo como uma ANOVA; alternative = \"two.sided\"
-# dá os dois limites, como na ANOVA.
+# de eta_squared(), que lê o modelo como uma ANOVA.
 correlacao <- cor.test(<<RESULTADO>>$dados$<<RESPOSTA>>, <<RESULTADO>>$dados$<<PREDITOR>>,
                        conf.level = <<CONFIANCA>>)
 r2         <- eta_squared(<<RESULTADO>>$modelo,
-                          partial     = FALSE,
-                          ci          = <<CONFIANCA>>,
-                          alternative = \"two.sided\")
+                          partial     = FALSE, ci = NULL)
+
+limites_r2 <- limites_do_f(r2$Eta2, gl = 1, gl_erro = df.residual(<<RESULTADO>>$modelo))
 
 # Os limites de Cohen para r (0,1; 0,3; 0,5) valem, ao quadrado, para o R²
 # (0,01; 0,09; 0,25): as duas leituras concordam.
 tibble(
   medida = c(\"r de Pearson\", \"R²\"),
   valor  = c(unname(correlacao$estimate), r2$Eta2),
-  ic_inf = c(correlacao$conf.int[1], r2$CI_low),
-  ic_sup = c(correlacao$conf.int[2], r2$CI_high),
+  ic_inf = c(correlacao$conf.int[1], limites_r2$ic_inf),
+  ic_sup = c(correlacao$conf.int[2], limites_r2$ic_sup),
   r      = sqrt(c(valor[1]^2, valor[2]))
 ) |>
   mutate(leitura = case_when(
@@ -687,7 +686,7 @@ tibble(
     r < 0.5  ~ \"médio\",
     .default = \"grande\"
   )) |>
-  select(-r)"
+  select(-r)")
 
 # Amostra, inclinação, equação, R², pressupostos, influência, alerta, poder,
 # síntese, nota da tabela e legenda da figura.

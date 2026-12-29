@@ -191,3 +191,21 @@ test_that("o teste t bilateral também traz a nota da tabela e a legenda", {
   expect_match(textos$nota_tabela, "teste t de Welch ao nível")
   expect_match(textos$legenda_figura, "teste t de Welch")
 })
+
+test_that("os limites do η² são os exatos, também onde o effectsize erra", {
+  receita <- sub("<<CONFIANCA>>", "0.95", trecho_limites_do_f, fixed = TRUE)
+  limites <- local({
+    ambiente <- list2env(list(tibble = tibble::tibble), parent = globalenv())
+    eval(parse(text = receita), envir = ambiente)
+    ambiente$limites_do_f
+  })
+  # F(5, 12) = 79,415: o effectsize 1.0.3 dá 0,962 em cima, abaixo do próprio η².
+  eta <- 79.415 * 5 / (79.415 * 5 + 12)
+  ic  <- limites(eta, 5, 12)
+  expect_equal(round(unlist(ic, use.names = FALSE), 3), c(0.919, 0.985))
+  # A definição: com o parâmetro de cada limite, o F observado fica na ponta certa.
+  ncp <- function(limite) 12 * limite / (1 - limite)
+  expect_equal(pf(79.415, 5, 12, ncp(ic$ic_inf)), 0.975, tolerance = 1e-5)
+  expect_equal(pf(79.415, 5, 12, ncp(ic$ic_sup)), 0.025, tolerance = 1e-5)
+  expect_equal(unlist(limites(0, 2, 30), use.names = FALSE), c(0, 0))
+})

@@ -684,13 +684,12 @@ marcadores_superficie <- function(resultado) {
   )
 }
 
-receitas_efeito$superficie <- '
+receitas_efeito$superficie <- paste0(trecho_limites_do_f, '
 # Tamanho de efeito, a partir dos testes F. R²: a fração da variação da
 # resposta que a superfície explica. R² parcial: a parte do que o resto do modelo
 # deixou sem explicar. Eles não se somam.
 testes <- <<RESULTADO>>$testes
-r2     <- F_to_eta2(testes$f, df = testes$gl, df_error = testes$gl_residuos,
-                    ci = <<CONFIANCA>>, alternative = "two.sided")
+r2     <- F_to_eta2(testes$f, df = testes$gl, df_error = testes$gl_residuos, ci = NULL)
 
 # Os limites de Cohen para a regressão múltipla (f² de 0,02; 0,15; 0,35),
 # escritos como R²: 0,02; 0,13; 0,26.
@@ -698,15 +697,14 @@ tibble(
   medida = c("R² da superfície", "R² parcial da segunda ordem", "R² parcial da interação",
              "R² parcial de <<ROTULO_1>>, inteiro", "R² parcial de <<ROTULO_2>>, inteiro"),
   valor  = r2$Eta2_partial,
-  ic_inf = r2$CI_low,
-  ic_sup = r2$CI_high
+  limites_do_f(valor, gl = testes$gl, gl_erro = testes$gl_residuos)
 ) |>
   mutate(leitura = case_when(
     valor < 0.02 ~ "muito pequeno",
     valor < 0.13 ~ "pequeno",
     valor < 0.26 ~ "médio",
     .default     = "grande"
-  ))'
+  ))')
 
 receitas_textos$superficie <- paste0("
 ", trecho_texto_numeros, '

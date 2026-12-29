@@ -749,7 +749,7 @@ marcadores_doses <- function(resultado) {
   )
 }
 
-receitas_efeito$doses <- '
+receitas_efeito$doses <- paste0(trecho_limites_do_f, '
 # Tamanho de efeito, a partir dos testes F. η² parcial: do que não é dos blocos, a
 # fração da variação que vem das doses. ω² parcial: o mesmo, corrigido do otimismo das
 # amostras pequenas. O de cada termo compara só a parte dele com o erro.
@@ -757,24 +757,21 @@ anova  <- <<RESULTADO>>$anova
 das_doses <- filter(anova, fonte == "<<PREDITOR>>")
 erro   <- filter(anova, fonte == "Resíduos")
 termos <- <<RESULTADO>>$termos
-eta    <- F_to_eta2(c(das_doses$f, termos$f), df = c(das_doses$gl, termos$gl), df_error = erro$gl,
-                    ci = <<CONFIANCA>>, alternative = "two.sided")
-omega  <- F_to_omega2(das_doses$f, df = das_doses$gl, df_error = erro$gl,
-                      ci = <<CONFIANCA>>, alternative = "two.sided")
+eta    <- F_to_eta2(c(das_doses$f, termos$f), df = c(das_doses$gl, termos$gl), df_error = erro$gl, ci = NULL)
+omega  <- F_to_omega2(das_doses$f, df = das_doses$gl, df_error = erro$gl, ci = NULL)
 
 # Os limites de Cohen: 0,01; 0,06; 0,14.
 tibble(
   medida = c("η² parcial das doses", "ω² parcial das doses", paste("η² parcial:", termos$termo)),
   valor  = c(eta$Eta2_partial[1], omega$Omega2_partial, eta$Eta2_partial[-1]),
-  ic_inf = c(eta$CI_low[1], omega$CI_low, eta$CI_low[-1]),
-  ic_sup = c(eta$CI_high[1], omega$CI_high, eta$CI_high[-1])
+  limites_do_f(valor, gl = c(das_doses$gl, das_doses$gl, termos$gl), gl_erro = erro$gl)
 ) |>
   mutate(leitura = case_when(
     valor < 0.01 ~ "muito pequeno",
     valor < 0.06 ~ "pequeno",
     valor < 0.14 ~ "médio",
     .default     = "grande"
-  ))'
+  ))')
 
 receita_textos_doses <- paste0("
 ", trecho_texto_numeros, '
