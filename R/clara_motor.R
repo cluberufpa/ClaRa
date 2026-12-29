@@ -682,12 +682,14 @@ escrever_vetor <- function(valores) {
 
 # O trecho de cores que abre as receitas de gráfico. Com mais grupos que
 # cores, colorRampPalette() cria cores intermediárias. Fica dentro da receita
-# para o código mostrado rodar sozinho, sem a ClaRa.
-trecho_de_cores <- function(vetor) {
+# para o código mostrado rodar sozinho, sem a ClaRa. coluna é a que dá as cores:
+# os grupos ou, nas proporções, as categorias da resposta.
+trecho_de_cores <- function(vetor, coluna = "GRUPOS") {
   paste0("
-# Cores: uma para cada grupo (intermediárias, se houver mais grupos que cores).
+# Cores: uma para cada ", if (coluna == "GRUPOS") "grupo" else "categoria", " (intermediárias, se houver mais ",
+  if (coluna == "GRUPOS") "grupos" else "categorias", " que cores).
 cores <- ", escrever_vetor(vetor), "
-cores <- colorRampPalette(cores)(max(length(cores), nlevels(<<RESULTADO>>$dados$<<GRUPOS>>)))")
+cores <- colorRampPalette(cores)(max(length(cores), nlevels(<<RESULTADO>>$dados$<<", coluna, ">>)))")
 }
 
 # O trecho com a paleta Ocean, usado pelos gráficos de diagnóstico.

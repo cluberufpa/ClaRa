@@ -185,3 +185,11 @@ test_that("as notas das tabelas não trazem Markdown, que a flextable não lê",
     expect_false(any(grepl("*", notas, fixed = TRUE)))
   }
 })
+
+test_that("a figura tem uma cor para cada categoria da resposta, mesmo com mais de oito", {
+  base <- expand.grid(especie = factor(LETTERS[1:10]), pais = factor(c("a", "b", "c")), vez = 1:4)
+  figura <- comparar_proporcoes(base, especie, pais, teste = "qui_quadrado") |>
+    grafico_proporcoes()
+  cores <- unique(ggplot2::layer_data(figura, 2)$colour)
+  expect_length(cores, 10)
+})

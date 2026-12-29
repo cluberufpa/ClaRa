@@ -700,7 +700,7 @@ grafico_proporcoes <- function(resultado,
   # categoria, com os pontos lado a lado em cada grupo.
   t <- trechos_grafico_proporcoes
   preparo <- c(
-    if (um_evento) t$pontos_evento else c(trecho_de_cores(paletas_clara$ocean), t$pontos_todas),
+    if (um_evento) t$pontos_evento else c(trecho_de_cores(paletas_clara$ocean, "RESPOSTA"), t$pontos_todas),
     if (mostrar_contagens) t$texto,
     if (geral) t$geral
   )

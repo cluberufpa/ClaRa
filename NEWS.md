@@ -1,3 +1,7 @@
+# clara 0.45.1
+
+- `grafico_proporcoes()` desenha a resposta com mais de oito categorias. Antes, contava as cores pelos grupos: nove espécies em três países davam erro na figura.
+
 # clara 0.45.0
 
 - `modelar_tendencia()` pede três anos completos (eram dois). Em séries simuladas sem tendência, com autocorrelação de 0,5, a análise acusava uma em 14% das vezes com dois anos, e em 5% a 10% com três.
