@@ -3,7 +3,8 @@
 - Código: D03. Objeto definitivo: `cpue_tubarao`. Origem EAPADados: `cpue_tubarao`.
 - Dimensões: 424 × 5. Unidade: média mensal das viagens de um tipo de barco.
 - Natureza: medição real, conforme origem; limites abaixo.
-- Referência: Dados próprios de monitoramento pesqueiro de 1995 a 2007, publicados em outro formato conforme declaração do professor em 11/10/2026; referência bibliográfica a completar.
+- Créditos: Projeto de Estatística Pesqueira do CEPNOR/ICMBio (texto do manuscrito, enviado pelo professor em 29/12/2026).
+- Referência: Lutz, Í.; Pinaya, W. H. D.; Nascimento, M.; Lima, W.; Silva, E.; Nunes, Z.; Bentes, B. (2023). Shark bycatch of the acoupa weakfish, Cynoscion acoupa (Lacèpede, 1801), fisheries of the Amazon Shelf. Frontiers in Marine Science, 10, 1101020. https://doi.org/10.3389/fmars.2023.1101020 (o professor confirmou em 29/12/2026 que os dados vêm deste estudo, de que é coautor).
 - Licença: Uso na ClaRa autorizado pelo professor; licença específica a definir. A licença MIT do código não relicencia os dados.
 - Situação: provisório; migração autorizada pelo professor em 11/10/2026.
 
@@ -36,7 +37,7 @@ Séries temporais; Kruskal-Wallis e Dunn; Estatística descritiva. Verbo: aguard
 
 ## Pendências para a curadoria
 
-Procedência própria confirmada pelo professor em 11/10/2026, com publicação em outro formato. Completar referência bibliográfica, créditos, licença específica e nome por extenso dos códigos dos barcos. Manter Vessel, Year, Month, CPUE e Data nesta passada; tradução fica para a passada 2.
+Procedência própria confirmada pelo professor em 11/10/2026, com publicação em outro formato. Falta a licença específica. Manter Vessel, Year, Month, CPUE e Data nesta passada; tradução fica para a passada 2.
 
 Instalação e check completo serão conferidos ao fim do bloco. Falhas do
 ambiente R não serão contornadas com mudanças nas funções da ClaRa.
@@ -51,6 +52,12 @@ viagens; fica com o professor, fora do repositório. Os dias no mar contam a sa�
 
 A CPUE do conjunto é a média simples da coluna S por mês de chegada e tipo de barco: MB = BMP + BAM + BIM + BIN;
 MC = CAM; SB = BPP. Assim, as 424 linhas batem (diferença menor que 0,5%, de arredondamento). CAN e MON ficaram fora.
+
+O manuscrito confirma: a legenda da Figura 3 diz "CPUE (kg/1,000m of gillnet/day)", e a tabela dos barcos define MC, canoa
+motorizada (menos de 8 m); SB, barco pequeno (8 a 11,9 m); MB, barco de porte médio (mais de 12 m).
+
+Não é por 100 m. O registro SB de janeiro de 1996 (10,10) é uma viagem só: 100 kg em 11 dias, com 900 m de rede. Dá 10,10 por
+quilômetro e 1,01 por 100 m. A versão `+ Mes_2.xls` traz a CPUE por 100 m, dez vezes menor que a do conjunto.
 
 Atenção: outras versões da planilha trazem uma coluna de CPUE dez ou cem vezes menor que a S. A escala do conjunto é a da v3.
 

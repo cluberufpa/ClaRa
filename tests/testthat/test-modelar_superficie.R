@@ -223,3 +223,47 @@ test_that("com erro muito pequeno, o intervalo do ótimo não fica estreito dema
   expect_gte(sum(contem), 18)
   expect_true(all(vapply(pontos, function(p) p$sup_1 > p$ph && p$inf_1 < p$ph, logical(1))))
 })
+
+test_that("grafico_superficie() desenha, grava e diz o que aceita", {
+  eclosao <- carregar_dados("artemia_eclosao") |>
+    modelar_superficie(eclosao_pct, c(fotoperiodo_h, temperatura_c), rotulo_resposta = "Eclosão (%)")
+  desenhar <- function(figura, largura = 800) {
+    arquivo <- withr::local_tempfile(fileext = ".png")
+    grDevices::png(arquivo, largura, 600)
+    print(figura)
+    grDevices::dev.off()
+    file.size(arquivo)
+  }
+  antes <- getOption("OutDec")
+  for (r in list(sela, camarao, maximo, eclosao)) expect_gt(desenhar(grafico_superficie(r)), 5000)
+  expect_identical(getOption("OutDec"), antes)
+  # Numa figura estreita, o texto de cima quebra em mais linhas em vez de sair cortado.
+  expect_gt(desenhar(grafico_superficie(eclosao), 380), 3000)
+
+  # O máximo só aparece quando se relata; o ângulo escrito é o que vai para o persp().
+  losango <- function(figura) grepl("pch = 23", figura$receita, fixed = TRUE)
+  expect_true(losango(grafico_superficie(maximo)))
+  expect_false(losango(grafico_superficie(maximo, mostrar_ponto = FALSE)))
+  expect_false(losango(grafico_superficie(sela)))
+  expect_match(grafico_superficie(sela, giro = 35, altura = 50)$receita, "theta = 35, phi = 50", fixed = TRUE)
+
+  # O código mostrado roda sozinho, só com o R básico.
+  codigo <- utils::capture.output(grafico_superficie(maximo, titulo = "A \"b\"", cores = "cinza", mostrar_codigo = TRUE))
+  codigo <- codigo[!grepl("^# ---", codigo)]
+  grDevices::pdf(NULL)
+  expect_no_error(eval(parse(text = codigo), list2env(list(maximo = maximo), parent = globalenv())))
+  grDevices::dev.off()
+
+  # Grava com salvar_figuras(), ao lado das outras.
+  pasta <- withr::local_tempdir()
+  figura <- grafico_superficie(eclosao)
+  suppressMessages(salvar_figuras(tres_d = figura, contornos = grafico_contornos(eclosao), pasta = pasta, resolucao = 80))
+  expect_setequal(list.files(pasta), c("tres_d.png", "contornos.png"))
+  expect_gt(file.size(file.path(pasta, "tres_d.png")), 5000)
+
+  expect_error(grafico_superficie(sela, giro = 400), "-180 a 180")
+  expect_error(grafico_superficie(sela, altura = 100), "0 \\(de lado\\) a 90")
+  expect_error(grafico_superficie(sela, faixas = 1), "3 a 20")
+  expect_error(grafico_superficie(sela, cores = "azul"), "duas ou mais cores")
+  expect_error(grafico_superficie(lm(1:3 ~ 1)), "modelar_superficie")
+})

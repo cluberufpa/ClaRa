@@ -35,7 +35,7 @@ ClaRa/                          o pacote R clara (desde 9/10/2026, v0.9.0)
     clara_regressao.R           relacionar_variaveis() e grafico_reta()
     clara_retas.R               uma reta por grupo (grupos = )
     clara_multipla.R            modelar_resposta(): vários preditores juntos
-    clara_superficie.R          modelar_superficie() e grafico_contornos()
+    clara_superficie.R          modelar_superficie(), grafico_contornos() e grafico_superficie()
     clara_correlacao.R          correlacionar() e grafico_dispersao()
     clara_curvas.R              modelar_curva(): as seis curvas
     clara_doses.R               modelar_doses(): polinômios ortogonais

@@ -786,7 +786,8 @@ salvar_figuras <- function(...,
     }
   }
   itens <- itens_para_salvar(rlang::enquos(...), "um gráfico",
-                             "barras = grafico_barras", ggplot2::is_ggplot)
+                             "barras = grafico_barras",
+                             function(x) ggplot2::is_ggplot(x) || inherits(x, "clara_figura_3d"))
 
   # A receita: a pasta, e uma linha ggsave() por gráfico, com o objeto que o
   # aluno escreveu e o nome que ele deu ao arquivo.

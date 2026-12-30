@@ -575,14 +575,7 @@ grafico_contornos <- function(resultado,
   if (!is.numeric(faixas) || length(faixas) != 1 || is.na(faixas) || faixas < 3 || faixas > 20) {
     stop("faixas aceita um número de 3 a 20, como 8.", call. = FALSE)
   }
-  if (identical(cores, c("ocean", "cinza"))) cores <- "ocean"
-  # A cor aqui é uma escala, da menor resposta à maior, e não uma por grupo.
-  if (length(cores) == 1 && !is.element(cores, c("ocean", "cinza"))) {
-    stop("cores aceita \"ocean\", \"cinza\" ou duas ou mais cores, da menor resposta à maior, como ",
-         "c(\"white\", \"darkgreen\").", call. = FALSE)
-  }
-  vetor_cores <- if (identical(cores, "ocean")) c("#EAF4F2", "#62B6B7", "#2E7D8F", "#0F3B5F") else
-    if (identical(cores, "cinza")) c("grey95", "grey30") else escolher_cores(cores)
+  vetor_cores <- cores_da_superficie(cores)
 
   nomes     <- resultado$nomes
   marcar    <- mostrar_ponto && is.element(resultado$conclusao, c("maximo", "minimo"))
@@ -677,6 +670,257 @@ branco <- bind_rows(
 # As combinações medidas e quantas observações há em cada uma.
 pontos   <- count(<<RESULTADO>>$dados, <<PREDITOR_1>>, <<PREDITOR_2>>)
 tamanhos <- unique(round(seq(min(pontos$n), max(pontos$n), length.out = 3)))'
+)
+
+
+# A figura em 3D ---------------------------------------------------------------
+
+# grafico_superficie() ---------------------------------------------------------
+#' Que forma tem a resposta a dois preditores?
+#'
+#' A superfície de resposta em três dimensões: os dois preditores no chão, e a altura é a resposta estimada. Mostra de relance se há um morro, uma sela ou uma rampa. Para ler valores e para o artigo, prefira [grafico_contornos()]: em três dimensões, uma parte pode esconder a outra.
+#'
+#' **A superfície só aparece na região cercada pelos pontos medidos.** No chão, as mesmas faixas de cor, em curvas. Cada ponto é uma observação, ligada à superfície por uma haste, que é o resíduo: laranja, acima da superfície; branco, abaixo. Os pontos ficam sempre à vista, até os que estariam atrás dela.
+#'
+#' O losango marca o ponto de máximo ou de mínimo, e só aparece quando se pode relatar, isto é, quando `resultado$conclusao` é `"maximo"` ou `"minimo"`.
+#'
+#' @param resultado o que modelar_superficie() devolveu
+#' @param giro de que lado se olha, em graus, de -180 a 180 (padrão -40); mude até ver bem a forma
+#' @param altura de que altura se olha, em graus, de 0 (de lado) a 90 (de cima) (padrão 20)
+#' @param rotulo_x,rotulo_y textos dos eixos do chão; sem eles, vão os da análise
+#' @param rotulo_cores título da barra de cores e do eixo vertical; sem ele, vai o rótulo da resposta
+#' @param titulo título da figura (padrão: sem título)
+#' @param explicacao TRUE (padrão) escreve no topo o que cada elemento mostra
+#' @param mostrar_ponto TRUE (padrão) marca o máximo ou o mínimo, quando ele se relata
+#' @param faixas quantas faixas de cor, aproximadamente (padrão 8)
+#' @param cores "ocean" (padrão), "cinza" ou duas ou mais cores, da menor resposta à maior, como c("white", "darkgreen")
+#' @param tamanho_texto tamanho base do texto (padrão 12)
+#' @param fonte "sans" (padrão; Arial no Windows) ou "serif" (Times New Roman no Windows)
+#' @param mostrar_codigo TRUE imprime o código R antes do gráfico
+#'
+#' @return Devolve a figura, que se desenha ao ser impressa e se grava com [salvar_figuras()]. Ela é feita com persp(), do próprio R, e não com o ggplot2: não aceita ajustes com +.
+#'
+#' @examples
+#' eclosao <- carregar_dados("artemia_eclosao") |>
+#'   modelar_superficie(resposta        = eclosao_pct,
+#'                      preditores      = c(fotoperiodo_h, temperatura_c),
+#'                      rotulo_resposta = "Eclosão (%)",
+#'                      rotulos         = c(fotoperiodo_h = "Luz (h/dia)",
+#'                                          temperatura_c = "Temperatura (°C)"))
+#'
+#' eclosao |>
+#'   grafico_superficie(giro = -40, altura = 20)
+#'
+#' # A mesma superfície, vista de outro lado e mais do alto.
+#' eclosao |>
+#'   grafico_superficie(giro = 30, altura = 35)
+#'
+#' @concept Relacionar variáveis
+#' @export
+grafico_superficie <- function(resultado,
+                               giro           = -40,
+                               altura         = 20,
+                               rotulo_x       = NULL,
+                               rotulo_y       = NULL,
+                               rotulo_cores   = NULL,
+                               titulo         = NULL,
+                               explicacao     = TRUE,
+                               mostrar_ponto  = TRUE,
+                               faixas         = 8,
+                               cores          = c("ocean", "cinza"),
+                               tamanho_texto  = 12,
+                               fonte          = c("sans", "serif"),
+                               mostrar_codigo = FALSE) {
+
+  # Guardamos o nome do resultado, como o aluno o chamou.
+  nome_resultado <- nome_do_objeto(substitute(resultado), padrao = "resultado")
+  conferir_resultado(resultado, "clara_superficie",
+                     "grafico_superficie() desenha a superfície de modelar_superficie().")
+
+  # Conferimos as escolhas antes de desenhar.
+  fonte <- escolher_opcao(fonte, c("sans", "serif"), "fonte")
+  conferir_sim_ou_nao(explicacao,     "explicacao")
+  conferir_sim_ou_nao(mostrar_ponto,  "mostrar_ponto")
+  conferir_sim_ou_nao(mostrar_codigo, "mostrar_codigo")
+  conferir_rotulo(rotulo_x, "rotulo_x")
+  conferir_rotulo(rotulo_y, "rotulo_y")
+  conferir_rotulo(rotulo_cores, "rotulo_cores")
+  conferir_rotulo(titulo, "titulo")
+  numero_entre <- function(x, menor, maior) {
+    is.numeric(x) && length(x) == 1 && !is.na(x) && x >= menor && x <= maior
+  }
+  if (!numero_entre(giro, -180, 180)) {
+    stop("giro aceita um número de -180 a 180, em graus, como -40.", call. = FALSE)
+  }
+  if (!numero_entre(altura, 0, 90)) {
+    stop("altura aceita um número de 0 (de lado) a 90 (de cima), em graus, como 20.", call. = FALSE)
+  }
+  if (!numero_entre(faixas, 3, 20)) {
+    stop("faixas aceita um número de 3 a 20, como 8.", call. = FALSE)
+  }
+  if (!numero_entre(tamanho_texto, 4, 40)) {
+    stop("tamanho_texto aceita um número de 4 a 40, como 12.", call. = FALSE)
+  }
+  vetor_cores <- cores_da_superficie(cores)
+
+  nomes  <- resultado$nomes
+  marcar <- mostrar_ponto && is.element(resultado$conclusao, c("maximo", "minimo"))
+  topo   <- c(
+    if (!is.null(titulo)) titulo,
+    if (explicacao) paste0(
+      "Altura e cores: ", nomes$rotulo_resposta, ", pela superfície ajustada, só onde há dados; pontos: observações, ",
+      "acima (laranja) ou abaixo (branco) dela; hastes: resíduos; no chão: as mesmas faixas",
+      if (marcar) paste0("; losango: ponto de ", resultado$ponto$tipo), ".")
+  )
+  aspas <- function(x) encodeString(x, quote = "\"")
+
+  t <- trechos_grafico_superficie
+  receita <- paste(trimws(c(t$grade, t$cores, t$caixa, t$chao, t$superficie, t$pontos,
+                            if (marcar) t$ponto, if (length(topo)) t$topo, t$barra)), collapse = "\n\n")
+  receita <- preencher_receita(receita, list(
+    RESULTADO    = nome_resultado,
+    PREDITOR_1   = nomes$explicadoras[1],
+    PREDITOR_2   = nomes$explicadoras[2],
+    RESPOSTA     = nomes$resposta,
+    ROTULO_X     = aspas(paste0("\n", ou_entao(rotulo_x, nomes$rotulos[[1]]))),
+    ROTULO_Y     = aspas(paste0("\n", ou_entao(rotulo_y, nomes$rotulos[[2]]))),
+    ROTULO_Z     = aspas(paste0("\n", ou_entao(rotulo_cores, nomes$rotulo_resposta))),
+    ROTULO_CORES = aspas(ou_entao(rotulo_cores, nomes$rotulo_resposta)),
+    GIRO         = format(giro),
+    ALTURA       = format(altura),
+    FAIXAS       = faixas,
+    CORES        = paste0("c(", paste0("\"", vetor_cores, "\"", collapse = ", "), ")"),
+    ESCALA_TEXTO = format(round(tamanho_texto / 12, 2)),
+    FAMILIA      = aspas(fonte),
+    TOPO         = if (length(topo)) paste0("c(", paste(aspas(topo), collapse = ",\n            "), ")") else "character()",
+    TAMANHO_PONTO = if (nrow(resultado$dados) > 60) "0.7" else "1.1"
+  ))
+  objetos <- rlang::set_names(list(resultado), nome_resultado)
+  if (mostrar_codigo) mostrar_receita(resolver_nomes(receita, names(objetos)))
+  # persp() desenha na hora e não devolve um gráfico. Guardamos a receita, que
+  # roda quando a figura é impressa ou gravada.
+  structure(list(receita = receita, objetos = objetos), class = "clara_figura_3d")
+}
+
+# As cores de uma escala, da menor resposta à maior, e não uma por grupo.
+cores_da_superficie <- function(cores) {
+  if (identical(cores, c("ocean", "cinza"))) cores <- "ocean"
+  if (length(cores) == 1 && !is.element(cores, c("ocean", "cinza"))) {
+    stop("cores aceita \"ocean\", \"cinza\" ou duas ou mais cores, da menor resposta à maior, como ",
+         "c(\"white\", \"darkgreen\").", call. = FALSE)
+  }
+  if (identical(cores, "ocean")) return(c("#EAF4F2", "#62B6B7", "#2E7D8F", "#0F3B5F"))
+  if (identical(cores, "cinza")) return(c("grey95", "grey30"))
+  escolher_cores(cores)
+}
+
+#' @export
+print.clara_figura_3d <- function(x, ...) {
+  # Se algo falhar no meio do desenho, a vírgula decimal não fica ligada na sessão.
+  withr::with_options(list(OutDec = getOption("OutDec")),
+                      executar_receita(x$receita, x$objetos, pacotes = character(), mostrar_codigo = FALSE))
+  invisible(x)
+}
+
+#' @export
+plot.clara_figura_3d <- function(x, ...) print(x)
+
+# ggsave(), que salvar_figuras() usa, desenha por grid.draw().
+#' @exportS3Method grid::grid.draw
+grid.draw.clara_figura_3d <- function(x, recording = TRUE) print(x)
+
+trechos_grafico_superficie <- list(
+  grade = '
+# A resposta estimada numa grade que cobre a faixa medida dos dois preditores.
+escala <- <<RESULTADO>>$escala
+lados  <- 201
+eixo_x <- seq(escala$minimo[1], escala$maximo[1], length.out = lados)
+eixo_y <- seq(escala$minimo[2], escala$maximo[2], length.out = lados)
+grade  <- expand.grid(<<PREDITOR_1>> = eixo_x, <<PREDITOR_2>> = eixo_y)
+altura <- predict(<<RESULTADO>>$modelo, newdata = grade)
+
+# Fora da região cercada pelos pontos não há dados: ali, nada se desenha. Um ponto está
+# dentro quando fica do mesmo lado de todas as bordas (as contas vão de 0 a 1).
+de_0_a_1 <- function(valor, eixo) (valor - min(eixo)) / diff(range(eixo))
+borda_x  <- de_0_a_1(<<RESULTADO>>$regiao$<<PREDITOR_1>>, eixo_x)
+borda_y  <- de_0_a_1(<<RESULTADO>>$regiao$<<PREDITOR_2>>, eixo_y)
+grade_x  <- de_0_a_1(grade$<<PREDITOR_1>>, eixo_x)
+grade_y  <- de_0_a_1(grade$<<PREDITOR_2>>, eixo_y)
+lado <- sapply(seq_along(borda_x), function(i) {
+  j <- i %% length(borda_x) + 1
+  (borda_x[j] - borda_x[i]) * (grade_y - borda_y[i]) - (borda_y[j] - borda_y[i]) * (grade_x - borda_x[i])
+})
+dentro <- rowSums(lado < -1e-9) == 0 | rowSums(lado > 1e-9) == 0
+altura[!dentro] <- NA
+altura <- matrix(altura, lados)',
+  cores = '
+# As faixas de cor, em números redondos. Cada quadradinho leva a cor da sua altura média,
+# e uma linha em cada dez, um pouco mais escura, desenha a malha.
+quebras <- pretty(<<RESULTADO>>$extremos$resposta, n = <<FAIXAS>>)
+tons    <- colorRampPalette(<<CORES>>)(length(quebras) - 1)
+media   <- (altura[-1, -1] + altura[-1, -lados] + altura[-lados, -1] + altura[-lados, -lados]) / 4
+faixa   <- cut(media, quebras, labels = FALSE, include.lowest = TRUE)
+malha   <- row(media) %% 10 == 1 | col(media) %% 10 == 1
+escuros <- rgb(t(col2rgb(tons)) * 0.8, maxColorValue = 255)
+pintura <- ifelse(malha, escuros[faixa], tons[faixa])',
+  caixa = '
+# A caixa, com os eixos. O chão fica abaixo da menor resposta, para caberem as curvas.
+opcoes  <- options(OutDec = ",")
+margens <- par(no.readonly = TRUE)
+# O texto de cima, em linhas que cabem na largura da figura (par("din"), em polegadas).
+topo <- strwrap(<<TOPO>>,
+                width = max(20, 15 * (par("din")[1] - 1) / <<ESCALA_TEXTO>>))
+layout(matrix(1:2, nrow = 1), widths = c(1, lcm(3 * <<ESCALA_TEXTO>>)))
+par(mar = c(1.5, 3, length(topo) + 0.5, 0), family = <<FAMILIA>>, cex = <<ESCALA_TEXTO>>)
+observada <- <<RESULTADO>>$dados$<<RESPOSTA>>
+limites   <- range(quebras, observada)
+chao      <- limites[1] - 0.35 * diff(limites)
+desenhar  <- function(...) {
+  persp(eixo_x, eixo_y, altura, zlim = c(chao, limites[2]), theta = <<GIRO>>, phi = <<ALTURA>>,
+        d = 6, expand = 0.8, border = NA, ...)
+}
+vista <- desenhar(col = NA, ticktype = "detailed", cex.axis = 0.75, cex.lab = 0.95,
+                  xlab = <<ROTULO_X>>, ylab = <<ROTULO_Y>>, zlab = <<ROTULO_Z>>)',
+  chao = '
+# No chão, as curvas de mesma resposta e o contorno da região com dados.
+for (curva in contourLines(eixo_x, eixo_y, altura, levels = quebras)) {
+  lines(trans3d(curva$x, curva$y, chao, vista), lwd = 1.6,
+        col = tons[max(1, which(quebras == curva$level) - 1)])
+}
+polygon(trans3d(<<RESULTADO>>$regiao$<<PREDITOR_1>>, <<RESULTADO>>$regiao$<<PREDITOR_2>>, chao, vista),
+        border = "grey60", lty = "dotted")',
+  superficie = '
+# A superfície, por cima do chão. A segunda passada fecha as frestas entre os quadradinhos.
+for (passada in 1:2) {
+  par(new = TRUE)
+  desenhar(col = pintura, box = FALSE, axes = FALSE, shade = 0.25, ltheta = -60, lphi = 40)
+}',
+  pontos = '
+# As observações, cada uma ligada à superfície pelo seu resíduo.
+estimada <- fitted(<<RESULTADO>>$modelo)
+medidas  <- trans3d(<<RESULTADO>>$dados$<<PREDITOR_1>>, <<RESULTADO>>$dados$<<PREDITOR_2>>, observada, vista)
+ajuste   <- trans3d(<<RESULTADO>>$dados$<<PREDITOR_1>>, <<RESULTADO>>$dados$<<PREDITOR_2>>, estimada, vista)
+segments(medidas$x, medidas$y, ajuste$x, ajuste$y, col = "#E76F51", lwd = 1.3)
+points(medidas, pch = 21, cex = <<TAMANHO_PONTO>>, col = "#0B2B45",
+       bg = ifelse(observada >= estimada, "#E89B3C", "white"))',
+  ponto = '
+# O ponto de máximo ou de mínimo, na superfície.
+otimo <- <<RESULTADO>>$ponto
+points(trans3d(otimo$<<PREDITOR_1>>, otimo$<<PREDITOR_2>>, predict(<<RESULTADO>>$modelo, newdata = otimo), vista),
+       pch = 23, cex = 1.9, bg = "#E76F51", col = "#0B2B45", lwd = 1.5)',
+  topo = '
+mtext(paste(topo, collapse = "\n"), side = 3, line = 0, at = par("usr")[1], adj = 0, padj = 0, cex = 0.8 * <<ESCALA_TEXTO>>, col = "grey30")',
+  barra = '
+# A barra de cores.
+par(mar = c(6, 0.5, 7, 0))
+plot.new()
+plot.window(xlim = c(0, 4), ylim = range(quebras), xaxs = "i", yaxs = "i")
+rect(0, head(quebras, -1), 1, tail(quebras, -1), col = tons, border = "white")
+text(1.2, quebras, format(quebras, trim = TRUE), adj = 0, cex = 0.8, xpd = NA)
+mtext(<<ROTULO_CORES>>, side = 3, line = 0.6, adj = 0, cex = 0.8 * <<ESCALA_TEXTO>>, font = 2)
+layout(1)
+par(margens)
+options(opcoes)'
 )
 
 

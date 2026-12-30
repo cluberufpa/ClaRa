@@ -1,7 +1,10 @@
-# clara (próxima versão)
+# clara 0.47.0
+
+- `grafico_superficie()`, nova: a superfície de resposta em 3D, com as curvas no chão, as observações e os seus resíduos. O lado e a altura de onde se olha vão em `giro` e `altura`. Como nos contornos, ela só aparece onde há dados, e o máximo ou o mínimo, quando se pode relatar. É feita com `persp()`, do próprio R: nenhum pacote a mais. A figura do artigo continua a ser `grafico_contornos()`.
+- `salvar_figuras()` grava também essa figura.
 
 - `cpue_tubarao`: a ficha agora diz a unidade da CPUE, kg/(dia·km), ou quilogramas de tubarão por dia no mar e por quilômetro de rede. Os números não mudaram.
-- `cpue_tubarao`: MB, MC e SB são tipos de barco, e não três barcos. Cada linha é a média das viagens do mês.
+- `cpue_tubarao`: MB, MC e SB são tipos de barco, e não três barcos. Cada linha é a média das viagens do mês. A ficha traz também os créditos (CEPNOR/ICMBio) e a referência.
 
 # clara 0.46.0
 

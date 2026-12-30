@@ -15,8 +15,13 @@ A data frame with 424 observations and 5 variables:
 }
 }
 \source{
-Dados próprios de monitoramento pesqueiro, publicados em outro formato,
-conforme declaração do professor em 11/10/2026; referência a completar.
+Projeto de Estatística Pesqueira do Centro Nacional de Pesquisa e
+Conservação da Biodiversidade Marinha do Norte (CEPNOR), do Instituto Chico
+Mendes de Conservação da Biodiversidade (ICMBio): censo da pesca e registro dos
+desembarques. O tubarão é fauna acompanhante da pesca da pescada-amarela
+(\emph{Cynoscion acoupa}) com rede de emalhar, na costa norte do Brasil. Os dados
+vêm do estudo de Lutz et al. (2023), de que o professor
+Evaldo Martins da Silva é coautor, aqui resumidos por mês e tipo de barco.
 }
 \usage{
 cpue_tubarao
@@ -35,7 +40,8 @@ fortemente entre os anos, com tendência de queda ao longo do período.
 Em cada viagem, a CPUE é a captura de tubarão (kg) dividida pelo esforço: os
 dias no mar vezes o comprimento da rede, em km. A coluna \code{cpue} é a média
 simples dessas viagens. Os tipos juntam os códigos da planilha das viagens:
-\emph{MB} reúne BMP, BAM, BIM e BIN; \emph{MC} é CAM; \emph{SB} é BPP. Conferido em
+\emph{MB}, barco de porte médio (mais de 12 m), reúne BMP, BAM, BIM e BIN; \emph{MC},
+canoa motorizada (menos de 8 m), é CAM; \emph{SB}, barco pequeno (8 a 11,9 m), é BPP. Conferido em
 29/12/2026: a conta refeita da planilha dá as 424 linhas, com diferença
 menor que 0,5\% (arredondamento).
 }
@@ -51,7 +57,7 @@ Uso interno na Trilha e na ClaRa autorizado pelo professor em 12/10/2026; dados 
 
 \section{Pendências para a curadoria}{
 
-Procedência própria confirmada. Completar referência bibliográfica, créditos, licença específica e o nome por extenso dos códigos dos barcos. Unidade da CPUE confirmada em 29/12/2026. Colunas renomeadas em 12/10/2026 (embarcacao, ano, mes, cpue, data), sem alterar valores.
+Procedência própria confirmada. Créditos, referência, unidade da CPUE e nomes dos barcos completados em 29/12/2026. Falta a licença específica. Colunas renomeadas em 12/10/2026 (embarcacao, ano, mes, cpue, data), sem alterar valores.
 
 Preparo e fonte congelada: \verb{data-raw/D03_tubarao_cpue/}.
 }
@@ -65,5 +71,11 @@ longo dos anos não são independentes; leia o valor de p como aproximado.
 
 \examples{
 summary(cpue_tubarao)
+}
+\references{
+Lutz, Í.; Pinaya, W. H. D.; Nascimento, M.; Lima, W.; Silva, E.; Nunes, Z.;
+Bentes, B. (2023). Shark bycatch of the acoupa weakfish, \emph{Cynoscion acoupa}
+(Lacèpede, 1801), fisheries of the Amazon Shelf. \emph{Frontiers in Marine
+Science}, 10, 1101020. \doi{10.3389/fmars.2023.1101020}
 }
 \keyword{datasets}

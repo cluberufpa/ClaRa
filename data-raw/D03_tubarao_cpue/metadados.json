@@ -6,7 +6,7 @@
   "rotulo": "Tubarão: CPUE por tipo de barco e mês",
   "titulo": "D03 - Tubarão: CPUE por tipo de barco e mês",
   "natureza": "real",
-  "origem": "Dados próprios do professor, publicados em outro formato; EAPADados::cpue_tubarao",
+  "origem": "Projeto de Estatística Pesqueira, CEPNOR/ICMBio, 1995 a 2007; EAPADados::cpue_tubarao",
   "unidade_amostral": "média mensal das viagens de um tipo de barco",
   "linhas": 424,
   "colunas": 5,
@@ -15,7 +15,7 @@
   "palavras_chave": "cpue; tubarao",
   "verbo_clara": "comparar_medianas",
   "licenca": "Uso interno na Trilha e na ClaRa autorizado pelo professor em 12/10/2026; dados próprios do professor; sem licença pública",
-  "referencia": "Dados próprios de monitoramento pesqueiro de 1995 a 2007, publicados em outro formato conforme declaração do professor em 11/10/2026; referência bibliográfica a completar",
+  "referencia": "Lutz, Í.; Pinaya, W. H. D.; Nascimento, M.; Lima, W.; Silva, E.; Nunes, Z.; Bentes, B. (2023). Shark bycatch of the acoupa weakfish, Cynoscion acoupa (Lacèpede, 1801), fisheries of the Amazon Shelf. Frontiers in Marine Science, 10, 1101020. https://doi.org/10.3389/fmars.2023.1101020",
   "situacao": "provisório",
-  "limites": "procedência própria confirmada; licença resolvida (uso interno); CPUE em kg/(dia·km); referência pendente"
+  "limites": "procedência própria confirmada; licença resolvida (uso interno); CPUE em kg/(dia·km)"
 }

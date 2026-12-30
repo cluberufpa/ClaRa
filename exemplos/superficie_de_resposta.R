@@ -41,6 +41,10 @@ grafico_artemia <- eclosao |>
 
 grafico_artemia
 
+# A mesma superfície em 3D. Mude giro e altura para olhar de outro lado.
+eclosao |>
+  grafico_superficie(giro = -40, altura = 20)
+
 # O máximo calculado cai dentro dos dados, mas a incerteza dele sai da faixa:
 # a luz não passa de 24 h, e a eclosão ainda subia.
 eclosao$ponto
