@@ -1,3 +1,8 @@
+# clara (próxima versão)
+
+- `cpue_tubarao`: a ficha agora diz a unidade da CPUE, kg/(dia·km), ou quilogramas de tubarão por dia no mar e por quilômetro de rede. Os números não mudaram.
+- `cpue_tubarao`: MB, MC e SB são tipos de barco, e não três barcos. Cada linha é a média das viagens do mês.
+
 # clara 0.46.0
 
 Esta é a ClaRa da V1, a versão que a Trilha 1.0.0 usa.

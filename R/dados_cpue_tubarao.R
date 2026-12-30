@@ -1,8 +1,9 @@
-#' D03 - Tubarão: CPUE por embarcação e data
+#' D03 - Tubarão: CPUE por tipo de barco e mês
 #'
 #' @description
-#' Captura por unidade de esforço (CPUE) de tubarão registrada por embarcação,
-#' mês e ano, entre 1995 e 2007. **Dados reais próprios**, conforme declaração do professor.
+#' Captura por unidade de esforço (CPUE) de tubarão com redes de emalhar, por
+#' tipo de barco, mês e ano, entre 1995 e 2007, em kg/(dia·km). Cada linha é a
+#' **média das viagens** de um tipo de barco que chegaram naquele mês. **Dados reais próprios**, conforme declaração do professor.
 #' É um conjunto de dupla utilidade no ecossistema EAPA: serve de exemplo
 #' canônico para o **teste de Kruskal-Wallis** (comparar a CPUE entre os anos,
 #' com pós-teste de Dunn e letras de significância) e para a **tendência no
@@ -11,12 +12,20 @@
 #'
 #' @format A data frame with 424 observations and 5 variables:
 #' \describe{
-#'   \item{embarcacao}{Embarcação (factor; *MB*, *MC*, *SB*).}
+#'   \item{embarcacao}{Tipo de barco, e não um barco só (factor; *MB*, *MC*, *SB*; ver Detalhes).}
 #'   \item{ano}{Ano do registro (integer; 1995 a 2007).}
 #'   \item{mes}{Mês do registro (integer; 1 a 12).}
-#'   \item{cpue}{Captura por unidade de esforço (numeric).}
+#'   \item{cpue}{CPUE média do mês, em quilogramas de tubarão por dia no mar e por quilômetro de rede, kg/(dia·km) (numeric).}
 #'   \item{data}{Data do registro (Date).}
 #' }
+#'
+#' @details
+#' Em cada viagem, a CPUE é a captura de tubarão (kg) dividida pelo esforço: os
+#' dias no mar vezes o comprimento da rede, em km. A coluna `cpue` é a média
+#' simples dessas viagens. Os tipos juntam os códigos da planilha das viagens:
+#' *MB* reúne BMP, BAM, BIM e BIN; *MC* é CAM; *SB* é BPP. Conferido em
+#' 29/12/2026: a conta refeita da planilha dá as 424 linhas, com diferença
+#' menor que 0,5% (arredondamento).
 #'
 #' @source Dados próprios de monitoramento pesqueiro, publicados em outro formato,
 #' conforme declaração do professor em 11/10/2026; referência a completar.
@@ -28,7 +37,7 @@
 #' Uso interno na Trilha e na ClaRa autorizado pelo professor em 12/10/2026; dados próprios do professor, sem licença pública. A licença MIT do código da ClaRa não substitui a licença destes dados.
 #'
 #' @section Pendências para a curadoria:
-#' Procedência própria confirmada. Completar referência bibliográfica, créditos, licença específica, unidade da CPUE e independência. Colunas renomeadas em 12/10/2026 (embarcacao, ano, mes, cpue, data), sem alterar valores.
+#' Procedência própria confirmada. Completar referência bibliográfica, créditos, licença específica e o nome por extenso dos códigos dos barcos. Unidade da CPUE confirmada em 29/12/2026. Colunas renomeadas em 12/10/2026 (embarcacao, ano, mes, cpue, data), sem alterar valores.
 #'
 #' Preparo e fonte congelada: `data-raw/D03_tubarao_cpue/`.
 #'
@@ -36,7 +45,7 @@
 #' @keywords datasets
 #' @section Usos secundários:
 #' Kruskal-Wallis: `comparar_medianas(cpue_tubarao, cpue, embarcacao)`
-#' compara a CPUE das três embarcações. Os registros de uma embarcação ao
+#' compara a CPUE dos três tipos de barco. Os registros de um tipo ao
 #' longo dos anos não são independentes; leia o valor de p como aproximado.
 #'
 #' @examples

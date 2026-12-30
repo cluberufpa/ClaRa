@@ -73,7 +73,7 @@ O modelo é uma reta no tempo mais o efeito de cada mês do ano, ajustado por m�
 Os graus de liberdade do teste da tendência são os do modelo multiplicados por (1 - phi) / (1 + phi), quando a autocorrelação é positiva: é o tamanho efetivo da amostra (Bayley e Hammersley, 1946). Em séries simuladas sem tendência, isso traz a frequência de alarmes falsos para perto da prometida.
 }
 \examples{
-# A CPUE de tubarões em três embarcações, de 1995 a 2007.
+# A CPUE de tubarões em três tipos de barco, de 1995 a 2007.
 tubaroes <- carregar_dados("cpue_tubarao")
 
 resultado <- tubaroes |>
@@ -81,8 +81,8 @@ resultado <- tubaroes |>
                     data            = data,
                     pontos          = embarcacao,
                     mudanca         = "porcentagem",
-                    rotulo_resposta = "CPUE",
-                    rotulo_pontos   = "Embarcação")
+                    rotulo_resposta = "CPUE (kg/(dia·km))",
+                    rotulo_pontos   = "Tipo de barco")
 
 resultado
 

@@ -154,7 +154,7 @@ conferir_serie_tendencia <- function(dados, resposta, data, pontos, mudanca) {
 #' Pinheiro, J. C.; Bates, D. M. (2000). *Mixed-effects models in S and S-PLUS*. New York: Springer.
 #'
 #' @examples
-#' # A CPUE de tubarões em três embarcações, de 1995 a 2007.
+#' # A CPUE de tubarões em três tipos de barco, de 1995 a 2007.
 #' tubaroes <- carregar_dados("cpue_tubarao")
 #'
 #' resultado <- tubaroes |>
@@ -162,8 +162,8 @@ conferir_serie_tendencia <- function(dados, resposta, data, pontos, mudanca) {
 #'                     data            = data,
 #'                     pontos          = embarcacao,
 #'                     mudanca         = "porcentagem",
-#'                     rotulo_resposta = "CPUE",
-#'                     rotulo_pontos   = "Embarcação")
+#'                     rotulo_resposta = "CPUE (kg/(dia·km))",
+#'                     rotulo_pontos   = "Tipo de barco")
 #'
 #' resultado
 #'

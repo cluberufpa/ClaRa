@@ -1,7 +1,7 @@
 # TENDÊNCIA NO TEMPO COM A ClaRa
 # x========================================================================x
 # A resposta aumenta ou diminui ao longo dos anos, descontada a época do ano?
-#   A. Tubarões: a CPUE de três embarcações cai, de 1995 a 2007.
+#   A. Tubarões: a CPUE de três tipos de barco cai, de 1995 a 2007.
 #   B. Pescada-amarela: ignorar a autocorrelação mudaria a conclusão.
 #   C. Anchova: há queda, mas em degraus; a reta sozinha enganaria.
 # As fontes estão na ajuda de cada conjunto, como em ?cpue_tubarao.
@@ -13,11 +13,11 @@ library(dplyr)
 library(ggplot2)
 library(clara)
 
-# 2. Tubarões: a CPUE em três embarcações -----------------------------------------
+# 2. Tubarões: a CPUE em três tipos de barco -----------------------------------------
 # A CPUE varia mais quando é maior: a mudança vai em porcentagem por ano.
 tubaroes <- carregar_dados("cpue_tubarao")
 
-# Nem toda embarcação foi medida em todos os meses.
+# Cada linha é a média do mês num tipo de barco, em kg/(dia·km). Faltam alguns meses.
 tubaroes |>
   count(embarcacao)
 
@@ -26,8 +26,8 @@ cpue <- tubaroes |>
                     data            = data,
                     pontos          = embarcacao,
                     mudanca         = "porcentagem",
-                    rotulo_resposta = "CPUE",
-                    rotulo_pontos   = "Embarcação",
+                    rotulo_resposta = "CPUE (kg/(dia·km))",
+                    rotulo_pontos   = "Tipo de barco",
                     confianca       = 0.95)
 
 cpue
@@ -47,7 +47,7 @@ cpue |>
 cpue |>
   escrever_resultados()
 
-# As três embarcações contam a mesma história.
+# Os três tipos de barco contam a mesma história.
 cpue$por_ponto
 
 # 3. Pescada-amarela: três anos de captura por viagem -------------------------------
